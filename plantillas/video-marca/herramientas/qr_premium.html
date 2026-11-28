@@ -1,0 +1,13 @@
+<!doctype html><html><body style="margin:0"><canvas id="c"></canvas><script>
+function dibujar(m, size, c1, c2, osc){ c1=c1||'#c8ffd9'; c2=c2||'#7dffab'; osc=osc||osc; const n=m.length, q=4, c=document.getElementById('c'), x=c.getContext('2d'); const cel=size/(n+q*2); c.width=c.height=size;
+ const g=x.createLinearGradient(0,0,size,size); g.addColorStop(0,c1); g.addColorStop(1,c2);
+ x.fillStyle=g; x.beginPath(); x.roundRect(0,0,size,size,size*0.07); x.fill();
+ const fin=(r,cc)=> (r<7&&cc<7)||(r<7&&cc>=n-7)||(r>=n-7&&cc<7);
+ x.fillStyle=osc;
+ for(let r=0;r<n;r++) for(let cc=0;cc<n;cc++){ if(!m[r][cc]||fin(r,cc)) continue; const px=(cc+q)*cel, py=(r+q)*cel; x.beginPath(); x.roundRect(px+cel*0.08,py+cel*0.08,cel*0.86,cel*0.86,cel*0.3); x.fill(); }
+ for(const [r0,c0] of [[0,0],[0,n-7],[n-7,0]]){ const px=(c0+q)*cel, py=(r0+q)*cel;
+   x.fillStyle=osc; x.beginPath(); x.roundRect(px,py,cel*7,cel*7,cel*1.1); x.fill();
+   x.fillStyle=g; x.beginPath(); x.roundRect(px+cel,py+cel,cel*5,cel*5,cel*0.8); x.fill();
+   x.fillStyle=osc; x.beginPath(); x.roundRect(px+cel*2,py+cel*2,cel*3,cel*3,cel*0.6); x.fill(); }
+ return c.toDataURL('image/png'); }
+</script></body></html>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:UB;font-weight:900;src:url(file://../node_modules/@fontsource/unbounded/files/unbounded-latin-900-normal.woff2)}
+@font-face{font-family:UB8;src:url(file://../node_modules/@fontsource/unbounded/files/unbounded-latin-800-normal.woff2)}
+@font-face{font-family:UB7;src:url(file://../node_modules/@fontsource/unbounded/files/unbounded-latin-700-normal.woff2)}
+@font-face{font-family:SG;src:url(file://../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2)}
+@font-face{font-family:SG5;src:url(file://../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2)}
+@font-face{font-family:AN;src:url(file://../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+html,body{margin:0;background:#000;overflow:hidden}
+</style></head>
+<body><canvas id="c"></canvas>
+<script>
+// Motor v2: composicion completa en una pasada (video de Canva, producto real, tipografia cinetica,
+// iconos, señalamientos, paneles de vidrio, QR, destellos anamorficos y grano de pelicula).
+let C, X, W, H, U, IM = {}, ENV = [], BEATS = [], P = [], CFG, FPS = 30, FRAME = null, LAST = {}, GRANO = null;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const eOut = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const eOut5 = (u) => 1 - Math.pow(1 - clamp(u), 5);
+const eIO = (u) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const lerp = (a, b, u) => a + (b - a) * u;
+const envAt = (t) => ENV[Math.max(0, Math.min(ENV.length - 1, Math.floor(t * FPS)))] || 0;
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+function hslHex(h) { const l = 0.6, a = Math.min(l, 1 - l), k = (n) => (n + h / 30) % 12;
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))); return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join(''); }
+
+async function init(cfg) {
+  CFG = cfg; W = cfg.W; H = cfg.H; U = W / 1080; ENV = cfg.env || []; BEATS = cfg.beats || [];
+  C = document.getElementById('c'); C.width = W; C.height = H; X = C.getContext('2d');
+  for (const [k, src] of Object.entries(cfg.assets)) { const im = new Image(); im.src = src; await im.decode(); IM[k] = im; }
+  for (const f of ['900 80px UB', '80px UB8', '80px UB7', '80px SG', '80px SG5', '80px AN']) await document.fonts.load(f);
+  const r = rnd(11); P = []; for (let i = 0; i < 170; i++) P.push({ x: r(), y: r(), z: 0.25 + r() * 0.75, ph: r() * 6.283 });
+  // grano de pelicula
+  GRANO = document.createElement('canvas'); GRANO.width = GRANO.height = 384; const g = GRANO.getContext('2d'); const id = g.createImageData(384, 384); const r2 = rnd(5);
+  for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (r2() - 0.5) * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } g.putImageData(id, 0, 0);
+  return true;
+}
+function shotAt(t) { for (const s of CFG.shots) if (t >= s.t0 && t < s.t1) return s; return CFG.shots[CFG.shots.length - 1]; }
+
+// ---------------- escena ----------------
+function fondo(color, e) {
+  X.fillStyle = '#05050b'; X.fillRect(0, 0, W, H);
+  const g = X.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.8);
+  g.addColorStop(0, rgba(color, 0.22 + 0.16 * e)); g.addColorStop(0.4, rgba(color, 0.07 + 0.05 * e)); g.addColorStop(1, 'rgba(0,0,0,0)');
+  X.fillStyle = g; X.fillRect(0, 0, W, H);
+  // rejilla sutil de estudio en el piso
+  X.save(); X.globalAlpha = 0.06; X.strokeStyle = color; X.lineWidth = 1;
+  for (let i = -10; i <= 10; i++) { X.beginPath(); X.moveTo(W / 2 + i * 40 * U, H * 0.74); X.lineTo(W / 2 + i * 200 * U, H); X.stroke(); }
+  for (let j = 0; j < 7; j++) { const y = H * 0.74 + Math.pow(j / 6, 1.8) * H * 0.26; X.beginPath(); X.moveTo(0, y); X.lineTo(W, y); X.stroke(); }
+  X.restore();
+}
+function particulas(t, color, e, frente) {
+  X.save(); X.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < P.length; i++) { const p = P[i]; if ((i % 4 === 0) !== frente) continue;
+    const y = ((p.y - t * 0.018 * p.z * (1 + e * 2.5)) % 1 + 1) % 1, x = p.x + 0.012 * Math.sin(t * 0.6 + p.ph);
+    X.fillStyle = rgba(i % 3 ? color : '#ffffff', (0.15 + 0.4 * e) * p.z); X.beginPath(); X.arc(x * W, y * H, (1.1 + 2.4 * p.z) * (1 + e * 0.9) * U, 0, 6.283); X.fill(); }
+  X.restore();
+}
+const off = document.createElement('canvas'), OX = off.getContext('2d');
+function producto(nombre, cx, cy, h, o = {}) {
+  const im = IM[nombre], meta = CFG.meta[nombre] || {}, s = h / im.height, w = im.width * s, x0 = cx - w / 2, y0 = cy - h / 2;
+  const a = o.alpha === undefined ? 1 : o.alpha, color = o.color || meta.color || '#ff3df2', glow = o.glow || 0;
+  const rx = x0 + (meta.ring ? meta.ring[0] : 0.5) * w, ry = y0 + (meta.ring ? meta.ring[1] : 0.5) * h, rr = (meta.r || 0.3) * w;
+  X.save(); X.globalAlpha = a;
+  if (meta.ring) { X.globalCompositeOperation = 'lighter'; const g = X.createRadialGradient(rx, ry, rr * 0.2, rx, ry, rr * 3.4);
+    g.addColorStop(0, rgba(color, 0.32 * (0.35 + glow))); g.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = g; X.fillRect(rx - rr * 3.4, ry - rr * 3.4, rr * 6.8, rr * 6.8); X.globalCompositeOperation = 'source-over'; }
+  if (o.reflejo !== false) {
+    off.width = Math.ceil(w); off.height = Math.ceil(h * 0.45); OX.clearRect(0, 0, off.width, off.height);
+    OX.save(); OX.translate(0, h); OX.scale(1, -1); OX.drawImage(im, 0, 0, w, h); OX.restore(); OX.globalCompositeOperation = 'destination-in';
+    const mg = OX.createLinearGradient(0, 0, 0, off.height); mg.addColorStop(0, 'rgba(0,0,0,0.24)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+    OX.fillStyle = mg; OX.fillRect(0, 0, off.width, off.height); OX.globalCompositeOperation = 'source-over'; X.drawImage(off, x0, y0 + h - 2); }
+  // sombra de contacto
+  const sg = X.createRadialGradient(cx, y0 + h, 0, cx, y0 + h, w * 0.55); sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+  X.save(); X.translate(cx, y0 + h); X.scale(1, 0.12); X.translate(-cx, -(y0 + h)); X.fillStyle = sg; X.fillRect(cx - w * 0.6, y0 + h - w * 0.6, w * 1.2, w * 1.2); X.restore();
+  X.drawImage(im, x0, y0, w, h);
+  if (o.hue && meta.ring) { off.width = Math.ceil(w); off.height = Math.ceil(h); OX.clearRect(0, 0, off.width, off.height); OX.save(); OX.beginPath();
+    OX.arc(rx - x0, ry - y0, rr * 1.06, 0, 6.283); OX.arc(rx - x0, ry - y0, rr * 0.62, 0, 6.283, true); OX.clip();
+    OX.filter = `hue-rotate(${o.hue}deg) saturate(1.3)`; OX.drawImage(im, 0, 0, w, h); OX.restore(); X.drawImage(off, x0, y0); }
+  if (meta.ring && glow > 0) { X.globalCompositeOperation = 'lighter'; const g = X.createRadialGradient(rx, ry, rr * 0.55, rx, ry, rr * 1.2);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, rgba(color, 0.5 * glow)); g.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = g; X.beginPath(); X.arc(rx, ry, rr * 1.2, 0, 6.283); X.fill(); X.globalCompositeOperation = 'source-over'; }
+  if (o.barrido !== undefined && o.barrido > -0.2 && o.barrido < 1.2) { off.width = Math.ceil(w); off.height = Math.ceil(h); OX.clearRect(0, 0, off.width, off.height);
+    OX.drawImage(im, 0, 0, w, h); OX.globalCompositeOperation = 'source-in'; const bx = lerp(-w * 0.6, w * 1.6, o.barrido);
+    const g = OX.createLinearGradient(bx - w * 0.2, 0, bx + w * 0.2, h * 0.5); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.34)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    OX.fillStyle = g; OX.fillRect(0, 0, w, h); OX.globalCompositeOperation = 'source-over'; X.globalCompositeOperation = 'lighter'; X.drawImage(off, x0, y0); X.globalCompositeOperation = 'source-over'; }
+  X.restore();
+  const r = { rx, ry, rr, x0, y0, w, h }; LAST[nombre] = r; return r;
+}
+function anillos(t, rx, ry, rr, color, f = 1) {
+  X.save(); X.globalCompositeOperation = 'lighter';
+  for (const b of BEATS) { const age = t - b; if (age < 0 || age > 1.3) continue;
+    X.strokeStyle = rgba(color, (1 - age / 1.3) * 0.42 * f); X.lineWidth = (9 - age * 5.5) * U; X.shadowColor = color; X.shadowBlur = 28;
+    X.beginPath(); X.arc(rx, ry, rr * (1.05 + age * 3.2), 0, 6.283); X.stroke(); }
+  X.restore();
+}
+// destello anamorfico horizontal en cada golpe
+function anamorfico(t, x, y, color, f = 1) {
+  let k = 0; for (const b of BEATS) { const age = t - b; if (age >= 0 && age < 0.45) k = Math.max(k, 1 - age / 0.45); }
+  if (k <= 0) return; X.save(); X.globalCompositeOperation = 'lighter';
+  const g = X.createLinearGradient(0, y, W, y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, rgba(color, 0.55 * k * f)); g.addColorStop(1, 'rgba(0,0,0,0)');
+  X.fillStyle = g; X.fillRect(0, y - 3 * U, W, 6 * U); X.fillStyle = rgba('#ffffff', 0.35 * k * f); X.fillRect(x - W * 0.25, y - 1.2 * U, W * 0.5, 2.4 * U); X.restore();
+}
+function cover(im, alpha = 1, zoom = 1, fy = 0.5) { const s = Math.max(W / im.width, H / im.height) * zoom, w = im.width * s, h = im.height * s; X.save(); X.globalAlpha = alpha; X.drawImage(im, (W - w) / 2, (H - h) * fy, w, h); X.restore(); }
+
+// ---------------- iconos (vectoriales, simples) ----------------
+function icono(tipo, x, y, s, color) {
+  X.save(); X.translate(x, y); X.scale(s / 100, s / 100); X.strokeStyle = color; X.fillStyle = color; X.lineWidth = 9; X.lineCap = 'round'; X.lineJoin = 'round';
+  const L = (pts) => { X.beginPath(); pts.forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p))); X.stroke(); };
+  if (tipo === 'bolt') { X.beginPath(); [[8, -48], [-26, 6], [-2, 6], [-10, 48], [26, -8], [2, -8]].forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p))); X.closePath(); X.fill(); }
+  else if (tipo === 'bt') L([[-22, -22], [22, 22], [0, 42], [0, -42], [22, -22], [-22, 22]]);
+  else if (tipo === 'mic') { X.beginPath(); X.roundRect(-16, -46, 32, 56, 16); X.stroke(); X.beginPath(); X.arc(0, 0, 30, 0.15 * Math.PI, 0.85 * Math.PI); X.stroke(); L([[0, 30], [0, 46]]); L([[-16, 46], [16, 46]]); }
+  else if (tipo === 'led') { X.beginPath(); X.arc(0, 0, 40, 0, 6.283); X.stroke(); X.beginPath(); X.arc(0, 0, 20, 0, 6.283); X.fill(); }
+  else if (tipo === 'link') { X.beginPath(); X.ellipse(-16, 0, 26, 18, 0, 0, 6.283); X.stroke(); X.beginPath(); X.ellipse(16, 0, 26, 18, 0, 0, 6.283); X.stroke(); }
+  else if (tipo === 'truck') { X.beginPath(); X.rect(-46, -24, 54, 40); X.stroke(); L([[8, -12], [30, -12], [44, 4], [44, 16], [8, 16]]); X.beginPath(); X.arc(-26, 26, 9, 0, 6.283); X.fill(); X.beginPath(); X.arc(28, 26, 9, 0, 6.283); X.fill(); }
+  else if (tipo === 'shield') { X.beginPath(); X.moveTo(0, -44); X.lineTo(36, -30); X.lineTo(32, 12); X.quadraticCurveTo(22, 36, 0, 46); X.quadraticCurveTo(-22, 36, -32, 12); X.lineTo(-36, -30); X.closePath(); X.stroke(); L([[-14, 2], [-2, 14], [18, -10]]); }
+  else if (tipo === 'box') { X.beginPath(); X.rect(-38, -26, 76, 60); X.stroke(); L([[-38, -26], [-20, -44], [56, -44], [38, -26]]); L([[56, -44], [56, 16], [38, 34]]); }
+  else if (tipo === 'pin') { X.beginPath(); X.moveTo(0, 46); X.bezierCurveTo(-44, -4, -34, -46, 0, -46); X.bezierCurveTo(34, -46, 44, -4, 0, 46); X.closePath(); X.stroke(); X.beginPath(); X.arc(0, -14, 12, 0, 6.283); X.fill(); }
+  else if (tipo === 'card') { X.beginPath(); X.roundRect(-46, -30, 92, 62, 10); X.stroke(); X.fillRect(-46, -16, 92, 12); L([[-30, 16], [-6, 16]]); }
+  else if (tipo === 'cal') { X.beginPath(); X.roundRect(-40, -32, 80, 74, 10); X.stroke(); L([[-40, -10], [40, -10]]); L([[-20, -44], [-20, -24]]); L([[20, -44], [20, -24]]); X.fillRect(-22, 6, 14, 14); X.fillRect(8, 6, 14, 14); }
+  else if (tipo === 'plug') { L([[-14, -46], [-14, -22]]); L([[14, -46], [14, -22]]); X.beginPath(); X.roundRect(-30, -22, 60, 34, 10); X.stroke(); L([[0, 12], [0, 46]]); }
+  else if (tipo === 'drop') { X.beginPath(); X.moveTo(0, -46); X.bezierCurveTo(30, -10, 38, 6, 38, 16); X.arc(0, 16, 38, 0, Math.PI); X.bezierCurveTo(-38, 6, -30, -10, 0, -46); X.closePath(); X.stroke(); }
+  else if (tipo === 'wave') { L([[-44, 0], [-44, 0]]); [[-36, 14], [-18, 30], [0, 44], [18, 30], [36, 14]].forEach(([x, hh]) => L([[x, -hh], [x, hh]])); }
+  else if (tipo === 'leaf') { X.beginPath(); X.moveTo(-36, 40); X.bezierCurveTo(-40, -30, 10, -46, 42, -44); X.bezierCurveTo(44, 10, 10, 44, -36, 40); X.closePath(); X.stroke(); L([[-36, 40], [16, -12]]); }
+  else if (tipo === 'wa') { X.beginPath(); X.arc(0, -2, 40, 0.75 * Math.PI, 0.6 * Math.PI); X.lineTo(-38, 42); X.closePath(); X.stroke();
+    X.beginPath(); X.moveTo(-14, -16); X.quadraticCurveTo(-18, 2, -2, 16); X.quadraticCurveTo(12, 26, 18, 18); X.stroke(); }
+  X.restore();
+}
+
+// ---------------- tipografia ----------------
+function fuente(f, size) { return (f === 'UB' ? '900 ' : '') + size + 'px ' + f; }
+function anchoTexto(txt, f, size, track) { X.font = fuente(f, size); X.letterSpacing = track + 'px'; return X.measureText(txt).width; }
+// titulo cinetico: letras que suben desde una mascara, con degradado opcional y contorno fantasma
+function titulo(t, d) {
+  if (t < d.t0 || t > d.t1) return;
+  const f = d.font || 'UB', maxW = W * (d.maxw || 0.86); let size = (d.size || 0.06) * H; let track = (d.track || 0) * U;
+  const trackAnim = d.trackIn ? lerp(d.trackIn * U, track, eOut5((t - d.t0) / 0.9)) : track;
+  let txt = d.txt;
+  if (d.contar) { const n = Math.round(lerp(0, d.contar, eOut5((t - d.t0) / 0.75))); txt = (d.pre || '') + n + (d.suf || ''); }
+  while (anchoTexto(d.txt, f, size, trackAnim) > maxW && size > 18) size -= 2;
+  const salida = clamp((d.t1 - t) / 0.28); const tw = anchoTexto(txt, f, size, trackAnim);
+  const x0 = d.align === 'left' ? (d.x || 0.07) * W : (d.x || 0.5) * W - tw / 2; const y = (d.y || 0.15) * H;
+  X.save(); X.globalAlpha = salida; X.textBaseline = 'alphabetic'; X.font = fuente(f, size); X.letterSpacing = trackAnim + 'px';
+  if (d.fantasma && d.txt.length <= 6) { const k = lerp(1.25, 1.08, eOut((t - d.t0) / 1.2)); X.save(); X.globalAlpha = salida * 0.28; X.translate(x0 + tw / 2, y - size * 0.35); X.scale(k, k);
+    X.strokeStyle = d.color2 || '#ffffff'; X.lineWidth = 2 * U; X.textAlign = 'center'; X.strokeText(txt, 0, size * 0.35); X.restore(); }
+  // mascara de linea
+  X.beginPath(); X.rect(0, y - size * 1.05, W, size * 1.35); X.clip();
+  let fill = d.color || null;
+  if (!d.degradado && !d.color) d.degradado = ['#eef1f6', '#9aa4b8'];
+  if (d.degradado) { const g = X.createLinearGradient(x0, y - size, x0 + tw, y); g.addColorStop(0, d.degradado[0]); g.addColorStop(1, d.degradado[1]); fill = g; }
+  X.fillStyle = fill; X.shadowColor = 'rgba(0,0,0,0.55)'; X.shadowBlur = 30 * U; X.shadowOffsetY = 6 * U;
+  let cx = x0; const st = d.stagger === undefined ? 0.035 : d.stagger;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i]; const u = eOut5((t - d.t0 - i * st) / 0.55); const dy = (1 - u) * size * 1.1;
+    X.globalAlpha = salida * clamp(u * 1.4); X.fillText(ch, cx, y + dy);
+    cx += X.measureText(ch).width + trackAnim;
+  }
+  X.restore();
+  if (d.subrayado) { const u = eOut5((t - d.t0 - 0.25) / 0.6); X.save(); X.globalAlpha = salida; X.fillStyle = d.subrayado; X.fillRect(x0, y + size * 0.22, tw * u, 5 * U); X.restore(); }
+}
+// kicker: etiqueta pequeña con linea animada
+function kicker(t, d) {
+  if (t < d.t0 || t > d.t1) return; const u = eOut5((t - d.t0) / 0.6), a = Math.min(clamp(u * 1.5), clamp((d.t1 - t) / 0.25));
+  const size = (d.size || 0.018) * H, y = d.y * H; X.save(); X.globalAlpha = a; X.font = `${size}px SG`; X.letterSpacing = (d.track || 7) * U + 'px';
+  const tw = X.measureText(d.txt).width, linea = 46 * U * u, x0 = (d.x || 0.5) * W - (tw + linea + 18 * U) / 2;
+  X.fillStyle = d.color || '#ff3df2'; X.fillRect(x0, y - 2 * U, linea, 4 * U); X.fillStyle = '#c3cad8'; X.textBaseline = 'middle'; X.fillText(d.txt, x0 + linea + 18 * U, y); X.restore();
+}
+// panel de vidrio esmerilado (desenfoca lo que hay detras)
+function vidrio(x, y, w, h, r, a = 1, tinte = 'rgba(18,18,30,0.42)') {
+  X.save(); X.globalAlpha = a; X.beginPath(); X.roundRect(x, y, w, h, r); X.clip();
+  X.filter = `blur(${22 * U}px) saturate(1.4)`; X.drawImage(C, x, y, w, h, x, y, w, h); X.filter = 'none';
+  X.fillStyle = tinte; X.fillRect(x, y, w, h);
+  const g = X.createLinearGradient(x, y, x, y + h); g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(0.5, 'rgba(255,255,255,0.03)'); X.fillStyle = g; X.fillRect(x, y, w, h);
+  X.restore(); X.save(); X.globalAlpha = a; X.strokeStyle = 'rgba(255,255,255,0.28)'; X.lineWidth = 1.5 * U; X.beginPath(); X.roundRect(x, y, w, h, r); X.stroke(); X.restore();
+}
+// ficha de caracteristica: vidrio + icono + texto
+function chip(t, d) {
+  if (t < d.t0 || t > d.t1) return; const u = eOut5((t - d.t0) / 0.6), a = Math.min(clamp(u * 1.4), clamp((d.t1 - t) / 0.25));
+  const size = (d.size || 0.024) * H; X.font = `${size}px SG`; X.letterSpacing = 1.5 * U + 'px'; const tw = X.measureText(d.txt).width;
+  const ic = size * 1.5, pw = tw + ic + size * 2.0, ph = size * 2.3; const cx = (d.x || 0.5) * W, y = d.y * H + (1 - u) * 30 * U, x = cx - pw / 2;
+  vidrio(x, y - ph / 2, pw, ph, ph / 2, a);
+  X.save(); X.globalAlpha = a; icono(d.icono, x + size * 0.75 + ic / 2, y, ic * 0.95, d.color || '#ff3df2');
+  X.fillStyle = '#dde2ea'; X.textBaseline = 'middle'; X.font = `${size}px SG`; X.letterSpacing = 1.5 * U + 'px'; X.fillText(d.txt, x + size * 1.1 + ic, y + size * 0.04); X.restore();
+}
+// señalamiento tipo ficha tecnica: punto en el producto + linea que se dibuja + etiqueta
+function callout(t, d) {
+  const r = LAST[d.img]; if (!r || t < d.t0 || t > d.t1) return;
+  const px = r.x0 + d.p[0] * r.w, py = r.y0 + d.p[1] * r.h, lx = d.l[0] * W, ly = d.l[1] * H;
+  const u = eOut5((t - d.t0) / 0.7), a = clamp((d.t1 - t) / 0.25);
+  const ex = lerp(px, lx, 0.0) + (lx - px) * 0.35, ey = ly;  // codo
+  X.save(); X.globalAlpha = a; X.strokeStyle = 'rgba(255,255,255,0.85)'; X.lineWidth = 2.2 * U;
+  X.fillStyle = d.color || '#29e6ff'; X.beginPath(); X.arc(px, py, 7 * U * clamp(u * 3), 0, 6.283); X.fill();
+  X.beginPath(); X.arc(px, py, 16 * U * clamp(u * 2), 0, 6.283); X.strokeStyle = rgba(d.color || '#29e6ff', 0.6); X.stroke();
+  X.strokeStyle = 'rgba(255,255,255,0.85)'; const seg1 = clamp(u * 2), seg2 = clamp(u * 2 - 1);
+  X.beginPath(); X.moveTo(px, py); X.lineTo(lerp(px, ex, seg1), lerp(py, ey, seg1)); if (seg2 > 0) X.lineTo(lerp(ex, lx, seg2), ey); X.stroke();
+  if (seg2 > 0.6) { const ta = clamp((seg2 - 0.6) / 0.4), izq = lx < ex; X.globalAlpha = a * ta; X.letterSpacing = '0px';
+    X.textAlign = izq ? 'left' : 'right'; const tx = lx + (izq ? 4 : -4) * U;
+    X.textBaseline = 'alphabetic'; X.font = `${0.024 * H}px UB7`; X.fillStyle = '#ffffff'; X.fillText(d.txt, tx, ly - 12 * U);
+    if (d.sub) { X.textBaseline = 'top'; X.font = `${0.0145 * H}px SG5`; X.fillStyle = 'rgba(255,255,255,0.72)'; X.letterSpacing = 2 * U + 'px'; X.fillText(d.sub, tx, ly + 10 * U); } }
+  X.restore();
+}
+function placa(nombre, cx, cy, w, a = 1) { const im = IM[nombre], h = im.height * w / im.width; X.save(); X.globalAlpha = a; X.shadowColor = 'rgba(0,0,0,0.5)'; X.shadowBlur = 36 * U; X.shadowOffsetY = 10 * U; X.drawImage(im, cx - w / 2, cy - h / 2, w, h); X.restore(); return h; }
+// tarjeta de compra: QR + WhatsApp + redes + datos de venta
+function tarjeta(t, d) {
+  if (t < d.t0) return; const u = eOut5((t - d.t0) / 0.8), a = clamp(u * 1.3);
+  const x = W * 0.06, w = W * 0.88, y = d.y * H + (1 - u) * 60 * U, h = d.h * H, r = 34 * U;
+  vidrio(x, y, w, h, r, a, 'rgba(10,10,20,0.55)');
+  X.save(); X.globalAlpha = a;
+  const q = Math.min(h - 56 * U, w * 0.36), qx = x + 30 * U, qy = y + (h - q) / 2;
+  X.drawImage(IM.qr, qx, qy, q, q);
+  // marco animado alrededor del QR
+  const M = CFG.marca || {}, AC = M.acento || '#25D366', TEL = M.tel || '220 777 4885', G1 = (M.grad || ['#c4ff9a', '#3fd12a']);
+  const k = (t * 0.6) % 1; X.strokeStyle = AC; X.lineWidth = 4 * U; X.setLineDash([q * 0.35, q * 0.9]); X.lineDashOffset = -k * q * 5;
+  X.beginPath(); X.roundRect(qx - 18 * U, qy - 18 * U, q + 36 * U, q + 36 * U, 22 * U); X.stroke(); X.setLineDash([]);
+  const tx = qx + q + 44 * U, cw = x + w - tx - 26 * U; let ty = y + h * 0.2;
+  X.textBaseline = 'alphabetic'; X.letterSpacing = 6 * U + 'px'; X.font = `${0.016 * H}px SG`; X.fillStyle = AC; X.fillText(M.kicker || 'ESCANEA Y PIDE', tx, ty);
+  ty += 0.045 * H; X.letterSpacing = '0px'; let fs = 0.034 * H; X.font = `${fs}px UB8`; while (X.measureText(TEL).width > cw - 0.05 * H && fs > 16) { fs -= 1; X.font = `${fs}px UB8`; }
+  icono('wa', tx + 0.017 * H, ty - fs * 0.38, fs * 1.05, '#25D366'); { const gg = X.createLinearGradient(0, ty - fs, 0, ty); gg.addColorStop(0, G1[0]); gg.addColorStop(1, G1[1]); X.fillStyle = gg; } X.fillText(TEL, tx + 0.042 * H, ty);
+  ty += 0.04 * H; X.font = `${0.02 * H}px SG`; X.fillStyle = '#c9d0dc'; X.letterSpacing = 1 * U + 'px'; X.fillText(M.red || '@celmaxx_oficial', tx, ty);
+  ty += 0.034 * H; X.font = `${0.0165 * H}px SG5`; X.fillStyle = '#98a2b5';
+  for (const linea of (d.lineas || [])) { X.fillText(linea, tx, ty); ty += 0.024 * H; }
+  X.restore();
+}
+
+
+// ---------- logo 3D: cara metalica con bisel, extrusion, giro en Y, reflejo en piso, glow y barrido de luz ----------
+const L3 = {};
+function lienzo(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function prepLogo(d) {
+  const key = d.img + '|' + (d.cara || []).join(); if (L3[key]) return L3[key];
+  const im = IM[d.img], w = im.width, h = im.height, b = Math.max(2, Math.round(h * 0.014));
+  const [fc, fx] = lienzo(w, h); fx.drawImage(im, 0, 0);
+  if (d.cara) { fx.globalCompositeOperation = 'source-in'; const g = fx.createLinearGradient(0, 0, 0, h); d.cara.forEach((c, i) => g.addColorStop(i / (d.cara.length - 1), c)); fx.fillStyle = g; fx.fillRect(0, 0, w, h); }
+  fx.globalCompositeOperation = 'source-atop'; const gl = fx.createLinearGradient(0, 0, 0, h);
+  gl.addColorStop(0, 'rgba(255,255,255,0.42)'); gl.addColorStop(0.47, 'rgba(255,255,255,0.10)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,0.22)');
+  fx.fillStyle = gl; fx.fillRect(0, 0, w, h);
+  const [ec, ex] = lienzo(w, h); ex.drawImage(im, 0, 0); ex.globalCompositeOperation = 'destination-out'; ex.drawImage(im, 0, b); ex.globalCompositeOperation = 'source-in'; ex.fillStyle = 'rgba(255,255,255,0.9)'; ex.fillRect(0, 0, w, h);
+  const [dc, dx] = lienzo(w, h); dx.drawImage(im, 0, 0); dx.globalCompositeOperation = 'destination-out'; dx.drawImage(im, 0, -b); dx.globalCompositeOperation = 'source-in'; dx.fillStyle = 'rgba(0,0,0,0.6)'; dx.fillRect(0, 0, w, h);
+  fx.globalCompositeOperation = 'source-atop'; fx.drawImage(ec, 0, 0); fx.drawImage(dc, 0, 0);
+  const lados = []; for (let i = 0; i < 4; i++) { const [sc, sx] = lienzo(w, h); sx.drawImage(im, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = d.lado || '#06223d'; sx.fillRect(0, 0, w, h);
+    sx.globalCompositeOperation = 'source-atop'; sx.fillStyle = `rgba(0,0,0,${0.12 + i * 0.2})`; sx.fillRect(0, 0, w, h); lados.push(sc); }
+  return L3[key] = { fc, lados, w, h };
+}
+const OFF2 = document.createElement('canvas'), OX2 = OFF2.getContext('2d');
+function logo3d(t, d) {
+  if (t < d.t0 || (d.t1 && t > d.t1)) return; const P = prepLogo(d), te = t - d.t0, u = eOut5(te / 1.15), a = clamp(te / 0.35) * (d.t1 ? clamp((d.t1 - t) / 0.25) : 1);
+  const w = d.w * W * lerp(0.86, 1, u), h = P.h * w / P.w, cx = (d.x || 0.5) * W, cy = d.y * H + (1 - u) * 26 * U;
+  const ang = (1 - u) * (d.giro === undefined ? 1.2 : d.giro) + Math.sin(te * 0.85) * 0.1 * u, cs = Math.max(0.08, Math.cos(ang)), sn = Math.sin(ang);
+  const prof = (d.prof || 0.11) * h, n = 22, e = envAt(t), gc = d.glow || '#29b6ff';
+  X.save(); X.globalAlpha = a; X.translate(cx, cy);
+  // sombra de contacto
+  const sg = X.createRadialGradient(0, h * 0.62 + prof * 0.5, 0, 0, h * 0.62 + prof * 0.5, w * 0.55); sg.addColorStop(0, 'rgba(0,0,0,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+  X.save(); X.scale(1, 0.12); X.fillStyle = sg; X.fillRect(-w, (h * 0.62 + prof * 0.5) * (1 / 0.12) - w, w * 2, w * 2); X.restore();
+  // reflejo en el piso
+  if (d.refl !== false) { OFF2.width = Math.ceil(w); OFF2.height = Math.ceil(h * 0.7); OX2.clearRect(0, 0, OFF2.width, OFF2.height); OX2.save(); OX2.translate(0, h); OX2.scale(1, -1); OX2.drawImage(P.fc, 0, 0, w, h); OX2.restore();
+  OX2.globalCompositeOperation = 'destination-in'; const rg = OX2.createLinearGradient(0, 0, 0, OFF2.height); rg.addColorStop(0, 'rgba(0,0,0,0.32)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); OX2.fillStyle = rg; OX2.fillRect(0, 0, OFF2.width, OFF2.height); OX2.globalCompositeOperation = 'source-over';
+  X.save(); X.scale(cs, 1); X.drawImage(OFF2, -w / 2, h / 2 + prof * 0.75 + 4 * U); X.restore(); }
+  // extrusion (de atras hacia adelante)
+  for (let i = n; i >= 1; i--) { const k = i / n; X.save(); X.translate(-sn * prof * 1.6 * k, prof * 0.62 * k); X.scale(cs, 1); X.drawImage(P.lados[Math.min(3, Math.floor(k * 4))], -w / 2, -h / 2, w, h); X.restore(); }
+  // cara frontal con glow de marca
+  X.save(); X.scale(cs, 1); X.shadowColor = gc; X.shadowBlur = (26 + 30 * e) * U; X.drawImage(P.fc, -w / 2, -h / 2, w, h); X.restore();
+  X.save(); X.scale(cs, 1); X.globalCompositeOperation = 'lighter'; X.globalAlpha = a * (0.10 + 0.12 * e); X.drawImage(P.fc, -w / 2, -h / 2, w, h); X.restore();
+  // barrido de luz (al entrar y cada 3.2 s)
+  const ciclo = te < 2.2 ? (te - 0.7) / 0.9 : ((te - 2.2) % 3.2) / 0.9;
+  if (ciclo > -0.1 && ciclo < 1.1) { off.width = Math.ceil(w); off.height = Math.ceil(h); OX.clearRect(0, 0, off.width, off.height); OX.drawImage(P.fc, 0, 0, w, h); OX.globalCompositeOperation = 'source-in';
+    const bx = lerp(-w * 0.4, w * 1.4, ciclo), gg = OX.createLinearGradient(bx - w * 0.1, 0, bx + w * 0.1, h * 0.6); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,0.85)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+    OX.fillStyle = gg; OX.fillRect(0, 0, w, h); OX.globalCompositeOperation = 'source-over'; X.save(); X.scale(cs, 1); X.globalCompositeOperation = 'lighter'; X.drawImage(off, -w / 2, -h / 2); X.restore(); }
+  // destello anamorfico al terminar de girar
+  const fl = clamp(1 - Math.abs(te - 1.0) / 0.35); if (fl > 0) { X.save(); X.globalCompositeOperation = 'lighter'; const fg = X.createLinearGradient(-W * 0.5, 0, W * 0.5, 0);
+    fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(0.5, gc); fg.addColorStop(1, 'rgba(0,0,0,0)'); X.globalAlpha = fl * 0.55; X.fillStyle = fg; X.fillRect(-W * 0.5, -3 * U, W, 6 * U); X.restore(); }
+  X.restore();
+}
+
+// ---------------- render ----------------
+function render(t) {
+  const s = shotAt(t), u = (t - s.t0) / (s.t1 - s.t0), e = envAt(t), color = s.color || '#ff3df2';
+  let sx = 0, sy = 0; for (const k of CFG.golpes || []) { const age = t - k; if (age >= 0 && age < 0.35) { const m = (1 - age / 0.35) * 12 * U; sx += Math.sin(age * 90) * m; sy += Math.cos(age * 77) * m; } }
+  X.save(); X.translate(sx, sy);
+  if (s.tipo === 'clip') {
+    X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+    if (FRAME) { X.save(); X.filter = 'contrast(1.08) saturate(1.12)'; cover(FRAME, 1, lerp(s.z0 || 1.0, s.z1 || 1.05, u), s.fy === undefined ? 0.5 : s.fy); X.restore(); }
+    anamorfico(t, W / 2, H * 0.62, color, 0.6);
+  } else {
+    fondo(color, e); particulas(t, color, e, false);
+    const glow = clamp((s.glowBase || 0.35) + e * (s.glowK || 1.1));
+    if (s.tipo === 'hero') {
+      const a = s.intro === 'oscuro' ? eOut((t - s.t0) / 0.9) : 1;
+      const h = lerp(s.h0, s.h1 || s.h0, eIO(u)) * H, cy = lerp(s.cy0 || 0.5, s.cy1 || s.cy0 || 0.5, eIO(u)) * H, cx = lerp(s.cx0 || 0.5, s.cx1 || s.cx0 || 0.5, eIO(u)) * W;
+      const hue = s.ciclo ? ((t - s.t0) * s.ciclo) % 360 : 0, col = s.ciclo ? hslHex((300 + hue) % 360) : color;
+      const r = producto(s.img, cx, cy, h, { alpha: a, glow: glow * a, color: col, hue: hue || undefined, barrido: s.barrido !== undefined ? (t - s.barrido) / 0.9 : undefined });
+      if (s.anillos !== false && CFG.meta[s.img] && CFG.meta[s.img].ring) { anillos(t, r.rx, r.ry, r.rr, col, a); anamorfico(t, r.rx, r.ry, col, a); }
+    } else if (s.tipo === 'duo') {
+      const h = (s.h || 0.36) * H, cy = (s.cy || 0.55) * H, dx = (s.dx || 0.25) * W, ent = eOut((t - s.t0) / 0.6), unido = t >= s.beam + 0.55;
+      const A = producto(s.img, W / 2 - dx * ent, cy, h, { glow: unido ? glow : 0.3, color: unido ? '#29e6ff' : '#ff3df2', hue: unido ? 235 : undefined });
+      const B = producto(s.img, W / 2 + dx * ent, cy, h, { glow: unido ? glow : 0.3, color: unido ? '#29e6ff' : '#3d7bff', hue: unido ? 235 : 280 });
+      const p = clamp((t - s.beam) / 0.55);
+      if (t >= s.beam && t < s.beam + 1.1) { const al = t < s.beam + 0.55 ? 1 : 1 - (t - s.beam - 0.55) / 0.55; X.save(); X.globalCompositeOperation = 'lighter';
+        X.strokeStyle = rgba('#29e6ff', al); X.lineWidth = 6 * U; X.shadowColor = '#29e6ff'; X.shadowBlur = 40; X.beginPath(); X.moveTo(A.rx, A.ry); X.lineTo(lerp(A.rx, B.rx, p), lerp(A.ry, B.ry, p)); X.stroke();
+        X.fillStyle = rgba('#ffffff', al); X.beginPath(); X.arc(lerp(A.rx, B.rx, p), lerp(A.ry, B.ry, p), 11 * U, 0, 6.283); X.fill(); X.restore(); }
+      if (unido) { anillos(t, A.rx, A.ry, A.rr, '#29e6ff'); anillos(t, B.rx, B.ry, B.rr, '#29e6ff'); anamorfico(t, W / 2, A.ry, '#29e6ff'); }
+    } else if (s.tipo === 'arriba') {
+      const h = lerp(s.h0, s.h1, eIO(u)) * H, cy = lerp(s.cy0 || 0.5, s.cy1 || 0.5, eIO(u)) * H;
+      producto(s.img, W / 2, cy, h, { glow: 0, reflejo: false, barrido: s.barrido !== undefined ? (t - s.barrido) / 0.9 : undefined });
+    } else if (s.tipo === 'cierre') {
+      const ent = eOut((t - s.t0) / 0.7), L = s.layout;
+      placa('placa_heysong', W * 0.29, L.logos * H, W * 0.36, ent); placa('placa_celmaxx', W * 0.71, L.logos * H, W * 0.36, clamp((t - s.t0 - 0.15) / 0.6));
+      const r = producto(s.img, W / 2, L.cy * H, L.h * H * lerp(0.92, 1, ent), { glow, color, alpha: ent, barrido: s.barrido !== undefined ? (t - s.barrido) / 0.9 : undefined });
+      anillos(t, r.rx, r.ry, r.rr, color, 0.55); anamorfico(t, r.rx, r.ry, color, 0.7);
+    }
+    particulas(t, color, e, true);
+  }
+  X.restore();
+  // velos oscuros para tarjetas finales
+  for (const v of CFG.velos || []) { if (t >= v[0]) { X.fillStyle = `rgba(2,6,14,${v[1] * clamp((t - v[0]) / 0.5)})`; X.fillRect(0, 0, W, H); } }
+  // capa grafica
+  for (const d of CFG.textos || []) {
+    if (d.tipo === 'kicker') kicker(t, d); else if (d.tipo === 'chip') chip(t, d); else if (d.tipo === 'callout') callout(t, d);
+    else if (d.tipo === 'tarjeta') tarjeta(t, d);
+    else if (d.tipo === 'logo3d') logo3d(t, d);
+    else if (d.tipo === 'logo') { if (t >= d.t0) { const u = eOut5((t - d.t0) / 0.8), im = IM[d.img], w = d.w * W * lerp(0.92, 1, u), h = im.height * w / im.width, cx = (d.x || 0.5) * W, cy = d.y * H + (1 - u) * 30 * U;
+      X.save(); X.globalAlpha = clamp(u * 1.3); X.shadowColor = 'rgba(0,0,0,0.65)'; X.shadowBlur = 34 * U; X.shadowOffsetY = 10 * U; X.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+      X.globalCompositeOperation = 'lighter'; X.globalAlpha = clamp(u * 1.3) * 0.14 * (1 + envAt(t)); X.shadowColor = '#5dff3a'; X.shadowBlur = 60 * U; X.shadowOffsetY = 0; X.drawImage(im, cx - w / 2, cy - h / 2, w, h); X.restore();
+      const bp = (t - d.t0 - 0.45) / 1.0; if (bp > -0.1 && bp < 1.1) { off.width = Math.ceil(w); off.height = Math.ceil(h); OX.clearRect(0, 0, off.width, off.height); OX.drawImage(im, 0, 0, w, h); OX.globalCompositeOperation = 'source-in';
+        const bx = lerp(-w * 0.4, w * 1.4, bp), gg = OX.createLinearGradient(bx - w * 0.12, 0, bx + w * 0.12, h); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(230,255,220,0.75)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+        OX.fillStyle = gg; OX.fillRect(0, 0, w, h); OX.globalCompositeOperation = 'source-over'; X.save(); X.globalCompositeOperation = 'lighter'; X.drawImage(off, cx - w / 2, cy - h / 2); X.restore(); } } }
+    else if (d.tipo === 'placa') { if (t >= d.t0) { const u = eOut5((t - d.t0) / 0.7); placa(d.img, (d.x || 0.5) * W, d.y * H + (1 - u) * 30 * U, d.w * W * lerp(0.94, 1, u), clamp(u * 1.3)); } }
+    else titulo(t, d);
+  }
+  // vineta + grano
+  const vg = X.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.6)');
+  X.fillStyle = vg; X.fillRect(0, 0, W, H);
+  X.save(); X.globalAlpha = 0.07; X.globalCompositeOperation = 'overlay'; const ox = (t * 977) % 384, oy = (t * 613) % 384;
+  for (let x = -ox; x < W; x += 384) for (let y = -oy; y < H; y += 384) X.drawImage(GRANO, x, y); X.restore();
+  for (const f of CFG.flashes || []) { const age = t - f[0]; if (age >= 0 && age < f[1]) { X.fillStyle = `rgba(255,255,255,${(f[2] || 1) * (1 - age / f[1])})`; X.fillRect(0, 0, W, H); } }
+  if (CFG.negroInicio && t < CFG.negroInicio) { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); }
+}
+async function setFrame(src) { if (!src) { FRAME = null; return; } const im = new Image(); im.src = src; await im.decode(); FRAME = im; }
+</script></body></html>
