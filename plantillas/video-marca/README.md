@@ -18,7 +18,7 @@ Primer trabajo: **heysong AURA × CEL MAXX**. Con la misma base se hicieron desp
 ## Para una marca nueva
 1. Escenas: 5 clips reales (Higgsfield o fotos/video del cliente), extraídos a cuadros `fr_<escena>/0001.jpg…`.
 2. Copiar `build_heysong.py`, cambiar colores, textos confirmados, teléfono/WhatsApp y logo.
-3. `npm i playwright @fontsource/anton @fontsource/space-grotesk @fontsource/unbounded jsqr qrcode` y tener ffmpeg.
+3. `npm i playwright @fontsource/anton @fontsource/space-grotesk @fontsource/unbounded jsqr pngjs qrcode` y tener ffmpeg.
 4. `python3 build_<marca>.py <carpeta_de_trabajo> todas` → revisar hojas de contacto → entregar.
 
 Reglas: solo datos confirmados por la marca; verificar el QR antes de entregar; nunca mezclar marcas que no van juntas (p. ej. heysong no va en G-TiDE).
