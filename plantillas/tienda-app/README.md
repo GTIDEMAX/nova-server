@@ -1,6 +1,8 @@
 # Plantilla: tienda-app
 
-Tienda en línea estilo app (fondo claro, categorías tipo historias, cuadrícula de fotos con botón +, barra fija "Pedir por WhatsApp").
+Tienda en línea estilo app con identidad **"La Caja"** (aprobada el 28 nov 2026): fondo oscuro con brasas, entrada donde se abre una caja con sonido y salen los productos, logo en letrero de neón, reglas de venta como etiquetas de paquete con sellos, menú a pantalla completa, barra inferior tipo app, buscador instantáneo, catálogo y pedido por WhatsApp. Letras: Bricolage Grotesque + Manrope.
+
+![Hoja de capturas](capturas/hoja-celular.png)
 
 En vivo (primer cliente): `https://agente-social-2q0l.onrender.com/tienda/vtl`
 
