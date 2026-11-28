@@ -42,7 +42,7 @@ section[id],#catalogo{scroll-margin-top:calc(70px + var(--dueno))}
     radial-gradient(1px 1px at 330px 260px,rgba(255,255,255,.45) 50%,transparent 100%),
     radial-gradient(.8px .8px at 210px 330px,rgba(255,255,255,.55) 50%,transparent 100%);
   background-size:370px 370px,290px 290px,430px 430px,510px 510px,610px 610px,350px 350px}
-.cielo::after{content:'';position:absolute;inset:0;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.cielo::after{content:'';position:absolute;inset:0;opacity:.1;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
 /* ---------- ECLIPSE: el planeta ---------- */
 .eclipse{position:absolute;aspect-ratio:1;border-radius:50%;
@@ -50,17 +50,17 @@ section[id],#catalogo{scroll-margin-top:calc(70px + var(--dueno))}
   box-shadow:
     0 0 0 1.5px color-mix(in srgb,var(--acento) 55%,#fff),
     0 0 calc(26px + var(--beat)*30px) calc(3px + var(--beat)*6px) var(--acento),
-    0 0 calc(90px + var(--beat)*50px) calc(18px + var(--beat)*20px) color-mix(in srgb,var(--acento) 42%,transparent),
+    0 0 calc(110px + var(--beat)*80px) calc(18px + var(--beat)*20px) color-mix(in srgb,var(--acento) 42%,transparent),
     inset 0 0 50px color-mix(in srgb,var(--acento) 22%,transparent);
   transition:box-shadow 1s,transform 1.2s cubic-bezier(.2,.8,.2,1)}
 .eclipse::before{content:'';position:absolute;inset:-18%;border-radius:50%;pointer-events:none;
   background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--acento) 45%,transparent) 0 1.5deg,transparent 1.5deg 7deg);
   -webkit-mask:radial-gradient(circle closest-side,transparent 73%,#000 76%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 73%,#000 76%,transparent 100%);
-  filter:blur(2px);opacity:.5;animation:gira 180s linear infinite}
+  filter:blur(2px);opacity:calc(.45 + var(--beat)*.55);scale:calc(1 + var(--beat)*.06);animation:gira 180s linear infinite}
 .eclipse::after{content:'';position:absolute;z-index:3;left:85.4%;top:14.6%;width:3.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#fff;box-shadow:0 0 18px 7px #fff,0 0 70px 26px var(--acento);opacity:calc(.75 + var(--beat)*.25);pointer-events:none}
 
 /* ---------- LOGO 3D (letras con cara, canto y brillo) ---------- */
-.logo3d{display:block;margin:0 auto;height:auto;overflow:visible;transform:perspective(1000px) rotateX(12deg);filter:drop-shadow(0 18px 28px rgba(0,0,0,.65)) drop-shadow(0 0 60px rgba(245,133,10,.35));animation:flota-logo 7s ease-in-out infinite}
+.logo3d{display:block;margin:0 auto;height:auto;overflow:visible;transform:perspective(1000px) rotateX(12deg);filter:drop-shadow(0 18px 28px rgba(0,0,0,.65)) drop-shadow(0 0 calc(40px + var(--beat)*70px) rgba(245,133,10,calc(.3 + var(--beat)*.55)));scale:calc(1 + var(--beat)*.03);animation:flota-logo 7s ease-in-out infinite}
 @keyframes flota-logo{50%{transform:perspective(1000px) rotateX(6deg) translateY(-6px)}}
 
 /* ---------- PORTAL ---------- */
@@ -71,13 +71,13 @@ section[id],#catalogo{scroll-margin-top:calc(70px + var(--dueno))}
 .portal-centro{position:relative;display:grid;place-items:center;width:min(94vw,640px);aspect-ratio:1}
 .portal-centro .eclipse{width:66%}
 /* halo grande y suave: degradado en vez de sombra gigante (la sombra se recorta en pantallas retina) */
-.portal-centro::before,.hero-escena::before{content:'';position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acento) 20%,transparent) 0%,color-mix(in srgb,var(--acento) 7%,transparent) 30%,transparent 62%);pointer-events:none;z-index:-1}
+.portal-centro::before,.hero-escena::before{content:'';position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acento) 24%,transparent) 0%,color-mix(in srgb,var(--acento) 8%,transparent) 30%,transparent 62%);opacity:calc(.75 + var(--beat)*1);pointer-events:none;z-index:-1}
 .portal-centro{isolation:isolate}
 @media (max-width:520px){.portal-centro .eclipse{width:86%}.portal-logo .logo3d{width:54vw}}
 .portal-contenido{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
 .portal-logo .logo3d{width:min(52vw,300px)}
 .portal-pais{font-family:var(--f-titulo);font-stretch:125%;font-weight:700;font-size:clamp(11px,2.2vw,16px);letter-spacing:.42em;padding-left:.42em;color:var(--tinta);text-transform:uppercase}
-.btn-portal{margin-top:14px;position:relative;padding:16px 30px;border-radius:999px;font-family:var(--f-titulo);font-stretch:112%;font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;background:var(--naranja);color:#140800;transition:transform .25s,background .25s}
+.btn-portal{margin-top:14px;position:relative;padding:18px 34px;border-radius:999px;font-family:var(--f-titulo);font-stretch:112%;font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;background:var(--naranja);color:#140800;box-shadow:0 0 calc(24px + var(--beat)*40px) rgba(245,133,10,calc(.45 + var(--beat)*.5));transition:transform .25s,background .25s}
 .btn-portal::before{content:'';position:absolute;inset:-6px;border-radius:inherit;border:1px solid rgba(245,133,10,.6);animation:pulso 2.2s ease-out infinite}
 .btn-portal:hover{transform:scale(1.04);background:#ff9a2e}
 .link-mudo{color:var(--gris);font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:8px}
@@ -110,8 +110,18 @@ body.dueno{--dueno:34px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;transition:transform .2s,box-shadow .2s,background .2s,color .2s;white-space:nowrap}
 .btn:hover{transform:translateY(-2px)}
 .btn svg{width:18px;height:18px;flex:none}
-.btn-wa{background:var(--wa);color:#03150a;box-shadow:0 8px 30px -8px rgba(37,211,102,.6)}
+.btn-wa{background:var(--wa);color:#03150a;box-shadow:0 8px calc(30px + var(--beat)*34px) -8px rgba(37,211,102,calc(.55 + var(--beat)*.4))}
 .btn-wa:hover{box-shadow:0 14px 40px -8px rgba(37,211,102,.8)}
+/* botón de sonido con 4 barras (igual que heysong) */
+.btn-sonido{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--linea);font-size:13px;color:var(--gris);flex:none;transition:color .2s,border-color .2s}
+.barras{display:flex;gap:2px;align-items:flex-end;height:14px}
+.barras i{width:3px;height:3px;background:currentColor;border-radius:2px;transition:height .1s}
+.btn-sonido[aria-pressed=true]{color:#fff;border-color:var(--acento);box-shadow:0 0 calc(var(--beat)*24px) rgba(245,133,10,.6)}
+.btn-sonido[aria-pressed=true] .barras i{animation:eq .8s ease-in-out infinite alternate}
+.barras i:nth-child(2){animation-delay:.2s!important}.barras i:nth-child(3){animation-delay:.4s!important}.barras i:nth-child(4){animation-delay:.1s!important}
+@keyframes eq{from{height:3px}to{height:14px}}
+@media (max-width:860px){.btn-sonido .txt{display:none}.btn-sonido{padding:0 14px}}
+@media (max-width:380px){.nav-pais{display:none}}
 .btn-fantasma{border:1px solid rgba(255,255,255,.22)}
 .btn-fantasma:hover{background:#fff;color:#000}
 .nav-cta{padding:10px 18px;font-size:14px}
@@ -120,19 +130,23 @@ body.dueno{--dueno:34px}
 /* ---------- HERO ---------- */
 .hero{position:relative;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:calc(100px + var(--dueno)) clamp(16px,4vw,56px) 48px;overflow:hidden}
 .hero::before{content:'';position:absolute;left:50%;top:30%;width:130vw;height:80vh;transform:translateX(-50%);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--acento) 16%,transparent),transparent 62%);z-index:-1}
-.hero-marca{--marca-ancho:min(360px,60vw);position:relative;z-index:1;width:100%;text-align:center;font-family:var(--f-titulo);text-transform:uppercase;user-select:none}
+.hero-marca{--marca-ancho:min(360px,66vw);position:relative;z-index:1;width:100%;text-align:center;font-family:var(--f-titulo);text-transform:uppercase;user-select:none}
 .js .hero-marca{opacity:0;transform:translateY(30px);transition:opacity 1.2s,transform 1.4s cubic-bezier(.2,.8,.2,1)}
 .js.listo .hero-marca{opacity:1;transform:none}
 .hm-1{display:block;line-height:1}
 .hm-1 .logo3d{width:var(--marca-ancho)}
 .hm-2{display:flex;align-items:center;justify-content:center;gap:.8em;width:min(100%,calc(var(--marca-ancho) + 320px));margin:.7em auto 0;font-weight:800;font-stretch:125%;font-size:clamp(11px,1.5vw,20px);letter-spacing:.42em;padding-left:.42em;color:var(--naranja);white-space:nowrap}
 .hm-2::before,.hm-2::after{content:'';flex:1 1 0;min-width:14px;height:1px;background:currentColor;opacity:.5}
-.hero-escena{position:relative;isolation:isolate;width:min(500px,80vw,46svh);aspect-ratio:1;margin-top:clamp(8px,1.4vw,22px);display:grid;place-items:center}
-.hero-escena .eclipse{width:80%;top:7%;left:10%;z-index:0}
-.disco{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:block;width:100%;cursor:pointer;background:#000}
-.disco img{width:100%;height:100%;object-fit:cover;transform:scale(1.14) translate(var(--mx,0px),var(--my,0px));transition:opacity .45s;opacity:.92}
-.disco img.cambia{opacity:0}
-.disco::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 38%,transparent 42%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.9) 100%);box-shadow:inset 0 0 40px color-mix(in srgb,var(--acento) 30%,transparent)}
+.hero-escena{position:relative;isolation:isolate;width:min(520px,80vw,48svh);aspect-ratio:1;margin-top:clamp(8px,1.4vw,22px);display:grid;place-items:center}
+.hero-escena .eclipse{width:76%;top:3%;left:12%;z-index:0}
+/* el producto se para frente al eclipse, como la bocina de heysong */
+.producto3d{position:relative;z-index:2;display:block;width:56%;aspect-ratio:4/5;margin-top:20%;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;background:#000;
+  box-shadow:0 0 0 1px rgba(255,200,140,.4),0 50px 60px -24px rgba(0,0,0,.95),0 0 calc(34px + var(--beat)*46px) -4px color-mix(in srgb,var(--acento) 75%,transparent);
+  transform:perspective(1200px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg)) translateY(var(--flota,0px)) scale(calc(1 + var(--beat)*.025));
+  -webkit-box-reflect:below 10px linear-gradient(transparent 78%,rgba(255,255,255,.16));will-change:transform}
+.producto3d img{width:100%;height:100%;object-fit:cover;transition:opacity .45s}
+.producto3d img.cambia{opacity:0}
+.producto3d::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 32%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.45));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .hero-chip{position:absolute;z-index:4;left:2%;bottom:10%;max-width:64%;padding:10px 16px;border-radius:14px;background:rgba(10,8,6,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);font-family:var(--f-titulo);font-stretch:112%;font-weight:800;font-size:clamp(14px,1.6vw,19px);line-height:1.15;text-transform:uppercase;text-align:left;box-shadow:0 24px 40px -12px rgba(0,0,0,.75),0 0 30px -10px var(--naranja);transform:translateY(var(--cy,0px));transition:opacity .4s}
 .hero-chip small{display:block;font-family:var(--f-texto);font-weight:500;font-size:10px;letter-spacing:.2em;color:var(--naranja);margin-bottom:2px}
 .hero-chip.cambia{opacity:0}
@@ -156,14 +170,23 @@ body.dueno{--dueno:34px}
 .hero-acciones{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 @media (min-width:861px){
   .hero{padding-top:calc(86px + var(--dueno));padding-bottom:36px}
-  .hero-marca{--marca-ancho:min(300px,60vw)}
-  .hero-escena{width:min(480px,40svh)}
+  .hero-marca{--marca-ancho:min(320px,60vw)}
+  .hero-escena{width:min(500px,44svh)}
   .hero-info{margin-top:10px}
+}
+@media (min-width:1280px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"marca marca marca" "izq escena der";align-content:center;align-items:center;column-gap:clamp(24px,3vw,56px);padding-bottom:48px}
+  .hero-marca{grid-area:marca}
+  .hero-escena{grid-area:escena;width:min(580px,56svh);margin-top:0}
+  .hero-info{display:contents}
+  .hero-info>div:first-child{grid-area:izq;align-self:center;padding-bottom:40px}
+  .hero-controles{grid-area:der;align-self:center;padding-bottom:40px}
+  .hero-lema{font-size:clamp(34px,3vw,50px)}
 }
 @media (max-width:860px){
   .hero{padding-top:calc(88px + var(--dueno))}
-  .hero-escena{width:min(88vw,460px);margin-top:4vw}
-  .hero-escena .eclipse{width:76%;top:8%;left:12%}
+  .hero-escena{width:min(92vw,460px);margin-top:2vw}
+  .hero-escena .eclipse{width:78%;top:3%;left:11%}
   .buscar,.buscar-caja{width:100%;flex-basis:100%}
   .hero-info{grid-template-columns:1fr;gap:20px}
   .hero-controles,.hero-acciones{align-items:flex-start;justify-content:flex-start}
@@ -174,7 +197,72 @@ body.dueno{--dueno:34px}
 /* ---------- CINTA ---------- */
 .cinta{overflow:hidden;border-block:1px solid var(--linea);background:rgba(255,255,255,.015)}
 .cinta-pista{display:flex;gap:34px;width:max-content;padding:18px 0;animation:cinta 45s linear infinite;font-family:var(--f-titulo);font-stretch:125%;font-weight:700;font-size:clamp(13px,1.4vw,17px);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;color:#d9d3cc}
-.cinta-pista b{color:var(--naranja)}
+.cinta-pista b{color:var(--naranja);text-shadow:0 0 calc(var(--beat)*22px) var(--naranja)}
+.cinta{box-shadow:inset 0 0 calc(var(--beat)*50px) rgba(245,133,10,calc(var(--beat)*.3))}
+
+/* ---------- AVISO DE MISAEL ---------- */
+.aviso{max-width:1280px;margin:0 auto;padding-top:clamp(40px,5vw,72px)}
+.aviso::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(245,133,10,calc(.1 + var(--beat)*.12)),transparent 70%)}
+.aviso-cabeza{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;margin-bottom:clamp(30px,4vw,52px)}
+.aviso-titulo{font-family:var(--f-titulo);font-weight:900;font-stretch:118%;text-transform:uppercase;font-size:clamp(26px,8.4vw,116px);line-height:.92;letter-spacing:-.025em}
+.aviso-titulo .l,.vuela-titulo .l{display:block}
+.nw{white-space:nowrap}
+.vuela-titulo .e2{font-size:1em;vertical-align:0}
+.emo{font-size:.5em;vertical-align:.18em;letter-spacing:0;font-stretch:100%}
+.aviso-lean{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;border:1px solid var(--naranja);background:rgba(245,133,10,.08);font-family:var(--f-titulo);font-stretch:112%;font-weight:800;font-size:clamp(12px,1.3vw,15px);letter-spacing:.1em;text-transform:uppercase;line-height:1.35;color:#ffd2a0;box-shadow:0 0 calc(20px + var(--beat)*40px) -6px rgba(245,133,10,calc(.5 + var(--beat)*.4))}
+.aviso-hola{max-width:36ch;font-family:var(--f-titulo);font-stretch:108%;font-weight:600;font-size:clamp(17px,1.8vw,22px);line-height:1.4;color:#ddd6ce;text-transform:uppercase;letter-spacing:.02em}
+.reglas3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+.rc{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;padding:26px 22px 20px;background:linear-gradient(160deg,#16120e,#070605 70%);border:1px solid var(--linea);cursor:pointer;transition:border-color .35s,box-shadow .35s,transform .35s}
+.rc:hover{border-color:rgba(245,133,10,.4)}
+.js .rc.revela{transition:opacity 1s,transform 1.1s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.rc-num{display:block;margin-bottom:14px;font-family:var(--f-titulo);font-weight:900;font-stretch:125%;font-size:76px;line-height:.9;color:transparent;-webkit-text-stroke:1.5px var(--naranja);pointer-events:none;transition:color .4s,-webkit-text-stroke-color .4s,text-shadow .4s}
+.rc.on{border-color:var(--naranja);box-shadow:0 0 0 1px var(--naranja),0 30px 80px -30px rgba(245,133,10,calc(.65 + var(--beat)*.35)),inset 0 0 70px -24px rgba(245,133,10,calc(.35 + var(--beat)*.3))}
+.rc.on .rc-num{color:var(--naranja);text-shadow:0 0 calc(30px + var(--beat)*40px) rgba(245,133,10,.5)}
+.rc-top{display:block;width:100%;text-align:left}
+.rc::after{content:'';position:absolute;z-index:-1;right:-30%;top:-30%;width:80%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(245,133,10,.16),transparent 65%);opacity:.5;transition:opacity .4s;pointer-events:none}
+.rc.on::after{opacity:calc(1 + var(--beat))}
+.rc-tit{display:block;font-family:var(--f-titulo);font-stretch:112%;font-weight:800;text-transform:uppercase;font-size:clamp(20px,2vw,26px);line-height:1.15;letter-spacing:-.005em}
+.rc-tit .s{display:block;margin-top:6px;font-size:.78em;color:#ffd2a0}
+.rc-lineas{list-style:none;margin-top:16px}
+.rc-lineas li{padding:12px 0;border-top:1px solid var(--linea);font-weight:600;font-size:15px;line-height:1.4;letter-spacing:.01em}
+.rc-lineas li.ojo{color:var(--naranja)}
+.rc-toca{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gris)}
+.rc-toca::after{content:'↓';color:var(--naranja);transition:transform .3s}
+.rc.on .rc-toca::after{transform:rotate(180deg)}
+.rc-acc{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1)}
+.rc.on .rc-acc{grid-template-rows:1fr}
+.rc-acc>div{overflow:hidden;display:flex;flex-wrap:wrap;gap:8px}
+.rc-acc .btn{margin-top:14px;padding:12px 18px;font-size:14px}
+.rc-acc .btn-naranja{background:var(--naranja);color:#140800;box-shadow:0 8px 30px -10px rgba(245,133,10,.8)}
+@media (max-width:900px){.reglas3{grid-template-columns:1fr}.rc-num{font-size:64px}}
+.contactos{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+.at{display:flex;gap:16px;align-items:flex-start;padding:20px;border-radius:22px;border:1px solid var(--linea);background:rgba(255,255,255,.025);text-decoration:none;text-align:left;transition:border-color .3s,transform .3s,background .3s}
+a.at:hover,.at.hover:hover{border-color:rgba(245,133,10,.5);transform:translateY(-2px)}
+.at-ico{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(245,133,10,.1);box-shadow:0 0 0 1px rgba(245,133,10,.35)}
+.at-txt{display:block;font-family:var(--f-titulo);font-stretch:108%;font-weight:800;font-size:clamp(15px,1.5vw,18px);line-height:1.28;text-transform:uppercase;user-select:text}
+.at-acc{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:14px;font-weight:600;color:var(--naranja)}
+.at-acc a,.at-acc button{color:var(--naranja);text-decoration:none;font-weight:600;font-size:14px;padding:4px 0}
+.at-acc a:hover,.at-acc button:hover{text-decoration:underline;text-underline-offset:4px}
+.at.wa{border-color:rgba(37,211,102,.35);background:radial-gradient(circle at 0 0,rgba(37,211,102,.12),transparent 60%),rgba(255,255,255,.02)}
+.at.wa .at-ico{background:rgba(37,211,102,.14);box-shadow:0 0 0 1px rgba(37,211,102,.45)}
+.at.wa .at-acc{color:var(--wa)}
+@media (max-width:760px){.contactos{grid-template-columns:1fr}.at{padding:18px 16px}}
+
+/* ---------- LA MERCANCÍA VUELA ---------- */
+.vuela{isolation:isolate;overflow:hidden;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px;padding:clamp(80px,10vw,150px) clamp(16px,5vw,72px);border-block:1px solid rgba(245,133,10,.35);
+  background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(245,133,10,calc(.2 + var(--beat)*.3)),transparent 72%),radial-gradient(ellipse 120% 50% at 50% 100%,rgba(255,60,0,.18),transparent 70%),#050403}
+.vuela::before{content:'';position:absolute;left:0;right:0;top:0;height:200%;z-index:-1;pointer-events:none;opacity:.8;
+  background-image:radial-gradient(2px 2px at 10% 20%,#ffb24d 50%,transparent 100%),radial-gradient(1.5px 1.5px at 30% 70%,#ff7a2a 50%,transparent 100%),radial-gradient(2.5px 2.5px at 55% 40%,#ffd27a 50%,transparent 100%),radial-gradient(1.5px 1.5px at 75% 85%,#ff9a3c 50%,transparent 100%),radial-gradient(2px 2px at 90% 30%,#ffb24d 50%,transparent 100%),radial-gradient(1px 1px at 45% 10%,#fff 50%,transparent 100%);
+  background-size:260px 240px,320px 300px,380px 260px,300px 340px,420px 280px,220px 200px;animation:brasas 9s linear infinite}
+@keyframes brasas{to{transform:translateY(-50%)}}
+.vuela-titulo{font-family:var(--f-titulo);font-weight:900;font-stretch:125%;text-transform:uppercase;line-height:.88;letter-spacing:-.03em;font-size:clamp(46px,9.6vw,156px);scale:calc(1 + var(--beat)*.035);transition:scale .1s}
+.brillo-txt{background:linear-gradient(100deg,#fff 0 38%,#ffd9a6 46%,#fff7ee 50%,#ffd9a6 54%,#fff 62% 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:barrido 4.5s linear infinite;filter:drop-shadow(0 0 calc(18px + var(--beat)*50px) rgba(245,133,10,calc(.45 + var(--beat)*.5)))}
+@keyframes barrido{from{background-position:100% 0}to{background-position:-50% 0}}
+.vuela-titulo .l2{margin-top:.28em;font-size:.36em;letter-spacing:.06em;line-height:1.1;color:var(--naranja);text-shadow:0 0 calc(14px + var(--beat)*30px) rgba(245,133,10,.7)}
+.vuela .btn.grande{margin-top:8px}
+.gracias{max-width:30ch;font-family:var(--f-titulo);font-stretch:112%;font-weight:700;font-size:clamp(14px,1.5vw,18px);letter-spacing:.1em;line-height:1.5;text-transform:uppercase;color:#ddd6ce}
+.mandar{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mandar small{font-size:13px;color:var(--gris)}
 @keyframes cinta{to{transform:translateX(-50%)}}
 
 /* ---------- SECCIONES ---------- */
@@ -185,15 +273,6 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 .js .revela{opacity:0;transform:translateY(20px);transition:opacity 1s,transform 1.1s cubic-bezier(.2,.8,.2,1)}
 .js .revela.visto{opacity:1;transform:none}
 .titulo-mega{font-family:var(--f-titulo);font-weight:900;font-stretch:125%;text-transform:uppercase;font-size:clamp(56px,10vw,150px);line-height:.88;letter-spacing:-.03em;margin:18px 0}
-
-/* ---------- BENEFICIOS ---------- */
-.confianza{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);max-width:1200px;margin:36px auto 0;padding:0 clamp(16px,4vw,56px);gap:14px}
-.confianza li{display:flex;gap:14px;align-items:center;padding:18px 20px;border:1px solid var(--linea);border-radius:16px;background:rgba(255,255,255,.02)}
-.confianza svg{flex:none;width:30px;height:30px;fill:var(--naranja)}
-.confianza b{display:block;font-family:var(--f-titulo);font-stretch:112%;font-weight:700;font-size:15px;line-height:1.3}
-.confianza span{font-size:13px;color:var(--gris)}
-@media (max-width:980px){.confianza{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.confianza{grid-template-columns:1fr}}
 
 /* ---------- EN VIVO: celular 3D ---------- */
 .video{display:grid;grid-template-columns:1fr auto;gap:clamp(30px,6vw,110px);align-items:center;max-width:1200px;margin:0 auto}
@@ -223,17 +302,6 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 .telefono-brillo{position:absolute;z-index:3;inset:22px 11px;border-radius:30px;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 32%);pointer-events:none}
 .telefono-sombra{position:absolute;left:14%;right:14%;bottom:26px;height:34px;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--naranja) 40%,transparent),transparent 70%);filter:blur(14px)}
 @media (max-width:860px){.video{grid-template-columns:1fr;justify-items:center}.video-texto{width:100%}.telefono{transform:rotateY(calc(-8deg + var(--gy,0deg))) rotateX(calc(3deg + var(--gx,0deg)))}}
-
-/* ---------- TABLA ---------- */
-.tabla-wrap{max-width:900px;overflow-x:auto}
-.tabla{width:100%;border-collapse:collapse;font-size:17px}
-.tabla th,.tabla td{padding:18px 16px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
-.tabla thead th{font-family:var(--f-titulo);font-stretch:118%;font-weight:800;text-transform:uppercase;font-size:22px;line-height:1.1;color:var(--naranja)}
-.tabla thead th:last-child{color:#fff}
-.tabla tbody th{color:var(--gris);font-weight:500}
-.vs{font-size:.4em;vertical-align:middle;color:var(--gris);padding:0 .4em;letter-spacing:.2em}
-.nota-tabla{color:var(--gris);font-size:14px;margin-top:14px}
-@media (max-width:600px){.tabla{font-size:14px}.tabla th,.tabla td{padding:14px 8px}.tabla thead th{font-size:16px}.tabla tbody th{width:28%}}
 
 /* ---------- UNIVERSO: carrusel ---------- */
 .universo{padding-right:0}
@@ -281,7 +349,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 .contador{color:var(--gris);font-size:13px;margin-bottom:22px}
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .c{position:relative;display:flex;flex-direction:column;text-align:left;cursor:pointer;border-radius:var(--borde);padding:12px 12px 16px;background:#0b0a09;border:1px solid var(--linea);transform:perspective(1000px) rotateY(var(--ty,0deg)) rotateX(var(--tx,0deg));transition:transform .2s,border-color .3s,box-shadow .3s,opacity .3s;animation:entra .6s both}
-.c:hover{border-color:rgba(245,133,10,.45);box-shadow:0 30px 60px -30px rgba(245,133,10,.45)}
+.c:hover{border-color:rgba(245,133,10,.45);box-shadow:0 30px calc(60px + var(--beat)*40px) -30px rgba(245,133,10,calc(.45 + var(--beat)*.45))}
 .c::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--px,50%) var(--py,0%),rgba(255,255,255,.12),transparent 45%);opacity:0;transition:opacity .3s;pointer-events:none}
 .c:hover::after{opacity:1}
 @keyframes entra{from{opacity:0;transform:translateY(24px)}}
@@ -317,22 +385,6 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 .pasos-lista h3{font-family:var(--f-titulo);font-stretch:115%;font-weight:800;text-transform:uppercase;font-size:24px;line-height:1.1;margin-bottom:8px}
 .pasos-lista p{color:var(--gris)}
 @media (max-width:860px){.pasos-lista{grid-template-columns:1fr}.pasos-lista li{border-left:0;border-top:1px solid var(--linea);padding:28px 22px}.pasos-lista li:first-child{border-top:0}.num{font-size:52px;margin-bottom:14px}}
-.reglas{margin-top:40px;padding:28px 30px;border:1px solid var(--linea);border-radius:var(--borde);background:radial-gradient(circle at 100% 0,rgba(245,133,10,.12),transparent 55%)}
-.reglas-lista{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 14px}
-.reglas-lista li{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);font-family:var(--f-titulo);font-stretch:112%;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1.3}
-.reglas-lista li.no{border-color:rgba(245,133,10,.5);color:var(--naranja)}
-.reglas-nota{font-size:14px;color:var(--gris)}
-@media (max-width:520px){.reglas{padding:24px 18px}}
-
-/* ---------- FAQ ---------- */
-.faq{max-width:860px;border-top:1px solid var(--linea)}
-.faq details{border-bottom:1px solid var(--linea)}
-.faq summary{cursor:pointer;list-style:none;padding:24px 0;font-weight:600;font-size:18px;display:flex;justify-content:space-between;gap:16px}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';font-family:var(--f-titulo);font-size:22px;line-height:1;color:var(--naranja);transition:transform .3s}
-.faq details[open] summary::after{transform:rotate(45deg)}
-.faq p{color:var(--gris);padding-bottom:24px;max-width:60ch}
-
 /* ---------- CIERRE: amanecer sobre el planeta ---------- */
 .contacto{isolation:isolate;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;overflow:hidden;min-height:min(80vh,760px);justify-content:center;padding-bottom:clamp(130px,17vw,240px)}
 .contacto .kicker{justify-content:center}
@@ -485,8 +537,8 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     <div class="portal-contenido">
       <p class="portal-logo"><svg class="logo3d" viewBox="0 0 300 112" role="img" aria-label="VTL"><use href="#vtl-3d"/></svg></p>
       <p class="portal-pais" data-completo>Ventas de Todo Leal</p>
-      <button id="entrar" class="btn-portal" type="button"><span>Entrar a la tienda</span></button>
-      <button id="entrar-cat" class="link-mudo" type="button">Ver catálogo</button>
+      <button id="entrar" class="btn-portal" type="button"><span>Entrar con sonido</span></button>
+      <button id="entrar-mudo" class="link-mudo" type="button">Entrar sin sonido</button>
     </div>
   </div>
 </div>
@@ -504,11 +556,12 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 <header class="nav">
   <a href="#inicio" class="nav-logo" id="logo" aria-label="Inicio"><span class="nav-marca" data-nombre>VTL</span><span class="nav-pais">CDMX</span></a>
   <nav class="nav-links" aria-label="Secciones">
+    <a href="#aviso">Así trabajamos</a>
     <a href="#catalogo">Catálogo</a>
-    <a href="#como">Cómo comprar</a>
-    <a href="#preguntas">Preguntas</a>
+    <a href="#como">Cómo pedir</a>
     <a href="#visitanos">Visítanos</a>
   </nav>
+  <button id="sonido" class="btn-sonido" type="button" aria-pressed="false" title="Encender o apagar el sonido"><span class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="txt">Sonido</span><span class="sr">Sonido</span></button>
   <button class="carrito" id="cartTop" type="button" aria-label="Ver mi pedido"><svg aria-hidden="true"><use href="#i-carrito"/></svg><b id="cartN" hidden>0</b></button>
   <a class="btn btn-wa nav-cta" id="waTop" href="#visitanos" target="_blank" rel="noopener">Pedir</a>
 </header>
@@ -518,7 +571,8 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
 <section id="inicio" class="hero">
   <h1 class="hero-marca"><span class="hm-1" role="img" aria-label="VTL"><svg class="logo3d" viewBox="0 0 300 112" aria-hidden="true"><use href="#vtl-3d"/></svg></span><span class="hm-2" data-completo>Ventas de Todo Leal</span></h1>
   <div class="hero-escena" id="escena">
-    <div class="eclipse"><button class="disco" id="heroDisco" type="button" aria-label="Ver producto destacado"><img id="hero-img" alt="" width="600" height="600" fetchpriority="high" hidden></button></div>
+    <div class="eclipse" aria-hidden="true"></div>
+    <button class="producto3d" id="heroDisco" type="button" aria-label="Ver producto destacado"><img id="hero-img" alt="" width="480" height="600" fetchpriority="high" hidden></button>
     <span class="hero-chip" id="heroChip" aria-hidden="true" hidden><small id="heroChipC"></small><span id="heroChipN"></span></span>
     <div class="piso" aria-hidden="true"></div>
   </div>
@@ -543,18 +597,57 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   </div>
 </section>
 
+<!-- ====== AVISO DE MISAEL (texto tal cual) ====== -->
+<section class="aviso" id="aviso">
+  <header class="aviso-cabeza">
+    <h2 class="aviso-titulo revela"><span class="l"><span class="nw"><span class="emo">📢✨</span> ¡ATENCIÓN</span> CLIENTES!</span> <span class="l grad">ASÍ <span class="nw">TRABAJAMOS <span class="emo">✨📢</span></span></span></h2>
+    <p class="aviso-lean revela">📦 LEAN ESTO ANTES DE PEDIR, POR FAVOR 📦</p>
+    <p class="aviso-hola revela">👋 HOLA A TODOS, LES EXPLICO CÓMO MANEJAMOS NUESTROS PRODUCTOS:</p>
+  </header>
+  <div class="reglas3">
+    <article class="rc revela" data-regla="gtide">
+      <span class="rc-num" aria-hidden="true">1</span>
+      <button class="rc-top" type="button" aria-expanded="false" aria-controls="rc1"><span class="rc-tit">📱✨ 1.- PRODUCTOS G-TIDE ✨📱</span></button>
+      <ul class="rc-lineas"><li>✅ TENEMOS EN MAYOREO Y POR CAJA</li><li>💬 PREGUNTA POR TU MODELO Y TE PASAMOS PRECIO</li></ul>
+      <p class="rc-toca">Toca para ver opciones</p>
+      <div class="rc-acc" id="rc1"><div><button class="btn btn-naranja" type="button" data-filtra="gtide">Ver productos</button><a class="btn btn-wa" data-wa-regla="Hola Misael, vi tu aviso. Quiero preguntar por un modelo G-TiDE." href="#visitanos" target="_blank" rel="noopener">Preguntar mi modelo</a></div></div>
+    </article>
+    <article class="rc revela" data-regla="g-tablets">
+      <span class="rc-num" aria-hidden="true">2</span>
+      <button class="rc-top" type="button" aria-expanded="false" aria-controls="rc2"><span class="rc-tit">🎮📱 2.- TABLETS Y TABLEROS ARCADE / VIDEOJUEGOS 🎮📱</span></button>
+      <ul class="rc-lineas"><li>✅ POR CAJA CERRADA: DE 20 PZAS A 40 PZAS</li><li>✅ MAYOREO DESDE 5 PZAS</li><li class="ojo">⚠️ NO VENDEMOS POR 1 PZA SUELTA</li></ul>
+      <p class="rc-toca">Toca para ver opciones</p>
+      <div class="rc-acc" id="rc2"><div><button class="btn btn-naranja" type="button" data-filtra="g-tablets">Ver productos</button><a class="btn btn-wa" data-wa-regla="Hola Misael, vi tu aviso. Me interesan tablets o tableros arcade por mayoreo o por caja." href="#visitanos" target="_blank" rel="noopener">Pedir por WhatsApp</a></div></div>
+    </article>
+    <article class="rc revela" data-regla="g-caja">
+      <span class="rc-num" aria-hidden="true">3</span>
+      <button class="rc-top" type="button" aria-expanded="false" aria-controls="rc3"><span class="rc-tit">🎄💡 3.- LUCES NAVIDEÑAS 💡🎄 <span class="s">🚲🧸 TRICICLOS / JUGUETES 🧸🚲</span></span></button>
+      <ul class="rc-lineas"><li class="ojo">⛔ SOLO POR CAJA CERRADA ⛔</li><li>📦 NO HAY MAYOREO POR PIEZA EN ESTOS PRODUCTOS</li></ul>
+      <p class="rc-toca">Toca para ver opciones</p>
+      <div class="rc-acc" id="rc3"><div><button class="btn btn-naranja" type="button" data-filtra="g-caja">Ver productos</button><a class="btn btn-wa" data-wa-regla="Hola Misael, vi tu aviso. Me interesan luces navideñas, triciclos o juguetes por caja cerrada." href="#visitanos" target="_blank" rel="noopener">Pedir por WhatsApp</a></div></div>
+    </article>
+  </div>
+  <div class="contactos">
+    <a class="at wa revela" id="avisoWa" href="#visitanos" target="_blank" rel="noopener"><span class="at-ico" aria-hidden="true">📱</span><span><span class="at-txt">PARA PEDIDOS Y LISTA DE PRECIOS MÁNDAME WHATSAPP</span><span class="at-acc">Abrir WhatsApp →</span></span></a>
+    <a class="at revela" data-video href="#visitanos" target="_blank" rel="noopener"><span class="at-ico" aria-hidden="true">📹</span><span><span class="at-txt">FORÁNEOS: HACEMOS VIDEOLLAMADA PARA MOSTRARTE MERCANCÍA Y CONCRETAR TU PEDIDO</span><span class="at-acc">Pedir videollamada →</span></span></a>
+    <div class="at revela"><span class="at-ico" aria-hidden="true">📍</span><span><span class="at-txt">CDMX: VISÍTANOS EN PLAZA URUGUAY 17, PISO 2 LOCAL 215, CENTRO, CDMX</span><span class="at-acc"><a id="avisoMaps" href="#visitanos" target="_blank" rel="noopener">Abrir en Maps ↗</a><button type="button" id="avisoCopiar">Copiar dirección</button></span></span></div>
+    <a class="at revela" id="avisoMisael" href="#visitanos" target="_blank" rel="noopener"><span class="at-ico" aria-hidden="true">🙋🏻‍♂️</span><span><span class="at-txt">PREGUNTA POR MISAEL</span><span class="at-acc">Escribirle →</span></span></a>
+  </div>
+</section>
+
+<!-- ====== LA MERCANCÍA VUELA ====== -->
+<section class="vuela" id="vuela">
+  <h2 class="vuela-titulo revela"><span class="l"><span class="emo">🔥</span> <span class="brillo-txt">LA MERCANCÍA VUELA,</span></span> <span class="l l2">APARTA LA TUYA CON <span class="nw">ANTICIPACIÓN <span class="emo e2">🔥</span></span></span></h2>
+  <a class="btn btn-wa grande revela" id="apartar" href="#visitanos" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Apartar por WhatsApp</a>
+  <p class="gracias revela">🙏 GRACIAS POR SU COMPRENSIÓN Y POR COMPRAR CON NOSOTROS 🙏</p>
+  <div class="mandar revela"><a class="btn btn-fantasma" id="mandarAviso" href="#aviso" target="_blank" rel="noopener">📤 Mandar este aviso</a><small>Compártelo por WhatsApp con la liga de la tienda</small></div>
+</section>
+
 <div class="cinta" aria-hidden="true"><div class="cinta-pista">
-  <span>Mayoreo desde 5 pzas</span><b>/</b><span>Caja cerrada de 20 a 40</span><b>/</b><span>Pide por WhatsApp</span><b>/</b><span>Plaza Uruguay 17 · CDMX</span><b>/</b><span>Foráneos por videollamada</span><b>/</b>
-  <span>Mayoreo desde 5 pzas</span><b>/</b><span>Caja cerrada de 20 a 40</span><b>/</b><span>Pide por WhatsApp</span><b>/</b><span>Plaza Uruguay 17 · CDMX</span><b>/</b><span>Foráneos por videollamada</span><b>/</b>
+  <span>Mayoreo desde 5 pzas</span><b>/</b><span>Por caja cerrada: de 20 a 40 pzas</span><b>/</b><span>No vendemos por 1 pza suelta</span><b>/</b><span>La mercancía vuela</span><b>/</b><span>Foráneos: hacemos videollamada</span><b>/</b><span>Pregunta por Misael</span><b>/</b>
+  <span>Mayoreo desde 5 pzas</span><b>/</b><span>Por caja cerrada: de 20 a 40 pzas</span><b>/</b><span>No vendemos por 1 pza suelta</span><b>/</b><span>La mercancía vuela</span><b>/</b><span>Foráneos: hacemos videollamada</span><b>/</b><span>Pregunta por Misael</span><b>/</b>
 </div></div>
 
-<!-- ====== BENEFICIOS ====== -->
-<ul class="confianza">
-  <li class="revela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5V7Zm9 2.3L18 6l-6-3-6 3 6 3.3ZM5 8.7v7.1l6 3.4v-7.2L5 8.7Z"/></svg><div><b>Mayoreo desde 5 pzas</b><span>Tablets, infantiles y arcade</span></div></li>
-  <li class="revela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7.5 12 3l10 4.5v9L12 21 2 16.5v-9Zm10 2.2 6.8-3L12 4.6 5.2 6.7 12 9.7Zm-8 .1v5.6l7 3.2v-5.7L4 9.8Zm9 3.1v5.7l7-3.2V9.8l-7 3.1Z"/></svg><div><b>Caja cerrada de 20 a 40</b><span>Juguetes y luces, solo por caja</span></div></li>
-  <li class="revela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11H8l-4 4V4Zm4 5h8V7H8v2Zm0 4h5v-2H8v2Z"/></svg><div><b>Atención directa por WhatsApp</b><span>Pregunta por Misael</span></div></li>
-  <li class="revela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12a2 2 0 0 1 2 2v1.6l4-2.6v10l-4-2.6V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg><div><b>Foráneos</b><span>Te la mostramos por videollamada</span></div></li>
-</ul>
 
 <!-- ====== EN VIVO: celular ====== -->
 <section class="video" id="envivo">
@@ -581,27 +674,6 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   </div>
 </section>
 
-<!-- ====== COMPARADOR ====== -->
-<section class="comparar">
-  <header class="sec-cabeza revela">
-    <p class="kicker">Frente a frente</p>
-    <h2 class="titulo">Mayoreo <span class="vs">vs</span> <span class="grad">Caja cerrada</span></h2>
-  </header>
-  <div class="tabla-wrap revela">
-    <table class="tabla">
-      <thead><tr><th scope="col"><span class="sr">Concepto</span></th><th scope="col">Mayoreo</th><th scope="col">Caja cerrada</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Piezas</th><td>Desde 5 pzas</td><td>Cajas de 20 a 40 pzas</td></tr>
-        <tr><th scope="row">Se cuenta en</th><td>Piezas</td><td>Cajas</td></tr>
-        <tr><th scope="row">Líneas</th><td>Tablets, infantiles y arcade</td><td>Tablets, infantiles, arcade, juguetes y luces</td></tr>
-        <tr><th scope="row">G-TiDE</th><td>Sí, pregunta tu modelo</td><td>Sí, pregunta tu modelo</td></tr>
-        <tr><th scope="row">¿Pieza suelta?</th><td>No</td><td>No</td></tr>
-        <tr><th scope="row">Cómo pedir</th><td>Elige y pon cuántas piezas</td><td>Elige y pon cuántas cajas</td></tr>
-      </tbody>
-    </table>
-    <p class="nota-tabla">Juguetes y luces navideñas se venden solo por caja cerrada.</p>
-  </div>
-</section>
 
 <!-- ====== UNIVERSO: líneas ====== -->
 <section class="universo" id="universo">
@@ -640,33 +712,8 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     <li class="revela"><span class="num">2</span><h3>Pon cuántas piezas o cajas</h3><p>Mayoreo desde 5 pzas o cajas cerradas de 20 a 40. Juguetes y luces, solo por caja.</p></li>
     <li class="revela"><span class="num">3</span><h3>Envíalo por WhatsApp</h3><p>Tu pedido llega listo a WhatsApp y Misael te pasa precio.</p></li>
   </ol>
-  <div class="reglas revela">
-    <p class="kicker">Así vendemos</p>
-    <ul class="reglas-lista">
-      <li>Tablets · infantiles · arcade: mayoreo desde 5 pzas</li>
-      <li>Caja cerrada de 20 a 40 pzas</li>
-      <li>Juguetes y luces: solo caja cerrada</li>
-      <li>G-TiDE: mayoreo y por caja</li>
-      <li class="no">No vendemos pieza suelta</li>
-    </ul>
-    <p class="reglas-nota">G-TiDE: pregunta por tu modelo y te pasamos precio. Foráneos: te mostramos la mercancía por videollamada.</p>
-  </div>
 </section>
 
-<!-- ====== PREGUNTAS ====== -->
-<section id="preguntas" class="preguntas">
-  <header class="sec-cabeza revela">
-    <p class="kicker">Dudas</p>
-    <h2 class="titulo">Preguntas <span class="grad">rápidas.</span></h2>
-  </header>
-  <div class="faq revela">
-    <details><summary>¿Venden por pieza?</summary><p>No. Tablets, infantiles y arcade se venden por mayoreo desde 5 piezas o por caja cerrada de 20 a 40. No vendemos piezas sueltas.</p></details>
-    <details><summary>¿Cuánto trae una caja?</summary><p>Una caja cerrada trae de 20 a 40 piezas. Pregunta por WhatsApp cuántas trae la del producto que te interesa.</p></details>
-    <details><summary>¿Juguetes y luces?</summary><p>Montables, bicis, scooters y luces navideñas se venden solo por caja cerrada.</p></details>
-    <details><summary>¿G-TiDE?</summary><p>Mayoreo y por caja. Pregunta por tu modelo y te pasamos precio.</p></details>
-    <details><summary>¿Soy foráneo, cómo veo la mercancía?</summary><p>Te la mostramos por videollamada. Pídela por WhatsApp.</p></details>
-  </div>
-</section>
 
 <!-- ====== VISÍTANOS ====== -->
 <section id="visitanos" class="contacto">
@@ -687,7 +734,6 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     <a class="btn btn-wa grande" id="waCierre" href="#visitanos" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir por WhatsApp</a>
   </div>
   <a class="link-mudo revela" id="video" data-video href="#visitanos" target="_blank" rel="noopener">¿Eres foráneo? Pide videollamada</a>
-  <p class="saludo revela" id="saludo"></p>
 </section>
 </main>
 
@@ -732,12 +778,12 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   const MAY = [{ k: 'mayoreo', n: 'Mayoreo', d: 'Desde 5 piezas', min: 5, u: 'pzas' }, { k: 'caja', n: 'Caja cerrada', d: '20 a 40 pzas por caja', min: 1, u: 'cajas' }];
   const CAJ = [{ k: 'caja', n: 'Caja cerrada', d: 'Única forma de venta', min: 1, u: 'cajas' }];
   const CATS = {
-    tablets:    { n: 'Tablets', e: '📱', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Mayoreo desde 5 pzas · Caja cerrada de 20 a 40 · No vendemos 1 pza suelta' },
-    infantiles: { n: 'Infantiles', e: '🧒', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Mayoreo desde 5 pzas · Caja cerrada de 20 a 40 · No vendemos 1 pza suelta' },
-    arcade:     { n: 'Arcade', e: '🕹️', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Mayoreo desde 5 pzas · Caja cerrada de 20 a 40 · No vendemos 1 pza suelta' },
-    juguetes:   { n: 'Juguetes', e: '🧸', modos: CAJ, tag: 'Solo caja cerrada', regla: 'Solo por caja cerrada · No hay mayoreo por pieza' },
-    luces:      { n: 'Luces', e: '✨', modos: CAJ, tag: 'Solo caja cerrada', regla: 'Solo por caja cerrada · Pregunta por los modelos' },
-    gtide:      { n: 'G-TiDE', e: '⚡', modos: [], tag: 'Pregunta tu modelo', regla: 'Mayoreo y por caja · Pregunta por tu modelo y te pasamos precio' },
+    tablets:    { n: 'Tablets', e: '📱', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Por caja cerrada: de 20 pzas a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta' },
+    infantiles: { n: 'Infantiles', e: '🧒', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Por caja cerrada: de 20 pzas a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta' },
+    arcade:     { n: 'Arcade', e: '🕹️', modos: MAY, tag: 'Mayoreo · Caja', regla: 'Por caja cerrada: de 20 pzas a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta' },
+    juguetes:   { n: 'Juguetes', e: '🧸', modos: CAJ, tag: 'Solo caja cerrada', regla: 'Solo por caja cerrada · No hay mayoreo por pieza en estos productos' },
+    luces:      { n: 'Luces', e: '✨', modos: CAJ, tag: 'Solo caja cerrada', regla: 'Solo por caja cerrada · No hay mayoreo por pieza en estos productos' },
+    gtide:      { n: 'G-TiDE', e: '⚡', modos: [], tag: 'Pregunta tu modelo', regla: 'Tenemos en mayoreo y por caja · Pregunta por tu modelo y te pasamos precio' },
   };
   // Tarjetas fijas para líneas que se venden "por consulta" (sin foto)
   const FIJOS = [
@@ -746,9 +792,9 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   ];
   // Lo que cuenta el selector del hero (solo datos confirmados)
   const HERO = {
-    tablets: { frase: 'Umiio y Asumi, también infantiles.', specs: [['5 pzas', 'mayoreo desde'], ['20–40', 'pzas por caja']], msg: 'las tablets' },
-    arcade: { frase: 'Tableros arcade y mini consolas.', specs: [['5 pzas', 'mayoreo desde'], ['20–40', 'pzas por caja']], msg: 'los tableros arcade y consolas' },
-    juguetes: { frase: 'Montables, bicis y scooters.', specs: [['Caja', 'cerrada, única forma'], ['Montables', 'bicis y scooters']], msg: 'los juguetes por caja cerrada' },
+    tablets: { frase: 'Umiio y Asumi, también infantiles.', specs: [['5 pzas', 'mayoreo desde'], ['20–40', 'pzas por caja cerrada']], msg: 'las tablets' },
+    arcade: { frase: 'Tableros arcade, videojuegos y mini consolas.', specs: [['5 pzas', 'mayoreo desde'], ['20–40', 'pzas por caja cerrada']], msg: 'los tableros arcade y consolas' },
+    juguetes: { frase: 'Triciclos, montables, bicis y scooters.', specs: [['Solo caja', 'cerrada'], ['Triciclos', 'y juguetes']], msg: 'los triciclos y juguetes por caja cerrada' },
   };
 
   let T = null, productos = [], cat = 'todo', q = '';
@@ -775,33 +821,124 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   const ARTE_GTIDE = '<span class="arte arte-gtide"><b>G-TiDE</b></span>';
   const arte = (c) => (c === 'luces' ? ARTE_LUCES : ARTE_GTIDE);
 
-  // ---------- portal de entrada (estrellas en hiperespacio) ----------
+  // Vibración corta (solo donde el celular la soporta)
+  const vibrar = (ms = 12) => { try { if ('vibrate' in navigator) navigator.vibrate(ms); } catch {} };
+
+  // ---------- Sonido: un beat sintetizado (sin música con derechos), igual que heysong ----------
+  let ctx, analizador, datos, sonando = false, temporizador;
+  function crearAudio() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    analizador = ctx.createAnalyser();
+    analizador.fftSize = 256;
+    datos = new Uint8Array(analizador.frequencyBinCount);
+    const maestro = ctx.createGain();
+    maestro.gain.value = 0.55;
+    maestro.connect(analizador).connect(ctx.destination);
+    ctx.maestro = maestro;
+  }
+  function golpe(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    g.gain.setValueAtTime(1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+    o.connect(g).connect(ctx.maestro);
+    o.start(t); o.stop(t + 0.5);
+  }
+  function bajo(t, f) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = f;
+    fl.type = 'lowpass'; fl.frequency.value = 260;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(fl).connect(g).connect(ctx.maestro);
+    o.start(t); o.stop(t + 0.25);
+  }
+  function platillo(t) {
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    fl.type = 'highpass'; fl.frequency.value = 7000;
+    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    n.buffer = b; n.connect(fl).connect(g).connect(ctx.maestro); n.start(t);
+  }
+  const NOTAS = [55, 55, 65.4, 49];
+  let siguiente = 0, paso = 0;
+  function programar() {
+    const tempo = 60 / 118 / 2;
+    while (siguiente < ctx.currentTime + 0.2) {
+      if (paso % 2 === 0) golpe(siguiente);
+      else platillo(siguiente);
+      if (paso % 4 === 3 || paso % 8 === 6) bajo(siguiente, NOTAS[Math.floor(paso / 8) % 4]);
+      siguiente += tempo; paso++;
+    }
+  }
+  function encenderSonido(si) {
+    try { if (si && !ctx) crearAudio(); } catch { return; }
+    if (!ctx) return;
+    sonando = si;
+    $('#sonido').setAttribute('aria-pressed', String(si));
+    if (si) {
+      ctx.resume();
+      siguiente = ctx.currentTime + 0.05;
+      clearInterval(temporizador);
+      temporizador = setInterval(programar, 50);
+    } else {
+      clearInterval(temporizador);
+      ctx.suspend();
+    }
+  }
+  $('#sonido').addEventListener('click', () => { vibrar(10); encenderSonido(!sonando); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && sonando) encenderSonido(false); });
+
+  // Pulso visual: sigue al audio si suena; si no, respira suave
+  let beat = 0, heroVisible = true;
+  function latir(t) {
+    let v;
+    if (sonando && analizador) {
+      analizador.getByteFrequencyData(datos);
+      v = (datos[1] + datos[2] + datos[3]) / 765;
+    } else {
+      v = sinMovimiento ? 0 : (Math.sin(t / 700) + 1) * 0.12;
+    }
+    beat += (v - beat) * 0.35;
+    raiz.style.setProperty('--beat', beat.toFixed(3));
+    if (heroVisible && !sinMovimiento) moverHero(t);
+    requestAnimationFrame(latir);
+  }
+  requestAnimationFrame(latir);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe($('#escena'));
+
+  // ---------- Portal de entrada (estrellas en hiperespacio) ----------
   const portal = $('#portal');
   let portalVivo = !portal.hidden;
   function abrirPagina() {
     document.body.classList.remove('en-portal');
     setTimeout(() => { portalVivo = false; portal.hidden = true; pintarBarra(); }, 1200);
   }
-  function entrar(irCatalogo) {
+  function entrar(conSonido) {
     sess.set('portal-' + SLUG, '1');
+    vibrar(15);
+    if (conSonido) encenderSonido(true);
     portal.classList.add('sale');
     abrirPagina();
-    if (irCatalogo) setTimeout(() => $('#catalogo').scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth' }), 350);
   }
-  $('#entrar').addEventListener('click', () => entrar(false));
-  $('#entrar-cat').addEventListener('click', () => entrar(true));
+  $('#entrar').addEventListener('click', () => entrar(true));
+  $('#entrar-mudo').addEventListener('click', () => entrar(false));
   if (portalVivo) {
     const lienzo = $('#estrellas'), c2 = lienzo.getContext('2d');
     const nueva = () => ({ x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: Math.random(), color: Math.random() < 0.15 ? '#ffb066' : '#ffffff' });
     const medir = () => { lienzo.width = innerWidth * devicePixelRatio; lienzo.height = innerHeight * devicePixelRatio; };
     medir(); addEventListener('resize', medir);
-    const estrellas = Array.from({ length: innerWidth < 700 ? 240 : 480 }, nueva);
+    const estrellas = Array.from({ length: innerWidth < 700 ? 260 : 520 }, nueva);
     const dibujar = () => {
       if (!portalVivo) return;
       const w = lienzo.width, h = lienzo.height, cx = w / 2, cy = h / 2;
-      c2.fillStyle = 'rgba(4,4,4,0.28)'; c2.fillRect(0, 0, w, h);
+      c2.fillStyle = 'rgba(5,3,10,0.28)'; c2.fillRect(0, 0, w, h);
       for (const s of estrellas) {
-        const pz = s.z; s.z -= sinMovimiento ? 0 : 0.0005;
+        const pz = s.z; s.z -= sinMovimiento ? 0 : 0.0005 + beat * 0.002;
         if (s.z <= 0.01) { Object.assign(s, nueva(), { z: 1 }); continue; }
         const x = cx + (s.x / s.z) * cx, y = cy + (s.y / s.z) * cy, px = cx + (s.x / pz) * cx, py = cy + (s.y / pz) * cy;
         c2.strokeStyle = s.color; c2.globalAlpha = Math.min(1, (1 - s.z) * 1.4); c2.lineWidth = Math.max(0.6, (1 - s.z) * 3) * devicePixelRatio;
@@ -813,28 +950,17 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     dibujar();
   }
 
-  // ---------- latido del eclipse (respira suave) ----------
-  let heroVisible = true, beat = 0, latiendo = false;
-  function latir(t) {
-    if (!(portalVivo || heroVisible) || sinMovimiento) { latiendo = false; return; }
-    beat += ((Math.sin(t / 700) + 1) * 0.12 - beat) * 0.35;
-    raiz.style.setProperty('--beat', beat.toFixed(3));
-    moverHero(t);
-    requestAnimationFrame(latir);
-  }
-  const arrancarLatido = () => { if (!latiendo && !sinMovimiento) { latiendo = true; requestAnimationFrame(latir); } };
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; if (heroVisible) arrancarLatido(); }).observe($('#escena'));
-  arrancarLatido();
-
-  // Hero: la foto se asoma por el planeta y sigue al cursor
+  // Hero: el producto flota frente al eclipse y gira con el cursor (como la bocina de heysong)
   const disco = $('#heroDisco'), heroImg = $('#hero-img'), chipH = $('#heroChip');
   let obj = { x: 0, y: 0 }, act = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => { obj.x = (e.clientX / innerWidth - 0.5) * 2; obj.y = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
   function moverHero(t) {
     act.x += (obj.x - act.x) * 0.06; act.y += (obj.y - act.y) * 0.06;
-    heroImg.style.setProperty('--mx', (-act.x * 12 + Math.sin(t / 3000) * 6).toFixed(1) + 'px');
-    heroImg.style.setProperty('--my', (-act.y * 10 + Math.cos(t / 3600) * 5).toFixed(1) + 'px');
-    chipH.style.setProperty('--cy', (Math.sin(t / 1100) * 6).toFixed(1) + 'px');
+    const p = Math.min(1, Math.max(0, scrollY / innerHeight));
+    disco.style.setProperty('--ry', (act.x * 14 + Math.sin(t / 2400) * 6 + p * 16).toFixed(2) + 'deg');
+    disco.style.setProperty('--rx', (-act.y * 8 + p * 6).toFixed(2) + 'deg');
+    disco.style.setProperty('--flota', (Math.sin(t / 1100) * 8 - p * 50).toFixed(1) + 'px');
+    chipH.style.setProperty('--cy', (Math.sin(t / 1300) * 6).toFixed(1) + 'px');
   }
 
   // ---------- red ----------
@@ -877,8 +1003,12 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     $('#maps').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(T.mapsQuery || T.direccion);
     const video = wa('Hola Misael, soy foráneo. ¿Podemos hacer videollamada para ver la mercancía?');
     $$('[data-video]').forEach((a) => (a.href = video));
-    $('#saludo').textContent = T.saludo || '';
     $('#foot').textContent = `${T.nombre} · ${T.completo || ''} · ${T.direccion || ''}`;
+    $('#avisoWa').href = wa('Hola Misael, vi tu aviso. ¿Me pasas tu lista de precios? Quiero hacer un pedido.');
+    $('#avisoMisael').href = wa('Hola Misael, vi tu aviso en la tienda en línea.');
+    $('#avisoMaps').href = $('#maps').href;
+    $('#apartar').href = wa('Hola Misael, vi tu aviso. Quiero apartar mercancía con anticipación.');
+    $$('[data-wa-regla]').forEach((a) => (a.href = wa(a.dataset.waRegla)));
     mostrarLinea($('.sel.activo').dataset.c, true);
     pintarTelefono(); pintarUniverso(); pintarChips(); pintarGrid(); pintarBarra(); pintarOwner();
   }
@@ -905,7 +1035,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     heroImg.classList.add('cambia'); chipH.classList.add('cambia');
     setTimeout(poner, 320);
   }
-  $$('.sel').forEach((b) => b.addEventListener('click', () => { clearInterval(rotacion); mostrarLinea(b.dataset.c); }));
+  $$('.sel').forEach((b) => b.addEventListener('click', () => { vibrar(10); clearInterval(rotacion); mostrarLinea(b.dataset.c); }));
   disco.addEventListener('click', () => { if (disco.dataset.id) abrirProducto(disco.dataset.id); });
   if (!sinMovimiento) rotacion = setInterval(() => {
     if (!T || !heroVisible || portalVivo) return;
@@ -956,9 +1086,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   }
   $('#galeria').addEventListener('click', (e) => {
     const b = e.target.closest('[data-linea]'); if (!b) return;
-    cat = b.dataset.linea; q = ''; $('#q').value = ''; $('#qx').hidden = true;
-    pintarChips(); pintarGrid(); pintarBarra();
-    $('#catalogo').scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth' });
+    vibrar(10); filtrar(b.dataset.linea);
   });
   $$('.flecha').forEach((b) => b.addEventListener('click', () => {
     const g = $('#galeria'), paso = (g.querySelector('.escena-card')?.offsetWidth || 400) + 18;
@@ -975,7 +1103,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
     moverLuz(true);
   }
   function moverLuz(centrar) {
-    const a = $('#chips .chip[aria-pressed=true]'), luz = $('#chips .chip-luz'); if (!a || !luz) return;
+    const a = $('#chips .chip[aria-pressed=true]'), luz = $('#chips .chip-luz'); if (!luz) return; if (!a) { luz.style.width = '0px'; return; }
     luz.style.width = a.offsetWidth + 'px'; luz.style.transform = `translateX(${a.offsetLeft}px)`;
     if (centrar) { const ch = $('#chips'); ch.scrollTo({ left: Math.max(0, a.offsetLeft - (ch.clientWidth - a.offsetWidth) / 2), behavior: 'auto' }); }
   }
@@ -983,10 +1111,18 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moverLuz());
   $('#chips').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
-    cat = b.dataset.c;
+    cat = b.dataset.c; vibrar(10);
     $$('#chips .chip').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     moverLuz(true); pintarGrid(); pintarBarra();
   });
+  // Grupos de líneas que usa el aviso (tarjetas 2 y 3)
+  const GRUPOS = { 'g-tablets': { n: 'Tablets, infantiles y arcade', cats: ['tablets', 'infantiles', 'arcade'] }, 'g-caja': { n: 'Luces y juguetes', cats: ['luces', 'juguetes'] } };
+  const enCat = (p) => cat === 'todo' || p.cat === cat || (GRUPOS[cat] && GRUPOS[cat].cats.includes(p.cat));
+  function filtrar(c) {
+    cat = c; q = ''; $('#q').value = ''; $('#qx').hidden = true;
+    pintarChips(); pintarGrid(); pintarBarra();
+    $('#catalogo').scrollIntoView({ behavior: sinMovimiento ? 'auto' : 'smooth' });
+  }
 
   function tarjeta(p, i) {
     const C = CATS[p.cat] || CATS.tablets, en = pedido.some((x) => x.id === p.id);
@@ -1001,8 +1137,8 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   function pintarGrid() {
     const nq = normal(q.trim());
     const base = todos();
-    const lista = base.filter((p) => (cat === 'todo' || p.cat === cat) && (!nq || normal(p.nombre + ' ' + ((CATS[p.cat] || {}).n || '')).includes(nq)));
-    $('#contador').textContent = `${lista.length} de ${base.length} productos`;
+    const lista = base.filter((p) => enCat(p) && (!nq || normal(p.nombre + ' ' + ((CATS[p.cat] || {}).n || '')).includes(nq)));
+    $('#contador').textContent = `${lista.length} de ${base.length} productos${GRUPOS[cat] ? ' · ' + GRUPOS[cat].n : ''}`;
     $('#rejilla').innerHTML = lista.length ? lista.map(tarjeta).join('')
       : `<div class="vacio"><b>No encontramos “${esc(q)}”</b>Pregúntale a Misael, seguro lo consigue.<br><a class="btn btn-wa" target="_blank" rel="noopener" href="${esc(wa('Hola Misael, ¿tienes ' + q + '?'))}"><svg aria-hidden="true"><use href="#i-wa"/></svg>Preguntar por WhatsApp</a></div>`;
   }
@@ -1048,6 +1184,29 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   addEventListener('scroll', () => { nav.classList.toggle('solida', scrollY > 40); pintarBarraLigera(); }, { passive: true });
   let ultimaBarra = null;
   function pintarBarraLigera() { const k = scrollY > innerHeight * 0.7; if (k !== ultimaBarra) { ultimaBarra = k; pintarBarra(); } }
+
+  // ---------- Aviso: tarjetas que se encienden, contacto y compartir ----------
+  $$('.rc').forEach((card) => card.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-filtra]');
+    if (f) { vibrar(12); filtrar(f.dataset.filtra); return; }
+    if (e.target.closest('a')) return;
+    const abrir = !card.classList.contains('on'); vibrar(abrir ? 15 : 8);
+    $$('.rc').forEach((x) => { const si = x === card && abrir; x.classList.toggle('on', si); $('.rc-top', x).setAttribute('aria-expanded', String(si)); });
+  }));
+  $('#avisoCopiar').onclick = () => copiar('Plaza Uruguay 17, piso 2 local 215, Centro, CDMX', $('#avisoCopiar').closest('.at').querySelector('.at-txt'), 'Dirección copiada');
+  const TEXTO_AVISO = [...$$('#aviso .aviso-titulo, #aviso .aviso-lean, #aviso .aviso-hola'), ...$$('#aviso .rc').flatMap((c) => [$('.rc-tit', c), ...$$('.rc-lineas li', c)]), ...$$('#aviso .at').map((a) => ({ textContent: $('.at-ico', a).textContent + ' ' + $('.at-txt', a).textContent })), $('#vuela .vuela-titulo'), $('#vuela .gracias')]
+    .map((el) => el.textContent.replace(/\s+/g, ' ').trim()).join('\n');
+  const ligaTienda = location.origin + '/tienda/' + encodeURIComponent(SLUG);
+  const textoCompartir = TEXTO_AVISO + '\n\n🛒 Mira la tienda: ' + ligaTienda;
+  const mandar = $('#mandarAviso');
+  mandar.href = 'https://wa.me/?text=' + encodeURIComponent(textoCompartir);
+  mandar.addEventListener('click', async (e) => {
+    vibrar(12);
+    if (!navigator.share) return; // sin "compartir" del sistema: abre WhatsApp con el aviso
+    e.preventDefault();
+    try { await navigator.share({ title: document.title, text: TEXTO_AVISO, url: ligaTienda }); }
+    catch (err) { if (err && err.name !== 'AbortError') window.open(mandar.href, '_blank', 'noopener'); }
+  });
 
   // ---------- hojas ----------
   let alCerrar = null, focoPrevio = null;
@@ -1104,7 +1263,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
       const it = C.modos.length ? { id, modo, q: n } : { id, modo: 'consulta', q: 1, modelo: ($('#modelo').value || '').trim().slice(0, 60) };
       const i = pedido.findIndex((x) => x.id === id); i >= 0 ? (pedido[i] = it) : pedido.push(it);
       guardar(); cerrar(); aviso(ya ? 'Pedido actualizado' : 'Agregado a tu pedido');
-      if (navigator.vibrate) navigator.vibrate(12);
+      vibrar(14);
     };
     if ($('#quitar')) $('#quitar').onclick = () => { pedido = pedido.filter((x) => x.id !== id); guardar(); cerrar(); aviso('Quitado del pedido'); };
   }
@@ -1199,7 +1358,7 @@ section{position:relative;padding:clamp(52px,6vw,88px) clamp(16px,5vw,72px)}
   $('#file').onchange = async () => {
     const f = $('#file').files[0]; if (!f) return;
     let blob; try { blob = await comprimir(f); } catch { aviso('No se pudo leer esa foto'); return; }
-    const prev = URL.createObjectURL(blob); let catSel = cat !== 'todo' ? cat : '';
+    const prev = URL.createObjectURL(blob); let catSel = CATS[cat] ? cat : '';
     hoja(`<div class="in" style="padding-top:40px"><p class="kicker">Modo dueño</p><h3>Nuevo <span class="grad">producto.</span></h3><p class="sub">Así se verá en tu tienda. Toca la foto para cambiarla.</p>
       <button class="pick" type="button" id="otra" aria-label="Cambiar foto"><img src="${prev}" alt=""></button>
       <input class="field" id="pn" placeholder="Nombre (ej. Tablet Umiio i18 Pro Max)" maxlength="80" aria-label="Nombre del producto">
