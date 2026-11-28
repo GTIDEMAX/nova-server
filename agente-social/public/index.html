@@ -1010,7 +1010,8 @@ function renderEmpresas() {
 // ---------- CREAR CONTENIDO ----------
 const formContenido = {}; // lo elegido sobrevive a la recarga automatica
 const filtroPub = { estado: '', empresa: '' }; // filtros de Publicaciones
-const formVideo = { archivo: null, empresas: null, redes: ['instagram', 'facebook'], texto: '', subiendo: false }; // igual para el video
+const formVideo = { archivo: null, empresas: null, redes: ['instagram', 'facebook'], texto: '', subiendo: false, formato: 'reel' }; // igual para el video
+const formFotos = { archivos: [], empresas: null, redes: ['instagram', 'facebook'], texto: '', formato: 'publicacion', subiendo: false };
 function renderContenido() {
   const c = $('#tab-contenido'); c.innerHTML = '';
   if (!S.empresas.length) { c.appendChild(el('<div class="empty">Primero registra una empresa en la pestaña Empresas.</div>')); return; }
@@ -1079,10 +1080,15 @@ function destinoPublicacion(p) {
   else return '';
   return `<div class="muted" style="margin-top:6px;font-weight:600;color:${ok ? '#7ee2a8' : '#ffb35c'}">${ok ? '📍 Sale en: ' : '⚠️ '}${esc(txt)}</div>`;
 }
+const NOMBRE_FORMATO = { publicacion: '🖼️ Publicación', historia: '⏱️ Historia', reel: '🎬 Reel', carrusel: '🗂️ Carrusel' };
+const formatoPub = (p) => NOMBRE_FORMATO[p.formato] ? p.formato : (p.video ? 'reel' : 'publicacion');
 function tarjetaPublicacion(p) {
+  const esCarrusel = formatoPub(p) === 'carrusel';
   const item = el(`<div class="item" data-pub="${p.id}">
     <div class="top">
-      <div><span class="estado e-${p.estado}">${p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado' || S.empresas.length < 2
+      <div><span class="estado e-${p.estado}">${p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado'
+        ? `<span class="tag">${esc(NOMBRE_FORMATO[formatoPub(p)])}</span>`
+        : `<select class="p-formato" title="Tipo" aria-label="Tipo de publicación" style="width:auto;display:inline-block;padding:4px 8px;margin:0">${(p.video?['reel','historia']:['publicacion','historia','carrusel']).map(f=>`<option value="${f}" ${f===formatoPub(p)?'selected':''}>${NOMBRE_FORMATO[f]}</option>`).join('')}</select>`} ${p.estado==='publicado' || S.empresas.length < 2
         ? `<span class="muted">${esc(nombreEmpresa(p.empresaId))}</span>`
         : `<select class="p-emp" title="Cambiar de empresa" style="width:auto;display:inline-block;padding:4px 8px;margin:0">${S.empresas.map(e=>`<option value="${e.id}" ${e.id===p.empresaId?'selected':''}>${esc(e.nombre)}</option>`).join('')}</select>`}</div>
     </div>
@@ -1091,7 +1097,10 @@ function tarjetaPublicacion(p) {
     <label>Hashtags <small class="muted">(sepáralos con espacios)</small></label>
     <input class="p-tags" placeholder="#GtideMexico #Navidad" value="${esc((p.hashtags||[]).join(' '))}">
     ${p.video?`<video src="/api/videos/${esc(p.video.archivo)}" controls playsinline preload="metadata" style="width:100%;max-height:420px;border-radius:10px;margin-top:8px;background:#000"></video><div class="muted" style="margin-top:4px">🎬 ${p.plataforma==='instagram'?'Se publica como Reel':'Video'} · ${esc(p.video.nombre||'')} · ${((p.video.bytes||0)/1048576).toFixed(1)} MB</div>`:''}
-    ${!p.video && p.imagenUrl?`<img src="${esc(p.imagenUrl)}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:10px;margin-top:8px">${p.imagenIA?(p.imagenOriginal?'<div class="muted" style="margin-top:4px">🎨 Foto mejorada con IA · revisa que el producto se vea igual al real</div>':'<div class="muted" style="margin-top:4px">🎨 Imagen sugerida por IA · para el producto real, sube tu foto</div>'):''}`:''}
+    ${esCarrusel?`<div class="muted" style="margin-top:8px">🗂️ Carrusel: ${(p.imagenes||[]).length} de 10 fotos (mínimo 2), en este orden</div>
+      <div class="p-carr" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:6px">${(p.imagenes||[]).map((u,i)=>`<div style="position:relative"><img src="${esc(u)}" alt="Foto ${i+1}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px"><button class="btn sec mini p-quitar" data-i="${i}" aria-label="Quitar foto ${i+1}" style="position:absolute;top:3px;right:3px;padding:1px 7px">✕</button></div>`).join('')}</div>`:''}
+    ${formatoPub(p)==='historia'?'<div class="muted" style="margin-top:6px">⏱️ Historia: se ve 24 h, en vertical 9:16. El texto no sale en la historia (escríbelo en la imagen).</div>':''}
+    ${!esCarrusel && !p.video && p.imagenUrl?`<img src="${esc(p.imagenUrl)}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:10px;margin-top:8px">${p.imagenIA?(p.imagenOriginal?'<div class="muted" style="margin-top:4px">🎨 Foto mejorada con IA · revisa que el producto se vea igual al real</div>':'<div class="muted" style="margin-top:4px">🎨 Imagen sugerida por IA · para el producto real, sube tu foto</div>'):''}`:''}
     ${p.video?'':`<label>URL de imagen ${(p.plataforma==='instagram')?'<small class="hs">(obligatoria en Instagram)</small>':'(opcional)'}</label>
     <input class="p-img" placeholder="https://…/imagen.jpg" value="${esc(p.imagenUrl||'')}">`}
     ${p.estado!=='publicado'?`<label>Programar para (fecha y hora)</label><input type="datetime-local" class="p-fecha" value="${esc(p.fechaProgramada||'')}">`:''}
@@ -1113,16 +1122,35 @@ function tarjetaPublicacion(p) {
     catch (err) { toast('⚠️ ' + err.message); ev.target.value = p.empresaId; }
   };
   const guardarTexto = async () => api('/api/publicaciones/'+p.id, {method:'PATCH', body: JSON.stringify({texto: $('.p-texto',item).value, hashtags: $('.p-tags',item).value.split(/[\s,]+/).filter(Boolean).map(h => h.startsWith('#') ? h : '#'+h), ...($('.p-img',item) ? {imagenUrl: $('.p-img',item).value} : {})})});
+  if ($('.p-formato', item)) $('.p-formato', item).onchange = async (ev) => {
+    try { await guardarTexto(); await api('/api/publicaciones/'+p.id, {method:'PATCH', body: JSON.stringify({ formato: ev.target.value })}); toast('Ahora es ' + NOMBRE_FORMATO[ev.target.value]); cargar(); }
+    catch (err) { toast('⚠️ ' + err.message); ev.target.value = formatoPub(p); }
+  };
+  item.querySelectorAll('.p-quitar').forEach(b => b.onclick = async () => {
+    const imgs = (p.imagenes||[]).filter((_, i) => i !== +b.dataset.i);
+    try { await api('/api/publicaciones/'+p.id, {method:'PATCH', body: JSON.stringify({ imagenes: imgs, imagenUrl: imgs[0] || '' })}); toast('Foto quitada del carrusel'); cargar(); } catch (e) { toast('⚠️ ' + e.message); }
+  });
 
   const bGuardar = el('<button class="btn sec mini">Guardar cambios</button>');
   bGuardar.onclick = async () => { await guardarTexto(); toast('Guardado'); };
   acc.appendChild(bGuardar);
 
   // Subir foto desde el celular (cámara o galería)
-  const inpFoto = el('<input type="file" accept="image/*" capture="environment" style="display:none">');
-  const bFoto = el('<button class="btn sec mini">📷 Subir foto</button>');
+  const inpFoto = el(esCarrusel ? '<input type="file" accept="image/*" multiple style="display:none">' : '<input type="file" accept="image/*" capture="environment" style="display:none">');
+  const bFoto = el(esCarrusel ? '<button class="btn sec mini">➕ Agregar fotos al carrusel</button>' : '<button class="btn sec mini">📷 Subir foto</button>');
   bFoto.onclick = () => inpFoto.click();
-  inpFoto.onchange = () => {
+  if (esCarrusel) inpFoto.onchange = async () => {
+    const files = [...inpFoto.files]; if (!files.length) return;
+    bFoto.disabled = true; let ok = 0;
+    try { await guardarTexto(); } catch (e) {}
+    for (const f of files) {
+      bFoto.textContent = `⬆️ Subiendo ${ok + 1} de ${files.length}…`;
+      try { await api('/api/publicaciones/'+p.id+'/foto', {method:'POST', body: JSON.stringify({ data: await achicarFoto(f), carrusel: true })}); ok++; }
+      catch (e) { toast('⚠️ ' + f.name + ': ' + e.message); break; }
+    }
+    toast(ok + ' foto' + (ok === 1 ? '' : 's') + ' agregada' + (ok === 1 ? '' : 's') + ' al carrusel'); cargar();
+  };
+  else inpFoto.onchange = () => {
     const f = inpFoto.files[0]; if (!f) return;
     if (f.size > 10*1024*1024) return toast('Foto muy grande (máx 10MB)');
     const reader = new FileReader();
@@ -1221,6 +1249,8 @@ async function renderAprobaciones() {
           <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="v-red" value="facebook" ${F.redes.includes('facebook')?'checked':''} style="width:auto"> Facebook</label>
         </div>
       </div>
+      <label>Sale como</label>
+      <select class="v-formato" style="max-width:260px"><option value="reel" ${F.formato!=='historia'?'selected':''}>🎬 Reel / video en el muro</option><option value="historia" ${F.formato==='historia'?'selected':''}>⏱️ Historia (24 h, vertical)</option></select>
       <label>Texto (con hashtags)</label>
       <textarea class="v-texto" placeholder="Pega aquí el texto del video…">${esc(F.texto)}</textarea>
       <input type="file" class="v-file" accept="video/mp4,video/quicktime" style="display:none">
@@ -1230,6 +1260,7 @@ async function renderAprobaciones() {
     vCard.querySelectorAll('.v-emp').forEach(x => x.onchange = () => { F.empresas = [...vCard.querySelectorAll('.v-emp:checked')].map(y=>y.value); });
     vCard.querySelectorAll('.v-red').forEach(x => x.onchange = () => { F.redes = [...vCard.querySelectorAll('.v-red:checked')].map(y=>y.value); });
     $('.v-texto', vCard).oninput = (e) => { F.texto = e.target.value; };
+    $('.v-formato', vCard).onchange = (e) => { F.formato = e.target.value; };
     $('.v-elegir', vCard).onclick = () => $('.v-file', vCard).click();
     $('.v-file', vCard).onchange = () => { F.archivo = $('.v-file', vCard).files[0] || null; $('.v-info', vCard).textContent = F.archivo ? `${F.archivo.name} · ${(F.archivo.size/1048576).toFixed(1)} MB` : ''; };
     $('.v-go', vCard).onclick = async () => {
@@ -1243,7 +1274,7 @@ async function renderAprobaciones() {
         const d = await r.json().catch(()=>({})); if (!r.ok) throw new Error(d.error || 'No se pudo subir');
         let n = 0;
         for (const empresaId of F.empresas) {
-          const x = await api('/api/publicaciones', { method:'POST', body: JSON.stringify({ empresaId, plataformas: F.redes, texto: F.texto, video: d.video }) });
+          const x = await api('/api/publicaciones', { method:'POST', body: JSON.stringify({ empresaId, plataformas: F.redes, texto: F.texto, video: d.video, formato: F.formato }) });
           n += x.publicaciones.length;
         }
         F.archivo = null; F.texto = ''; F.subiendo = false;
@@ -1251,6 +1282,60 @@ async function renderAprobaciones() {
       } catch(e) { F.subiendo = false; toast('Error: '+e.message); cargar(); }
     };
     c.appendChild(vCard);
+
+    // ---- Nueva con fotos: publicación, historia o carrusel, a una o varias páginas ----
+    const G = formFotos;
+    if (!G.empresas) G.empresas = [S.empresas[0].id];
+    G.empresas = G.empresas.filter(id => S.empresas.some(e => e.id === id));
+    const fCard = el(`<div class="card">
+      <h3>📸 Nueva con fotos</h3>
+      <div class="muted">Publicación, historia o carrusel. Queda como borrador para que lo revises y lo programes.</div>
+      <div class="row">
+        <div><label>Páginas</label>${S.empresas.map(e=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="f-emp" value="${e.id}" ${G.empresas.includes(e.id)?'checked':''} style="width:auto"> ${esc(e.nombre)}</label>`).join('')}</div>
+        <div><label>Redes</label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="f-red" value="instagram" ${G.redes.includes('instagram')?'checked':''} style="width:auto"> Instagram</label>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="f-red" value="facebook" ${G.redes.includes('facebook')?'checked':''} style="width:auto"> Facebook</label>
+        </div>
+      </div>
+      <label>Tipo</label>
+      <select class="f-formato" style="max-width:260px">${['publicacion','historia','carrusel'].map(f=>`<option value="${f}" ${G.formato===f?'selected':''}>${NOMBRE_FORMATO[f]}</option>`).join('')}</select>
+      <label>Texto (con hashtags) <small class="muted">— en historias no se muestra</small></label>
+      <textarea class="f-texto" placeholder="Texto de la publicación…">${esc(G.texto)}</textarea>
+      <input type="file" class="f-file" accept="image/*" multiple style="display:none">
+      <button class="btn sec f-elegir">📁 Elegir foto(s)</button> <span class="muted f-info">${G.archivos.length ? G.archivos.length + ' foto(s)' : ''}</span>
+      <div><button class="btn f-go" ${G.subiendo?'disabled':''}>${G.subiendo?'⬆️ Subiendo…':'⬆️ Crear borradores'}</button></div>
+    </div>`);
+    fCard.querySelectorAll('.f-emp').forEach(x => x.onchange = () => { G.empresas = [...fCard.querySelectorAll('.f-emp:checked')].map(y=>y.value); });
+    fCard.querySelectorAll('.f-red').forEach(x => x.onchange = () => { G.redes = [...fCard.querySelectorAll('.f-red:checked')].map(y=>y.value); });
+    $('.f-formato', fCard).onchange = (e) => { G.formato = e.target.value; };
+    $('.f-texto', fCard).oninput = (e) => { G.texto = e.target.value; };
+    $('.f-elegir', fCard).onclick = () => $('.f-file', fCard).click();
+    $('.f-file', fCard).onchange = () => { G.archivos = [...$('.f-file', fCard).files]; $('.f-info', fCard).textContent = G.archivos.length + ' foto(s)'; };
+    $('.f-go', fCard).onclick = async () => {
+      const carr = G.formato === 'carrusel';
+      if (!G.archivos.length) return toast('Elige la foto');
+      if (carr && (G.archivos.length < 2 || G.archivos.length > 10)) return toast('El carrusel lleva de 2 a 10 fotos');
+      if (!carr && G.archivos.length > 1) return toast('Para varias fotos elige Carrusel');
+      if (!G.empresas.length) return toast('Elige al menos una página');
+      if (!G.redes.length) return toast('Elige al menos una red');
+      const b = $('.f-go', fCard); b.disabled = true; G.subiendo = true;
+      try {
+        b.textContent = '⬆️ Preparando fotos…';
+        const datos = []; for (const f of G.archivos) datos.push(await achicarFoto(f));
+        let n = 0;
+        for (const empresaId of G.empresas) {
+          const x = await api('/api/publicaciones', { method:'POST', body: JSON.stringify({ empresaId, plataformas: G.redes, texto: G.texto, formato: G.formato }) });
+          for (const pub of x.publicaciones) {
+            b.textContent = `⬆️ Subiendo fotos (${n + 1})…`;
+            for (const data of datos) await api('/api/publicaciones/'+pub.id+'/foto', { method:'POST', body: JSON.stringify({ data, carrusel: carr }) });
+            n++;
+          }
+        }
+        G.archivos = []; G.texto = ''; G.subiendo = false;
+        toast(`Listo ✅ ${n} borrador(es): revísalos abajo`); cargar();
+      } catch(e) { G.subiendo = false; toast('Error: '+e.message); cargar(); }
+    };
+    c.appendChild(fCard);
   }
 
   const filtroWrap = el(`<div class="card"><div class="flex-b"><h2>Publicaciones</h2>

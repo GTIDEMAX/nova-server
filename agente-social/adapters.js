@@ -150,9 +150,13 @@ async function videoFacebook(pub, pageId, token) {
 
 // Instagram: Reel con subida directa (sin necesitar una URL publica del video).
 // 1) crear contenedor REELS reanudable, 2) mandar los bytes, 3) esperar a que Meta lo procese, 4) publicar.
-async function reelInstagram(pub, igId, token) {
+// tipo 'STORIES' sube el video como historia (sin texto: las historias no llevan caption)
+async function videoInstagram(pub, igId, token, tipo = 'REELS') {
   const buf = await bufferDeVideo(pub);
-  const cont = await graph(`${GRAPH}/${igId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption: caption(pub), share_to_feed: 'true', access_token: token });
+  const params = tipo === 'STORIES'
+    ? { media_type: 'STORIES', upload_type: 'resumable', access_token: token }
+    : { media_type: 'REELS', upload_type: 'resumable', caption: caption(pub), share_to_feed: 'true', access_token: token };
+  const cont = await graph(`${GRAPH}/${igId}/media`, params);
   const up = await fetch(`https://rupload.facebook.com/ig-api-upload/${VERSION_GRAPH}/${cont.id}`, {
     method: 'POST', headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(buf.length) }, body: buf,
   });
@@ -168,13 +172,51 @@ async function reelInstagram(pub, igId, token) {
   throw new Error('Instagram sigue procesando el video; intenta publicar de nuevo en unos minutos.');
 }
 
-// --- Facebook (publica en el feed de la pagina; permite solo texto, texto+imagen o video) ---
+// Formato: publicacion (feed), historia, reel (video) o carrusel (2 a 10 fotos)
+const FORMATOS = ['publicacion', 'historia', 'reel', 'carrusel'];
+const formatoDe = (pub) => (FORMATOS.includes(pub.formato) ? pub.formato : pub.video ? 'reel' : 'publicacion');
+const baseUrl = () => String(process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const abs = (u) => (u && u.startsWith('/') ? baseUrl() + u : u);
+const fotosCarrusel = (pub) => (Array.isArray(pub.imagenes) ? pub.imagenes : []).filter(Boolean).slice(0, 10);
+
+// Facebook: historia de video en 3 pasos (iniciar, mandar los bytes, terminar)
+async function historiaVideoFacebook(pub, pageId, token) {
+  const buf = await bufferDeVideo(pub);
+  const ini = await graph(`${GRAPH}/${pageId}/video_stories`, { upload_phase: 'start', access_token: token });
+  const up = await fetch(ini.upload_url, { method: 'POST', headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(buf.length) }, body: buf });
+  const upData = await up.json().catch(() => ({}));
+  if (!up.ok || upData.error || upData.success === false) throw new Error('Meta no aceptó el video: ' + (upData.error ? upData.error.message || JSON.stringify(upData.error) : 'HTTP ' + up.status));
+  return graph(`${GRAPH}/${pageId}/video_stories`, { upload_phase: 'finish', video_id: ini.video_id, access_token: token });
+}
+
+// --- Facebook (feed de la pagina: texto, foto, video, historia o carrusel de fotos) ---
 async function publicarFacebook(pub, empresa) {
   const pageId = (empresa && empresa.metaPageId) || respaldo('META_PAGE_ID');
   if (!process.env.META_ACCESS_TOKEN || !pageId) return simulado('facebook', pub, 'Falta conectar la página de Facebook de esta empresa');
   const token = await tokenDePagina(pageId);
+  const formato = formatoDe(pub);
   try {
     let data;
+    if (formato === 'historia') {
+      if (pub.video) data = await historiaVideoFacebook(pub, pageId, token);
+      else if (pub.imagenUrl) {
+        const foto = await graph(`${GRAPH}/${pageId}/photos`, { url: abs(pub.imagenUrl), published: 'false', access_token: token });
+        data = await graph(`${GRAPH}/${pageId}/photo_stories`, { photo_id: foto.id, access_token: token });
+      } else throw new Error('La historia necesita una foto o un video');
+      return { ok: true, simulado: false, plataforma: 'facebook', idExterno: data.post_id || data.id, nota: 'Historia publicada en Facebook ✅' };
+    }
+    if (formato === 'carrusel') {
+      const fotos = fotosCarrusel(pub);
+      if (fotos.length < 2) throw new Error('El carrusel necesita al menos 2 fotos');
+      const params = { message: caption(pub), access_token: token };
+      for (let i = 0; i < fotos.length; i++) {
+        const f = await graph(`${GRAPH}/${pageId}/photos`, { url: abs(fotos[i]), published: 'false', access_token: token });
+        params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: f.id });
+      }
+      data = await graph(`${GRAPH}/${pageId}/feed`, params);
+      return { ok: true, simulado: false, plataforma: 'facebook', idExterno: data.id, nota: `Carrusel de ${fotos.length} fotos publicado en Facebook ✅` };
+    }
+    if (formato === 'reel' && !pub.video) throw new Error('El reel necesita un video');
     if (pub.video) {
       data = await videoFacebook(pub, pageId, token);
     } else if (pub.imagenUrl) {
@@ -207,14 +249,18 @@ async function publicarInstagram(pub, empresa) {
   const igId = (empresa && empresa.metaIgId) || respaldo('META_IG_USER_ID');
   if (!process.env.META_ACCESS_TOKEN || !igId) return simulado('instagram', pub, 'Falta conectar el Instagram de esta empresa');
   const token = (empresa && empresa.metaPageId) ? await tokenDePagina(empresa.metaPageId) : process.env.META_ACCESS_TOKEN;
+  const formato = formatoDe(pub);
   if (pub.video) {
+    const historia = formato === 'historia';
     try {
-      const d = await reelInstagram(pub, igId, token);
-      return { ok: true, simulado: false, plataforma: 'instagram', idExterno: d.id, nota: 'Reel publicado en Instagram ✅' };
+      const d = await videoInstagram(pub, igId, token, historia ? 'STORIES' : 'REELS');
+      return { ok: true, simulado: false, plataforma: 'instagram', idExterno: d.id, nota: historia ? 'Historia publicada en Instagram ✅' : 'Reel publicado en Instagram ✅' };
     } catch (e) {
-      return { ok: false, simulado: false, plataforma: 'instagram', error: e.message, nota: 'Error al publicar el Reel: ' + e.message };
+      return { ok: false, simulado: false, plataforma: 'instagram', error: e.message, nota: 'Error al publicar el video: ' + e.message };
     }
   }
+  if (formato === 'reel') return { ok: false, simulado: false, plataforma: 'instagram', error: 'sin_video', nota: 'El reel necesita un video: súbelo en "Nuevo video".' };
+  if (formato === 'carrusel') return carruselInstagram(pub, igId, token);
   if (!pub.imagenUrl) {
     return { ok: false, simulado: false, plataforma: 'instagram', error: 'sin_imagen',
       nota: 'Instagram requiere una imagen: agrega la URL de una imagen a esta publicacion.' };
@@ -226,15 +272,46 @@ async function publicarInstagram(pub, empresa) {
   }
   let copia;
   try {
-    copia = await imagen.prepararInstagram(pub.imagenUrl);
-    const cont = await graph(`${GRAPH}/${igId}/media`, { image_url: base.replace(/\/+$/, '') + copia, caption: caption(pub), access_token: token });
+    const historia = formato === 'historia';
+    copia = await imagen.prepararInstagram(pub.imagenUrl, historia ? 'historia' : undefined);
+    const params = historia
+      ? { image_url: base.replace(/\/+$/, '') + copia, media_type: 'STORIES', access_token: token }
+      : { image_url: base.replace(/\/+$/, '') + copia, caption: caption(pub), access_token: token };
+    const cont = await graph(`${GRAPH}/${igId}/media`, params);
     await esperarContenedor(cont.id, token);
     const pubData = await graph(`${GRAPH}/${igId}/media_publish`, { creation_id: cont.id, access_token: token });
-    return { ok: true, simulado: false, plataforma: 'instagram', idExterno: pubData.id, nota: 'Publicado en Instagram ✅' };
+    return { ok: true, simulado: false, plataforma: 'instagram', idExterno: pubData.id, nota: historia ? 'Historia publicada en Instagram ✅' : 'Publicado en Instagram ✅' };
   } catch (e) {
     return { ok: false, simulado: false, plataforma: 'instagram', error: e.message, nota: 'Error al publicar en Instagram: ' + e.message };
   } finally {
     if (copia) await store.borrarArchivo(copia).catch((e) => console.error('[instagram] no se borró la copia:', e.message));
+  }
+}
+
+// Carrusel de Instagram: un contenedor por foto (is_carousel_item), luego el CAROUSEL con todas, y publicar
+async function carruselInstagram(pub, igId, token) {
+  const fotos = fotosCarrusel(pub);
+  if (fotos.length < 2) return { ok: false, simulado: false, plataforma: 'instagram', error: 'carrusel_corto', nota: 'El carrusel necesita de 2 a 10 fotos.' };
+  const base = baseUrl();
+  if (!base) return { ok: false, simulado: false, plataforma: 'instagram', error: 'sin_base', nota: 'Falta PUBLIC_BASE_URL en Render.' };
+  const copias = [];
+  try {
+    const hijos = [];
+    for (const f of fotos) {
+      const copia = await imagen.prepararInstagram(abs(f));
+      copias.push(copia);
+      const c = await graph(`${GRAPH}/${igId}/media`, { image_url: base + copia, is_carousel_item: 'true', access_token: token });
+      await esperarContenedor(c.id, token);
+      hijos.push(c.id);
+    }
+    const cont = await graph(`${GRAPH}/${igId}/media`, { media_type: 'CAROUSEL', children: hijos.join(','), caption: caption(pub), access_token: token });
+    await esperarContenedor(cont.id, token);
+    const d = await graph(`${GRAPH}/${igId}/media_publish`, { creation_id: cont.id, access_token: token });
+    return { ok: true, simulado: false, plataforma: 'instagram', idExterno: d.id, nota: `Carrusel de ${fotos.length} fotos publicado en Instagram ✅` };
+  } catch (e) {
+    return { ok: false, simulado: false, plataforma: 'instagram', error: e.message, nota: 'Error al publicar el carrusel: ' + e.message };
+  } finally {
+    for (const c of copias) await store.borrarArchivo(c).catch(() => {});
   }
 }
 
@@ -286,11 +363,10 @@ async function publicarLinkedIn(pub) {
 }
 
 // --- TikTok (pendiente de conectar; requiere video) ---
-async function publicarTikTok(pub) {
-  const token = process.env.TIKTOK_ACCESS_TOKEN;
-  if (!token) return simulado('tiktok', pub);
-  // TODO: TikTok Content Posting API
-  return simulado('tiktok (con token, pendiente conectar)', pub);
+// No se simula: publicar en TikTok por API exige una app aprobada por TikTok (Content Posting API, revisión "Direct Post")
+async function publicarTikTok() {
+  return { ok: false, simulado: false, plataforma: 'tiktok', error: 'sin_conexion',
+    nota: 'TikTok no está conectado: necesita una app aprobada por TikTok (Content Posting API). No se publicó; súbelo a mano desde la app de TikTok.' };
 }
 
 // --- Web / Blog ---
@@ -401,4 +477,4 @@ function simulado(plataforma, pub, motivo) {
   };
 }
 
-module.exports = { GRAPH, tokenDePagina, marcaVetada, publicar, listarPaginasMeta, enviarWhatsApp, enviarPlantillaWhatsApp, verificarMeta, verificarWhatsApp };
+module.exports = { GRAPH, FORMATOS, tokenDePagina, marcaVetada, publicar, listarPaginasMeta, enviarWhatsApp, enviarPlantillaWhatsApp, verificarMeta, verificarWhatsApp };

@@ -123,6 +123,7 @@ async function generarIdeas({ empresa, resumen, fotos, cantidad }) {
     `${datos}\n\nFotos reales disponibles (número: producto — nota):\n${listaFotos}\n\n` +
     `Propón ${n} publicaciones distintas para Instagram y Facebook. Usa primero las fotos reales (pon su número en "foto"); ` +
     `si ninguna sirve, pon null y di en "porque" qué foto o video real conviene tomar (ej. prueba de sonido, unboxing, cliente en tienda). ` +
+    `Mezcla formatos: incluye al menos una historia (texto muy corto, se ve 24 h) y un reel (di qué video grabar). ` +
     `Aprovecha lo que funcionó y evita lo que no. En "porque" explica en una frase por qué, citando el dato real si existe.\n` +
     `Devuelve UNICAMENTE un array JSON. Cada elemento: {"plataforma": "instagram" | "facebook", "formato": "foto" | "carrusel" | "reel" | "historia", ` +
     `"texto": "texto listo para publicar", "hashtags": ["#uno"], "foto": número o null, "porque": "una frase"}`;

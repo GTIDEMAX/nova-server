@@ -523,3 +523,21 @@ test('fotos reales y Dame ideas: crea borradores con la foto real, nada se publi
   assert.equal(est.biblioteca.filter((f) => f.id === foto.id).length, 0);
   assert.equal(est.publicaciones.filter((p) => p.empresaId === emp.id && p.estado === 'borrador').length, 6);
 });
+
+test('nueva con fotos: borrador de carrusel, fotos en orden, tipo editable; TikTok sin video no se crea', async () => {
+  const emp = await api('/api/empresas', 'POST', { nombre: 'Marca Carrusel' });
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex').toString('base64');
+  const r = await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['instagram', 'facebook', 'tiktok'], texto: 'Galería', formato: 'carrusel' });
+  assert.equal(r.publicaciones.length, 2);
+  assert.ok(r.publicaciones.every((p) => p.formato === 'carrusel' && p.estado === 'borrador'));
+  const id = r.publicaciones[0].id;
+  await api('/api/publicaciones/' + id + '/foto', 'POST', { data: png, carrusel: true });
+  const p = (await api('/api/publicaciones/' + id + '/foto', 'POST', { data: png, carrusel: true })).publicacion;
+  assert.equal(p.imagenes.length, 2);
+  assert.equal(p.imagenUrl, p.imagenes[0]);
+  const h = await api('/api/publicaciones/' + id, 'PATCH', { formato: 'historia', imagenes: [p.imagenes[1], 'javascript:alert(1)'] });
+  assert.equal(h.formato, 'historia');
+  assert.deepEqual(h.imagenes, [p.imagenes[1]]);
+  assert.equal((await api('/api/publicaciones/' + id, 'PATCH', { formato: 'otro' })).formato, 'historia');
+  assert.ok((await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['tiktok'], formato: 'historia' })).error);
+});
