@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HEYSONG México · Distribuidor directo | Sonido de otro planeta</title>
+<meta name="description" content="Bocinas HEYSONG con distribuidor directo en Puebla. Aura, Cosmo y toda la línea. Envíos a todo México. Pide por WhatsApp.">
+<meta name="theme-color" content="#05030a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HEYSONG México · Distribuidor directo">
+<meta property="og:description" content="Sonido de otro planeta. Distribuidor directo HEYSONG en Puebla, envíos a todo México.">
+<meta property="og:image" content="https://heysongmexico.com/assets/ia/aura-3d.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/marca/icono.png">
+<link rel="apple-touch-icon" href="assets/marca/icono.png">
+<link rel="canonical" href="https://heysongmexico.com/">
+<link rel="preload" as="image" href="assets/aura.png" fetchpriority="high">
+<link rel="prefetch" as="image" href="assets/cosmo.png">
+<link rel="stylesheet" href="estilos.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Store","name":"HEYSONG México","description":"Distribuidor directo de bocinas HEYSONG. Envíos a todo México y precio de mayoreo.","url":"https://heysongmexico.com/","image":"https://heysongmexico.com/assets/ia/aura-3d.jpg","telephone":"+52 56 6722 6620","email":"ventas@heysongmexico.com","address":{"@type":"PostalAddress","addressLocality":"Puebla","addressCountry":"MX"},"areaServed":"MX","brand":{"@type":"Brand","name":"HEYSONG"}}
+</script>
+</head>
+<body class="en-portal">
+<div class="cielo" aria-hidden="true"></div>
+
+<!-- ====== PORTAL DE ENTRADA ====== -->
+<div id="portal" aria-label="Entrada">
+  <canvas id="estrellas" aria-hidden="true"></canvas>
+  <div class="portal-centro">
+    <div class="eclipse" aria-hidden="true"></div>
+    <div class="portal-contenido">
+      <p class="portal-logo"><img src="assets/marca/heysong-solo-letras-naranja.png" alt="HEYSONG" width="414" height="128"></p>
+      <p class="portal-pais">MÉXICO</p>
+      <button id="entrar" class="btn-portal"><span>Entrar con sonido</span></button>
+      <button id="entrar-mudo" class="link-mudo">Entrar sin sonido</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== NAVEGACIÓN ====== -->
+<header class="nav">
+  <a href="#inicio" class="nav-logo" aria-label="HEYSONG México, inicio"><img class="logo-heysong" src="assets/marca/heysong-solo-letras-naranja.png" alt="" width="414" height="128"><span class="nav-pais">MÉXICO</span></a>
+  <nav class="nav-links" aria-label="Secciones">
+    <a href="#modelos">Modelos</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#mayoreo">Mayoreo</a>
+    <a href="#preguntas">Preguntas</a>
+  </nav>
+  <button id="sonido" class="btn-sonido" aria-pressed="false" title="Encender o apagar el sonido"><span class="barras"><i></i><i></i><i></i><i></i></span><span class="txt">Sonido</span></button>
+  <a class="btn btn-wa nav-cta" data-wa="Hola, quiero información de las bocinas HEYSONG" href="#contacto">Pedir</a>
+</header>
+
+<main>
+<!-- ====== HERO ====== -->
+<section id="inicio" class="hero">
+  <h1 class="hero-marca"><span class="hm-1" role="img" aria-label="HEYSONG"><svg class="logo3d" viewBox="12 13 394 108" aria-hidden="true"><defs><path id="hs-l" fill-rule="evenodd" d="M19.00 17.20L32.45 17.23L33.21 17.38L33.66 17.77L33.92 18.45L34.02 19.65L34.02 25.75L33.84 27.85L33.75 37.25L33.96 38.84L34.38 39.44L34.85 39.56L35.44 39.44L37.42 38.60L40.05 37.27L42.45 36.50L47.55 36.14L49.58 36.21L53.55 37.09L57.16 38.86L59.78 40.85L61.98 43.49L63.34 45.84L64.45 48.45L65.43 51.57L65.69 54.05L65.90 57.45L65.97 61.45L65.86 76.75L65.98 83.35L65.87 86.45L65.60 87.20L65.25 87.51L64.55 87.72L63.00 87.80L50.95 87.79L49.62 87.60L48.96 87.02L48.66 86.15L48.56 84.55L48.62 58.55L48.52 57.55L47.81 54.39L47.40 53.60L46.83 52.91L45.65 51.90L44.80 51.40L43.65 51.07L42.35 50.96L40.83 51.01L39.80 51.20L38.41 51.82L37.23 52.61L36.18 53.59L35.39 54.60L34.82 55.73L34.15 57.55L33.80 60.05L33.80 83.80L33.66 86.35L33.39 87.15L33.08 87.41L32.60 87.60L31.15 87.76L19.05 87.82L17.65 87.67L17.19 87.43L16.86 87.05L16.56 86.25L16.48 85.05L16.44 19.55L16.61 18.41L17.09 17.63L17.75 17.29L18.95 17.20ZM237.93 17.20L239.35 17.12L241.55 17.28L246.60 17.20L267.75 17.26L270.35 17.08L271.38 17.22L271.80 17.40L272.24 17.78L272.53 18.35L272.63 18.95L272.64 27.35L272.76 29.05L272.60 30.00L272.20 30.59L271.75 30.89L271.05 31.14L270.15 31.24L267.85 31.12L264.55 31.26L241.55 31.27L238.25 31.07L237.25 30.87L236.80 30.61L236.42 30.19L236.12 29.150L236.22 26.95L236.22 19.65L236.34 18.75L236.63 18.02L237.15 17.48L237.88 17.21ZM366.40 35.60L369.05 35.68L372.38 36.21L373.35 36.46L377.62 37.97L381.65 40.25L382.55 40.57L383.15 40.51L383.62 40.21L384.90 38.25L385.37 37.73L385.96 37.40L386.65 37.25L394.65 37.15L395.75 37.23L396.38 37.43L396.93 37.83L397.29 38.45L397.41 39.17L397.27 44.05L397.32 65.55L397.47 72.45L397.41 82.05L397.18 85.95L396.68 89.95L395.49 93.75L393.60 98.18L392.60 99.61L390.53 102.17L389.27 103.56L385.78 106.39L382.55 108.04L377.85 109.69L377.05 109.87L372.43 110.41L370.35 110.49L367.15 110.42L362.63 109.99L361.02 109.38L358.55 108.70L353.98 106.83L348.85 102.79L347.38 100.88L346.40 99.79L345.81 98.80L344.58 96.02L343.74 93.85L343.44 92.45L343.47 91.85L343.73 91.38L344.15 91.12L344.80 91.00L355.35 90.94L358.85 91.12L359.55 91.30L360.05 91.59L361.83 93.59L362.37 94.06L364.97 95.24L366.25 95.74L367.65 96.08L369.75 96.32L370.65 96.32L371.85 96.05L373.75 95.34L375.03 94.66L375.99 93.98L377.60 92.40L378.18 91.39L379.10 90.15L379.78 88.58L380.17 87.15L380.20 85.60L379.81 84.76L379.18 84.41L378.55 84.46L377.01 85.22L372.65 86.65L369.18 87.19L367.35 87.25L362.95 86.91L359.44 86.17L357.45 85.52L354.43 84.15L353.25 83.31L351.83 82.54L349.23 80.19L346.30 76.75L344.80 74.40L344.01 72.56L343.11 70.05L342.15 66.55L341.90 63.55L341.79 59.25L341.93 57.25L342.20 55.80L343.38 51.78L344.27 49.65L346.20 46.40L347.42 44.88L348.30 43.56L351.40 40.81L353.92 38.98L354.61 38.61L359.55 36.69L362.80 36.00L366.35 35.60ZM315.40 36.80L318.25 36.64L322.15 36.96L324.18 37.42L326.25 38.27L329.27 40.03L331.43 41.92L332.63 43.26L335.01 47.12L335.67 49.05L336.20 51.20L336.77 55.65L336.94 63.65L336.81 83.95L336.95 85.85L336.80 86.62L336.43 87.06L335.76 87.37L333.55 87.54L321.85 87.50L320.95 87.34L320.32 86.84L320.01 85.98L319.87 84.25L319.83 59.85L319.72 57.25L319.59 56.41L319.21 55.19L318.75 54.23L316.97 52.27L315.76 51.63L314.15 51.26L313.15 51.16L311.95 51.35L310.05 52.07L308.42 53.04L307.58 53.75L306.57 54.99L306.14 55.65L305.86 56.45L305.22 60.05L305.19 83.55L305.28 85.55L305.21 86.21L305.01 86.65L304.66 87.01L304.05 87.30L302.25 87.53L298.85 87.61L290.25 87.52L289.55 87.46L289.05 87.27L288.57 86.81L288.29 86.15L288.14 83.95L288.25 65.75L288.14 43.65L288.24 40.15L288.53 38.96L289.05 38.34L289.45 38.15L290.05 38.05L296.95 38.03L299.25 38.30L299.99 38.60L300.59 39.20L302.00 41.80L302.36 42.05L302.85 42.11L303.76 41.73L306.55 39.69L309.95 37.87L312.65 37.10L315.35 36.80ZM198.00 37.00L203.45 36.97L208.75 37.57L209.43 37.76L210.95 38.51L213.42 39.36L217.01 41.77L219.03 43.79L220.00 45.21L221.35 47.55L221.74 48.65L222.10 50.25L222.34 52.05L222.19 53.13L221.59 53.79L220.55 54.04L218.25 53.96L216.45 54.06L209.25 54.08L207.85 53.94L206.99 53.62L206.42 53.15L206.10 52.65L205.56 51.35L204.81 50.58L203.24 49.76L201.75 49.43L200.15 49.46L198.99 49.78L197.77 50.52L197.28 51.04L196.99 51.59L196.85 52.95L197.20 54.20L198.00 55.21L199.05 55.90L199.85 56.17L201.36 56.43L202.85 56.97L208.85 57.96L210.65 58.51L212.88 58.99L214.16 59.45L217.25 60.91L219.42 62.54L220.80 64.00L221.47 64.96L222.84 67.65L223.60 71.40L223.70 73.45L223.63 74.85L223.18 77.18L221.18 82.19L219.22 84.41L217.22 86.25L213.57 88.36L211.98 88.98L208.95 89.96L206.05 90.44L204.05 90.63L197.95 90.53L194.20 90.00L191.58 89.22L189.58 88.42L186.39 86.60L184.61 85.18L183.41 83.95L182.21 82.40L180.50 79.15L180.01 77.99L179.72 76.85L179.37 74.75L179.50 73.75L179.81 73.23L180.23 72.81L180.85 72.48L181.45 72.36L186.85 72.51L193.95 72.43L194.75 72.54L195.23 72.75L195.63 73.09L196.61 74.76L198.18 76.65L199.42 77.40L200.75 77.75L202.45 77.69L203.45 77.50L204.39 77.18L205.42 76.46L206.22 75.21L206.45 74.15L206.34 73.45L206.10 72.85L205.38 71.86L204.25 71.12L201.23 70.18L198.36 69.63L191.55 68.07L186.58 66.20L183.80 63.80L182.07 61.77L181.33 60.55L180.32 57.95L179.85 54.55L179.94 52.35L180.18 50.77L180.69 48.75L181.28 47.15L183.53 43.37L184.97 41.92L185.97 41.14L189.75 39.05L193.65 37.64L197.95 37.00ZM254.40 37.00L257.05 36.95L259.65 37.17L265.75 38.50L267.19 39.02L269.23 39.99L271.38 41.24L274.34 43.22L277.61 46.60L279.41 49.15L280.63 51.38L281.65 53.56L282.10 54.85L282.70 57.15L283.18 60.05L283.19 65.95L283.02 68.25L282.72 69.95L281.71 74.15L281.42 74.81L280.75 75.78L278.92 79.05L276.29 82.43L275.26 83.42L271.25 86.32L266.79 88.58L265.35 89.11L261.35 89.92L256.95 90.53L253.40 90.40L248.55 89.68L246.80 89.20L242.78 87.82L240.22 86.57L239.23 85.95L234.96 82.50L234.51 82.04L232.40 79.20L230.79 76.60L229.55 74.24L228.33 69.15L227.88 65.95L227.90 59.75L228.57 56.77L230.40 51.40L231.63 49.41L234.18 45.75L235.60 44.59L237.01 43.20L239.41 41.43L242.61 39.62L246.82 38.22L249.22 37.62L250.40 37.20L254.35 37.00ZM94.80 37.20L96.85 37.12L101.35 37.19L105.05 37.75L109.09 39.02L113.38 41.23L114.50 42.23L115.79 43.00L116.44 43.59L119.93 47.43L121.65 49.77L122.44 51.17L123.75 54.25L124.60 57.20L124.88 58.55L124.96 60.05L124.90 66.45L124.54 67.38L124.15 67.69L123.65 67.90L122.15 68.10L90.75 68.01L89.25 68.25L88.75 68.48L88.42 68.81L88.23 69.65L88.55 70.83L90.21 73.36L90.91 74.17L92.01 74.98L93.63 75.76L95.16 76.23L96.85 76.53L98.05 76.58L99.55 76.43L101.15 76.14L102.45 75.72L103.57 75.19L104.96 74.32L106.56 72.52L107.05 72.28L107.85 72.10L111.05 71.98L121.95 71.92L122.75 72.06L123.27 72.45L123.49 73.15L123.36 74.16L121.62 77.70L120.08 80.03L118.32 82.37L115.98 84.55L114.39 85.58L113.19 86.60L109.35 88.50L105.42 89.82L101.45 90.53L98.65 90.70L94.75 90.62L93.18 90.41L90.45 89.76L87.56 88.84L84.95 87.67L82.37 86.26L79.99 84.42L78.19 82.84L77.66 82.25L76.08 80.25L75.10 78.65L73.88 76.95L72.59 74.41L72.33 73.65L71.47 70.35L71.07 67.65L70.72 66.05L70.70 63.25L70.97 59.95L71.70 56.45L73.39 51.52L74.42 49.70L76.17 47.28L78.23 44.90L79.80 43.40L81.25 42.41L82.56 41.33L87.14 38.99L89.04 38.44L90.78 37.79L94.75 37.20ZM122.57 37.99L123.45 37.83L126.45 37.92L138.55 37.86L139.38 38.02L140.01 38.37L140.51 38.95L140.95 39.84L141.61 41.39L143.44 46.57L144.96 50.43L145.56 51.63L146.32 54.15L147.20 56.20L147.91 58.35L148.60 59.80L149.74 62.85L150.11 64.05L150.22 64.95L150.01 66.41L148.00 71.00L146.97 72.98L145.56 76.45L143.61 80.63L142.77 82.18L142.25 82.68L141.77 82.66L141.42 82.33L140.02 79.50L139.02 77.19L137.61 74.40L134.62 67.27L132.22 62.18L131.06 59.45L130.40 58.38L129.81 56.60L127.56 51.43L126.37 48.82L125.00 46.20L123.98 43.62L122.20 39.80L122.09 38.65L122.22 38.30L122.52 38.03ZM164.32 38.00L165.65 37.90L179.45 37.94L180.59 38.21L180.95 38.65L181.01 39.15L180.74 40.25L179.57 42.58L178.98 44.19L176.64 49.24L175.40 52.42L173.81 55.81L173.04 58.03L172.13 59.55L171.61 61.24L170.20 64.00L169.45 66.24L168.81 67.43L166.21 73.21L163.61 79.60L159.94 87.36L157.98 91.99L154.64 98.02L153.43 99.92L151.81 102.02L149.02 105.21L147.81 106.23L146.41 107.02L145.35 107.91L141.35 109.68L140.21 110.01L138.01 110.41L136.75 110.53L131.25 110.53L129.85 110.33L129.41 109.96L129.17 109.43L128.90 107.15L128.94 97.35L129.00 96.77L129.20 96.20L129.59 95.78L130.35 95.53L134.35 95.43L136.45 95.12L137.43 94.84L138.95 93.88L139.80 93.19L140.46 92.42L141.81 90.40L142.75 88.56L143.57 86.45L144.45 84.84L144.99 83.32L145.99 81.11L147.16 78.97L149.00 74.60L149.40 73.40L152.74 66.35L155.76 58.56L156.20 57.00L157.58 53.38L158.15 51.36L159.61 47.81L160.28 45.65L161.60 42.40L162.42 39.41L162.71 38.85L163.05 38.50L163.58 38.20L164.28 38.00ZM254.65 50.20L256.95 50.16L260.05 50.88L261.81 51.58L263.25 52.46L265.19 54.05L267.01 56.60L268.17 59.23L268.46 60.45L268.79 63.15L268.62 65.85L268.04 68.65L267.35 70.37L265.67 72.83L264.02 74.66L261.15 76.30L259.35 76.89L255.05 77.23L253.05 77.08L250.45 76.50L248.96 75.47L247.53 74.81L246.80 74.21L245.39 72.63L244.37 71.22L243.29 68.75L242.75 66.65L242.46 63.45L242.90 59.95L243.41 58.24L243.99 56.99L244.52 56.16L245.98 54.19L246.52 53.64L249.95 51.11L250.95 50.72L254.60 50.20ZM368.32 50.60L370.95 50.56L373.55 50.93L374.75 51.41L377.23 52.92L377.99 53.62L379.60 56.00L380.01 56.99L380.80 59.80L380.85 61.15L380.76 62.85L380.08 65.85L379.73 66.75L378.23 69.21L377.75 69.78L377.20 70.20L374.05 71.95L372.95 72.33L371.05 72.67L369.20 72.60L367.15 72.32L366.15 72.07L365.20 71.60L362.35 69.61L361.80 69.00L361.07 67.65L360.10 66.25L359.48 63.05L359.44 60.65L359.57 59.15L359.86 57.65L360.45 56.23L361.96 53.98L362.63 53.27L365.35 51.30L366.65 50.84L368.27 50.60ZM96.33 51.00L98.55 50.92L100.45 51.06L101.96 51.45L103.61 52.20L105.19 53.43L106.97 55.81L107.33 56.85L107.30 57.35L107.14 57.76L106.76 58.14L106.35 58.28L103.55 58.35L99.95 58.24L92.95 58.32L89.95 58.19L89.45 58.06L89.18 57.86L88.94 57.25L89.00 56.60L89.99 54.53L90.63 53.67L92.05 52.49L93.36 51.74L94.65 51.25L96.28 51.00ZM117.33 95.80L119.25 95.74L120.85 95.97L121.65 96.25L123.39 97.42L124.21 98.17L125.21 99.34L125.59 100.30L126.00 102.00L126.08 103.15L125.92 104.25L125.32 106.35L124.41 107.65L123.17 108.93L122.05 109.73L121.15 110.08L119.40 110.40L117.75 110.43L116.35 110.13L114.55 109.47L113.85 108.98L112.71 107.75L112.01 106.33L111.61 104.99L111.32 103.55L111.32 102.25L111.61 100.81L112.13 99.37L113.40 98.20L114.19 97.00L114.55 96.69L115.63 96.23L117.28 95.80Z"/><linearGradient id="hs-cara" x1="0" y1="17" x2="0" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb24d"/><stop offset=".42" stop-color="#f5850a"/><stop offset="1" stop-color="#e06800"/></linearGradient><linearGradient id="hs-lado" x1="0" y1="17" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9c4300"/><stop offset="1" stop-color="#3d1800"/></linearGradient><linearGradient id="hs-brillo" x1="0" y1="0" x2="90" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-120 0;520 0;520 0" keyTimes="0;.45;1" dur="6s" repeatCount="indefinite"/></linearGradient></defs><g fill="url(#hs-lado)"><use href="#hs-l" x="2.10" y="4.90"/><use href="#hs-l" x="1.80" y="4.20"/><use href="#hs-l" x="1.50" y="3.50"/><use href="#hs-l" x="1.20" y="2.80"/><use href="#hs-l" x="0.90" y="2.10"/><use href="#hs-l" x="0.60" y="1.40"/><use href="#hs-l" x="0.30" y="0.70"/></g><use href="#hs-l" fill="url(#hs-cara)"/><use class="hs-brillo" href="#hs-l" fill="url(#hs-brillo)"/><use href="#hs-l" fill="none" stroke="#ffd9a6" stroke-opacity=".5" stroke-width=".45"/></svg></span><span class="hm-2">MÉXICO</span></h1>
+  <div class="hero-escena" id="escena">
+    <div class="eclipse" aria-hidden="true"></div>
+    <img id="hero-img" class="bocina" fetchpriority="high" src="assets/aura.png" alt="Bocina HEYSONG Aura" width="568" height="568">
+    <div class="piso" aria-hidden="true"></div>
+  </div>
+  <div class="hero-info">
+    <div>
+      <p class="kicker"><span class="vivo"></span> Distribuidor directo · <span data-ciudad>Puebla</span></p>
+      <p class="hero-lema">Sonido de<br><span class="grad">otro planeta.</span></p>
+      <p class="hero-desc" id="hero-frase">Haz espacio para tu música.</p>
+    </div>
+    <div class="hero-controles">
+      <div class="selector" role="tablist" aria-label="Elige modelo">
+        <button role="tab" class="sel activo" data-modelo="Aura" aria-selected="true">Aura</button>
+        <button role="tab" class="sel" data-modelo="Cosmo" aria-selected="false">Cosmo</button>
+      </div>
+      <ul class="specs" id="hero-specs"></ul>
+      <p class="hero-precio" id="hero-precio" aria-live="polite"></p>
+      <div class="hero-acciones">
+        <a class="btn btn-wa" id="hero-wa" href="#contacto">Pedir por WhatsApp</a>
+        <a class="btn btn-fantasma" href="#catalogo">Ver los <span data-total>24</span> modelos</a>
+      </div>
+      <a class="ml-liga" data-ml-tienda href="#contacto" hidden target="_blank" rel="noopener"><span class="ml-logo" aria-hidden="true">ML</span><span>También en <b>Mercado Libre</b> <small data-ml-nota></small></span></a>
+    </div>
+  </div>
+</section>
+
+<div class="cinta" aria-hidden="true"><div class="cinta-pista">
+  <span>Distribuidor directo</span><b>/</b><span>Envíos a todo México</span><b>/</b><span>Pide por WhatsApp</span><b>/</b><span>Precios de mayoreo</span><b>/</b><span>Aura y Cosmo ya llegaron</span><b>/</b>
+  <span>Distribuidor directo</span><b>/</b><span>Envíos a todo México</span><b>/</b><span>Pide por WhatsApp</span><b>/</b><span>Precios de mayoreo</span><b>/</b><span>Aura y Cosmo ya llegaron</span><b>/</b>
+</div></div>
+
+<!-- ====== CONFIANZA ====== -->
+<ul class="confianza">
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"/></svg><div><b>Originales</b><span>Distribuidor directo HEYSONG</span></div></li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11v9H3V5Zm11 3h4l3 3v3h-7V8ZM6.5 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm11 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg><div><b>Envíos a todo México</b><span>Cotiza con tu código postal</span></div></li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11H8l-4 4V4Zm4 5h8V7H8v2Zm0 4h5v-2H8v2Z"/></svg><div><b>Te asesoramos</b><span>Atención directa por WhatsApp</span></div></li>
+  <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5V7Zm9 2.3L18 6l-6-3-6 3 6 3.3ZM5 8.7v7.1l6 3.4v-7.2L5 8.7Z"/></svg><div><b>Precio de mayoreo</b><span>Para tiendas y revendedores</span></div></li>
+</ul>
+
+<!-- ====== VIDEO (mismo anuncio de TikTok, animado en vivo) ====== -->
+<section class="video" id="video">
+  <div class="video-texto revela">
+    <p class="kicker">En acción</p>
+    <h2 class="titulo">Míralas<br><span class="grad">en acción.</span></h2>
+    <p class="sec-desc">Aura y Cosmo con luces que laten al ritmo. Así se ven en nuestro TikTok.</p>
+    <div class="hero-acciones izq">
+      <a class="btn btn-wa" data-wa="Hola, vi el video de su página y quiero una bocina HEYSONG" href="#contacto">La quiero</a>
+      <a class="btn btn-fantasma" id="btn-tiktok" href="#contacto" hidden>Síguenos en TikTok ↗</a>
+    </div>
+  </div>
+  <div class="telefono-escena revela" id="telefono">
+    <div class="telefono">
+      <canvas id="lienzo" width="540" height="960" role="img" aria-label="Anuncio animado de las bocinas HEYSONG Aura y Cosmo"></canvas>
+      <span class="telefono-isla" aria-hidden="true"></span>
+      <span class="telefono-brillo" aria-hidden="true"></span>
+    </div>
+    <div class="telefono-sombra" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- ====== MODELOS ESTRELLA (escenas 3D) ====== -->
+<section id="modelos" class="modelos">
+  <header class="sec-cabeza revela">
+    <p class="kicker">Lanzamiento</p>
+    <h2 class="titulo">Dos mundos.<br><span class="grad">Elige el tuyo.</span></h2>
+  </header>
+  <div id="mundos"></div>
+</section>
+
+<!-- ====== COMPARADOR ====== -->
+<section class="comparar">
+  <header class="sec-cabeza revela">
+    <p class="kicker">Frente a frente</p>
+    <h2 class="titulo">Aura <span class="vs">vs</span> Cosmo</h2>
+  </header>
+  <div class="tabla-wrap revela">
+    <table class="tabla">
+      <thead><tr><th scope="col"></th><th scope="col" class="c-aura">Aura</th><th scope="col" class="c-cosmo">Cosmo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Potencia</th><td>40 W</td><td>50 W</td></tr>
+        <tr><th scope="row">Bocina</th><td>—</td><td>8″</td></tr>
+        <tr><th scope="row">Peso</th><td>3.8 kg</td><td>3.5 kg</td></tr>
+        <tr><th scope="row">Batería</th><td>Hasta 3 h</td><td>Hasta 3 h</td></tr>
+        <tr><th scope="row">Carga</th><td>USB-C</td><td>USB-C</td></tr>
+        <tr><th scope="row">Ideal para</th><td>Reuniones y fiestas en casa</td><td>Llevarla a todos lados</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Datos publicados por la marca. La batería varía según el volumen y el uso.</p>
+  </div>
+</section>
+
+<!-- ====== UNIVERSO: escenas 3D ====== -->
+<section class="universo" id="universo">
+  <header class="sec-cabeza revela">
+    <p class="kicker">Universo HEYSONG</p>
+    <h2 class="titulo">Cada bocina,<br><span class="grad">su propio planeta.</span></h2>
+    <p class="sec-desc">Toca una para ver su ficha y pedirla.</p>
+  </header>
+  <div class="carrusel" id="galeria" tabindex="0" aria-label="Galería de bocinas, desliza para ver más"></div>
+  <div class="carrusel-ctrl"><button class="flecha" data-dir="-1" aria-label="Anterior">←</button><button class="flecha" data-dir="1" aria-label="Siguiente">→</button></div>
+</section>
+
+<!-- ====== CATÁLOGO ====== -->
+<section id="catalogo" class="catalogo">
+  <header class="sec-cabeza revela">
+    <p class="kicker">La flota completa</p>
+    <h2 class="titulo">Archivo <span class="grad">sonoro.</span></h2>
+    <p class="sec-desc">Toca cualquier bocina para verla de cerca y pedirla.</p>
+  </header>
+  <div class="filtros revela">
+    <div class="chips" role="tablist" aria-label="Familias"><span class="chip-luz" aria-hidden="true"></span>
+      <button class="chip activo" data-familia="Todas">Todas</button>
+      <button class="chip" data-familia="Special">Special</button>
+      <button class="chip" data-familia="Classic / Pro">Classic / Pro</button>
+      <button class="chip" data-familia="Althea">Althea</button>
+    </div>
+    <label class="buscar"><span class="sr">Buscar modelo</span><input id="buscar" type="search" placeholder="Buscar modelo…" autocomplete="off"></label>
+  </div>
+  <p class="contador" id="contador" aria-live="polite"></p>
+  <div class="rejilla-prod" id="rejilla"></div>
+</section>
+
+<!-- ====== CÓMO COMPRAR ====== -->
+<section class="pasos">
+  <header class="sec-cabeza revela">
+    <p class="kicker">Fácil</p>
+    <h2 class="titulo">Tu bocina en<br><span class="grad">3 pasos.</span></h2>
+  </header>
+  <ol class="pasos-lista">
+    <li class="revela"><span class="num">1</span><h3>Elige</h3><p>Explora los modelos y toca el que te guste.</p></li>
+    <li class="revela"><span class="num">2</span><h3>Escríbenos</h3><p>Te llega un WhatsApp listo con el modelo. Te damos precio y existencias al momento.</p></li>
+    <li class="revela"><span class="num">3</span><h3>Recíbela</h3><p>Entrega en <span data-ciudad>Puebla</span> o envío a cualquier parte de México.</p></li>
+  </ol>
+  <div class="pagos revela">
+    <p class="kicker">Paga como prefieras</p>
+    <ul class="pagos-lista" id="pagos"></ul>
+    <p class="pagos-nota">Los pagos con tarjeta se procesan con Mercado Pago o Stripe: nunca vemos ni guardamos los datos de tu tarjeta.</p>
+  </div>
+</section>
+
+<!-- ====== MAYOREO ====== -->
+<section id="mayoreo" class="mayoreo">
+  <div class="mayoreo-caja revela">
+    <div>
+      <p class="kicker">Para negocios</p>
+      <h2 class="titulo">¿Tienes tienda?<br><span class="grad">Vende HEYSONG.</span></h2>
+      <p class="sec-desc">Somos distribuidor directo. Surte tu negocio con precio de distribuidor.</p>
+      <ul class="beneficios">
+        <li>Precio de distribuidor por volumen</li>
+        <li>Toda la línea: Special, Classic / Pro y Althea</li>
+        <li>Fotos y videos listos para tus redes</li>
+        <li>Envíos a todo México</li>
+      </ul>
+    </div>
+    <form class="form-mayoreo" id="form-mayoreo">
+      <label>Tu nombre<input name="nombre" required autocomplete="name"></label>
+      <label>Nombre de tu negocio<input name="negocio" required autocomplete="organization"></label>
+      <label>Ciudad<input name="ciudad" required autocomplete="address-level2"></label>
+      <label>¿Qué modelos te interesan?<input name="modelos" placeholder="Ej. Aura, Cosmo, Fest Max"></label>
+      <button class="btn btn-wa" type="submit">Pedir lista de mayoreo</button>
+      <small>Se abre WhatsApp con tus datos. No guardamos nada en esta página.</small>
+    </form>
+  </div>
+</section>
+
+<!-- ====== PREGUNTAS ====== -->
+<section id="preguntas" class="preguntas">
+  <header class="sec-cabeza revela">
+    <p class="kicker">Dudas</p>
+    <h2 class="titulo">Preguntas <span class="grad">rápidas.</span></h2>
+  </header>
+  <div class="faq revela">
+    <details><summary>¿Hacen envíos?</summary><p>Sí, a toda la República Mexicana. El costo y el tiempo dependen de tu código postal: te lo cotizamos por WhatsApp.</p></details>
+    <details><summary>¿Son originales?</summary><p>Sí. Somos distribuidor directo de HEYSONG, sin intermediarios.</p></details>
+    <details><summary>¿Cómo pago?</summary><p>Con Mercado Pago, tarjeta de crédito o débito (procesada por Mercado Pago o Stripe), transferencia bancaria, o comprando en nuestra tienda de Mercado Libre o Amazon. Escríbenos y te mandamos tu liga de pago.</p></details>
+    <details><summary>¿Tienen garantía?</summary><p>Pregúntanos por la garantía de tu modelo antes de comprar; te la confirmamos por escrito.</p></details>
+    <details><summary>¿Venden por mayoreo?</summary><p>Sí. Llena el formulario de mayoreo y te mandamos la lista de precios.</p></details>
+  </div>
+</section>
+
+<!-- ====== CONTACTO / REDES ====== -->
+<section id="contacto" class="contacto">
+  <div class="contacto-planeta" aria-hidden="true"></div>
+  <p class="kicker revela">Conecta</p>
+  <h2 class="titulo-mega chico revela">Sube el<br><span class="grad">volumen.</span></h2>
+  <a class="btn btn-wa grande revela" data-wa="Hola, vi su página y quiero una bocina HEYSONG" href="#contacto">Escríbenos por WhatsApp</a>
+  <div class="redes revela" id="redes"></div>
+  <a class="correo revela" data-correo href="#contacto"></a>
+</section>
+</main>
+
+<footer class="pie">
+  <div class="pie-logos"><img src="assets/marca/heysong-solo-letras-naranja.png" alt="HEYSONG" width="414" height="128"></div>
+  <p><b data-nombre>HEYSONG Puebla</b> · <span data-lema>Distribuidor directo HEYSONG</span> · <span data-ciudad>Puebla</span>, México</p>
+  <p class="pie-links"><a href="privacidad.html">Aviso de privacidad</a> · <a data-correo href="#contacto"></a></p>
+  <p class="pie-legal">HEYSONG y sus logotipos son marcas de su titular. Fotos de producto de la marca; las escenas espaciales son ilustraciones hechas con IA a partir de esas fotos.</p>
+</footer>
+
+<div class="barra-wa"><a class="btn btn-wa" data-wa="Hola, quiero una bocina HEYSONG. ¿Me ayudas a elegir?" href="#contacto">Pedir por WhatsApp</a><a class="btn btn-ml" data-ml-tienda href="#contacto" hidden target="_blank" rel="noopener" aria-label="Ver tienda en Mercado Libre">ML</a></div>
+
+<a class="wa-flotante" data-wa="Hola, quiero información de las bocinas HEYSONG" href="#contacto" aria-label="WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.9 1 3.9.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.4Z"/></svg>
+</a>
+
+<dialog id="ficha" aria-labelledby="ficha-titulo">
+  <button class="cerrar" aria-label="Cerrar">×</button>
+  <div id="ficha-cuerpo"></div>
+</dialog>
+
+<script src="datos.js" defer></script>
+<script src="anuncio-motor.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
