@@ -19,6 +19,7 @@ const recordatorios = require('./recordatorios');
 const spots = require('./spots');
 const tienda = require('./tienda');
 const resultados = require('./resultados');
+const revisor = require('./revisor');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -543,6 +544,15 @@ async function manejarAPI(req, res, ruta) {
       for (const k of campos) if (typeof body[k] === 'string') e[k] = body[k].trim();
       if (Array.isArray(body.plataformas)) e.plataformas = body.plataformas;
       if (typeof body.autoResponder === 'boolean') e.autoResponder = body.autoResponder;
+      // Reglas del revisor: WhatsApp correcto, catálogo (datos.js de su página) y sucursales reales
+      if (body.revisor && typeof body.revisor === 'object') {
+        const r = body.revisor;
+        e.revisor = {
+          whatsapp: String(r.whatsapp || '').trim().slice(0, 30),
+          catalogoUrl: /^https:\/\//.test(String(r.catalogoUrl || '').trim()) ? String(r.catalogoUrl).trim().slice(0, 300) : '',
+          sucursales: String(r.sucursales || '').trim().slice(0, 300),
+        };
+      }
       guardar();
       return enviarJSON(res, 200, e);
     }
@@ -603,6 +613,27 @@ async function manejarAPI(req, res, ruta) {
     }
   }
 
+  // ----- Revisor: una publicación (guarda el resultado, no cambia su estado) o todas las programadas (solo lectura) -----
+  if (recurso === 'revisar' && req.method === 'POST') {
+    const ctx = { publicaciones: estado.publicaciones, base: baseDeReq(req) };
+    if (partes[2]) {
+      const pub = buscar('publicaciones', partes[2]);
+      if (!pub) return enviarJSON(res, 404, { error: 'Publicacion no encontrada' });
+      pub.revision = await revisor.revisar(pub, buscar('empresas', pub.empresaId), ctx);
+      if (pub.estado === 'revision' && pub.revision.aprobado) pub.estado = 'aprobado';
+      guardar();
+      return enviarJSON(res, 200, { publicacion: pub, revision: pub.revision });
+    }
+    const lista = estado.publicaciones.filter((p) => p.estado === 'programado' && (!body.empresaId || p.empresaId === body.empresaId));
+    const out = [];
+    for (const p of lista) {
+      const empresa = buscar('empresas', p.empresaId);
+      const r = await revisor.revisar(p, empresa, { ...ctx, sinIA: !!body.sinIA });
+      out.push({ id: p.id, empresa: empresa && empresa.nombre, plataforma: p.plataforma, fecha: p.fechaProgramada, texto: String(p.texto || '').slice(0, 60), ...r });
+    }
+    return enviarJSON(res, 200, { revisadas: out.length, reprobadas: out.filter((x) => !x.aprobado).length, resultados: out });
+  }
+
   // ----- Publicaciones -----
   if (recurso === 'publicaciones' && partes[2]) {
     const pub = buscar('publicaciones', partes[2]);
@@ -636,6 +667,15 @@ async function manejarAPI(req, res, ruta) {
       if (body.accion === 'descartar') { if (pub.estado === 'publicado') return enviarJSON(res, 409, { error: 'Ya se publicó' }); pub.estado = 'descartado'; }
       if (body.accion === 'recuperar' && pub.estado === 'descartado') pub.estado = 'borrador';
       if (body.accion === 'programar') {
+        // Revisor obligatorio: si reprueba, queda en "revision" y no se programa
+        const empresa = buscar('empresas', pub.empresaId);
+        const r = await revisor.revisar(pub, empresa, { publicaciones: estado.publicaciones, base: baseDeReq(req) });
+        pub.revision = r;
+        if (!r.aprobado) {
+          pub.estado = 'revision';
+          guardar();
+          return enviarJSON(res, 422, { error: revisor.resumen(r), revision: r, publicacion: pub });
+        }
         pub.estado = 'programado';
         pub.fechaProgramada = body.fecha || null;
         pub.intentos = 0;
@@ -733,6 +773,13 @@ async function manejarAPI(req, res, ruta) {
       if (pub.estado === 'publicado') return enviarJSON(res, 409, { error: 'Esta publicación ya salió' });
       const empresa = buscar('empresas', pub.empresaId);
       const base = baseDeReq(req);
+      const rev = await revisor.revisar(pub, empresa, { publicaciones: estado.publicaciones, base });
+      pub.revision = rev;
+      if (!rev.aprobado) {
+        pub.estado = 'revision';
+        guardar();
+        return enviarJSON(res, 422, { error: revisor.resumen(rev), revision: rev, publicacion: pub });
+      }
       const pubEnvio = { ...pub, imagenUrl: absolutizar(pub.imagenUrl, base) };
       const resultado = await adapters.publicar(pub.plataforma, pubEnvio, empresa);
       if (resultado.ok && !resultado.simulado) {

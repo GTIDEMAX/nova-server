@@ -7,6 +7,7 @@
 const { estado, guardar } = require('./store');
 const adapters = require('./adapters');
 const recordatorios = require('./recordatorios');
+const revisor = require('./revisor');
 
 const INTERVALO = parseInt(process.env.SCHEDULER_INTERVAL_MS, 10) || 60000; // 1 min por defecto
 const MAX_INTENTOS = 3;
@@ -40,6 +41,15 @@ async function vuelta() {
     cambios = true;
     try {
       const empresa = buscarEmpresa(p.empresaId);
+      // Revisor obligatorio justo antes de publicar: si reprueba, se detiene y queda en "revision"
+      const rev = await revisor.revisar(p, empresa, { publicaciones: estado.publicaciones, base: process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '' });
+      p.revision = rev;
+      if (!rev.aprobado) {
+        p.estado = 'revision';
+        p.ultimoError = revisor.resumen(rev);
+        console.log(`[programador] 🔎 Detenido por el revisor ${p.id}: ${p.ultimoError}`);
+        continue;
+      }
       // Absolutiza la imagen si es una ruta local (Meta exige URL publica completa)
       const base = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '';
       const pEnvio = p.imagenUrl && p.imagenUrl.startsWith('/') && base ? { ...p, imagenUrl: base + p.imagenUrl } : p;

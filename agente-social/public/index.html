@@ -224,6 +224,7 @@ button.btn.mini, a.btn.mini { padding: 7px 13px; font-size: 13.5px; margin: 0; }
 .e-aprobado, .e-respondido { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
 .e-programado { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); }
 .e-publicado { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
+.e-revision { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
 .e-fallido, .e-pendiente { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
 .e-descartado { background: var(--fill); color: var(--label3); }
 .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
@@ -976,7 +977,8 @@ function renderEmpresas() {
         ? `📡 Publica en: <b>Facebook ${esc(e.metaPageNombre||e.metaPageId)}</b>${e.metaIgId ? ` · <b>Instagram @${esc(e.metaIgUsuario||e.metaIgId)}</b>` : ' · <span style="color:var(--warn)">sin Instagram ligado</span>'}`
         : '📡 Facebook/Instagram: sin conectar (publica de práctica)'}</div>
       <div class="muted" style="margin-top:6px">${e.noMencionar ? `🚫 No mencionar: <b>${esc(e.noMencionar)}</b> (si un texto las menciona, no se publica en esta página)` : '🚫 Marcas que no van en esta página: ninguna'}</div>
-      <div class="acciones"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn danger mini">Eliminar</button></div>
+      <div class="muted" style="margin-top:6px">🔎 Revisor: ${e.revisor && (e.revisor.whatsapp || e.revisor.catalogoUrl || e.revisor.sucursales) ? `WhatsApp <b>${esc(e.revisor.whatsapp||'—')}</b> · catálogo ${e.revisor.catalogoUrl?'<b>conectado</b>':'—'} · sucursales <b>${esc(e.revisor.sucursales||'ninguna')}</b>` : 'sin reglas de la marca (revisa medidas, ortografía y lo general)'}</div>
+      <div class="acciones"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn sec mini b-rev">🔎 Reglas del revisor</button><button class="btn danger mini">Eliminar</button></div>
     </div>`);
     $('.b-meta', item).onclick = async () => {
       let l;
@@ -1000,6 +1002,14 @@ function renderEmpresas() {
       const v = prompt('Marcas o palabras que NUNCA deben salir en la página de ' + e.nombre + ' (sepáralas con comas).\nEj. para G-TiDE: heysong\nPara permitir algo, ponle + delante. Ej.: celmaxx, +celmaxxgtide.com', e.noMencionar || '');
       if (v === null) return;
       try { await api('/api/empresas/'+e.id, { method:'PATCH', body: JSON.stringify({ noMencionar: v }) }); toast(v.trim() ? 'Guardado: se bloqueará ' + v.trim() : 'Sin marcas bloqueadas'); cargar(); }
+      catch (err) { toast('⚠️ No se guardó: ' + err.message); }
+    };
+    $('.b-rev', item).onclick = async () => {
+      const r = e.revisor || {};
+      const whatsapp = prompt('WhatsApp correcto de ' + e.nombre + ' (el revisor frena cualquier otro número). Ej.: 56 6722 6620', r.whatsapp || ''); if (whatsapp === null) return;
+      const catalogoUrl = prompt('Link del catálogo con precios y datos (el datos.js de su página). Ej.: https://heysongmexico.com/datos.js — vacío si no tiene.', r.catalogoUrl || ''); if (catalogoUrl === null) return;
+      const sucursales = prompt('Ciudades donde ' + e.nombre + ' tiene sucursal de verdad, separadas por comas. Vacío si no tiene (el revisor frena textos que digan "sucursales").', r.sucursales || ''); if (sucursales === null) return;
+      try { await api('/api/empresas/'+e.id, { method:'PATCH', body: JSON.stringify({ revisor: { whatsapp, catalogoUrl, sucursales } }) }); toast('Reglas del revisor guardadas ✅'); cargar(); }
       catch (err) { toast('⚠️ No se guardó: ' + err.message); }
     };
     $('.danger', item).onclick = async () => { if(confirm('¿Eliminar '+e.nombre+' y todo su contenido?')){ await api('/api/empresas/'+e.id,{method:'DELETE'}); cargar(); } };
@@ -1080,6 +1090,15 @@ function destinoPublicacion(p) {
   else return '';
   return `<div class="muted" style="margin-top:6px;font-weight:600;color:${ok ? '#7ee2a8' : '#ffb35c'}">${ok ? '📍 Sale en: ' : '⚠️ '}${esc(txt)}</div>`;
 }
+// Resultado del revisor: nota, qué está mal y cómo arreglarlo
+function cajaRevision(r) {
+  const color = r.aprobado ? 'var(--green)' : 'var(--orange)';
+  return `<div style="margin-top:8px;padding:10px;border-radius:10px;border:1px solid ${color}">
+    <b style="color:${color}">🔎 Revisor: ${r.nota}/10 · ${r.aprobado ? 'aprobada' : 'requiere revisión (no se publica)'}</b>${r.conIA ? '' : ' <span class="muted">(sin IA)</span>'}
+    ${(r.problemas||[]).map(x => `<div style="margin-top:4px">${x.grave ? '⛔' : '⚠️'} ${esc(x.que)}${x.como ? ` <span class="muted">→ ${esc(x.como)}</span>` : ''}</div>`).join('')}
+    ${(r.cambiaria||[]).length ? `<div class="muted" style="margin-top:6px">✏️ Lo que yo cambiaría: ${r.cambiaria.map(esc).join(' · ')}</div>` : ''}
+    <div class="muted" style="margin-top:4px;font-size:12px">${esc(new Date(r.fecha).toLocaleString('es-MX'))}</div></div>`;
+}
 const NOMBRE_FORMATO = { publicacion: '🖼️ Publicación', historia: '⏱️ Historia', reel: '🎬 Reel', carrusel: '🗂️ Carrusel' };
 const formatoPub = (p) => NOMBRE_FORMATO[p.formato] ? p.formato : (p.video ? 'reel' : 'publicacion');
 function tarjetaPublicacion(p) {
@@ -1108,6 +1127,7 @@ function tarjetaPublicacion(p) {
     ${p.fechaProgramada && p.estado==='programado'?`<div class="muted" style="margin-top:6px">📅 Se publicará automáticamente el ${esc(p.fechaProgramada.replace('T',' '))}</div>`:''}
     ${p.ultimoError?`<div class="muted" style="margin-top:6px">⚠️ ${esc(p.ultimoError)} ${p.intentos?`(intentos: ${p.intentos})`:''}</div>`:''}
     ${p.publicadoPor==='programador'?`<div class="muted" style="margin-top:4px">🤖 Publicado automáticamente por el programador</div>`:''}
+    ${p.revision?cajaRevision(p.revision):''}
     ${p.resultadoPublicacion?`<div class="muted" style="margin-top:6px">${!p.resultadoPublicacion.ok?'🔴 ':p.resultadoPublicacion.simulado?'🟡 ':'🟢 '}${esc(p.resultadoPublicacion.nota||'Publicado')}</div>`:''}
   </div>`);
   const acc = $('.acciones', item);
@@ -1193,6 +1213,11 @@ function tarjetaPublicacion(p) {
     acc.appendChild(bImg);
   }
 
+  if (p.estado!=='publicado') {
+    const bRev = el('<button class="btn sec mini">🔎 Revisar</button>');
+    bRev.onclick = async () => { bRev.disabled = true; bRev.textContent = '🔎 Revisando…'; try { await guardarTexto(); const r = await api('/api/revisar/'+p.id, {method:'POST'}); toast(r.revision.aprobado ? `✅ Aprobada por el revisor (${r.revision.nota}/10)` : `⛔ Requiere revisión (${r.revision.nota}/10)`); cargar(); } catch (e) { toast('⚠️ ' + e.message); bRev.disabled = false; bRev.textContent = '🔎 Revisar'; } };
+    acc.appendChild(bRev);
+  }
   if (p.estado==='borrador') {
     const b = el('<button class="btn ok mini">✓ Aprobar</button>');
     b.onclick = async () => { await guardarTexto(); await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'aprobar'})}); toast('Aprobado'); cargar(); };
@@ -1200,12 +1225,12 @@ function tarjetaPublicacion(p) {
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn warn mini">📅 '+(p.estado==='programado'?'Reprogramar':'Programar')+'</button>');
-    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast('Programado ✅ Se publicará solo'); cargar(); };
+    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); try { await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast('Programado ✅ Se publicará solo'); } catch (e) { toast('⛔ ' + e.message); } cargar(); };
     acc.appendChild(b);
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn mini">🚀 Publicar ahora</button>');
-    b.onclick = async () => { await guardarTexto(); const r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
+    b.onclick = async () => { await guardarTexto(); let r; try { r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); } catch (e) { toast('⛔ ' + e.message); return cargar(); } toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
     acc.appendChild(b);
   }
   const bDel = el('<button class="btn danger mini">Eliminar</button>');
@@ -1346,6 +1371,7 @@ async function renderAprobaciones() {
       <option value="aprobado">Aprobados</option>
       <option value="programado">Programados</option>
       <option value="publicado">Publicados</option>
+      <option value="revision">Requieren revisión</option>
       <option value="fallido">Fallidos</option>
       <option value="descartado">Descartadas</option>
     </select></div></div>`);

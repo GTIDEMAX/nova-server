@@ -278,4 +278,33 @@ function demoGuion(empresa, idea, bocina, n, dialogo) {
   };
 }
 
-module.exports = { generarContenido, generarIdeas, redactarRespuesta, escribirGuionSpot, hayClave, MODELO };
+// Revisor: Claude mira la imagen (o fotogramas del video) y el texto como un editor humano.
+// Precios, teléfonos y marcas los revisan las reglas fijas; aquí va ortografía y lo visual.
+async function revisarComoEditor({ empresa, pub, formato, fotos, medidas }) {
+  const historia = formato === 'historia' || formato === 'reel';
+  const contenido = [];
+  for (const f of fotos.slice(0, 10)) contenido.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f.toString('base64') } });
+  contenido.push({ type: 'text', text:
+    `Marca: ${empresa.nombre}. Red: ${pub.plataforma}. Tipo: ${formato}${pub.video ? ' (video: te paso 3 fotogramas)' : ''}. ` +
+    `Medidas reales: ${(medidas || []).map((m) => m.ancho + 'x' + m.alto).join(', ') || 'sin imagen'}.\n` +
+    `Texto que se publicará:\n"""${pub.texto || ''}\n${(pub.hashtags || []).join(' ')}"""\n\n` +
+    `Revisa como editor de redes exigente, pero sin inventar defectos:\n` +
+    `1) Ortografía, acentos y gramática del texto (español de México). Cita la palabra mal escrita.\n` +
+    `2) Imagen: ¿se ve borrosa o pixelada?, ¿hay texto o logo cortado o pegado a la orilla?, ¿elementos encimados que tapan el producto o el precio?, ¿se lee en miniatura?\n` +
+    (historia ? `3) Es vertical de historia/reel: ¿hay texto o botones importantes en la franja de arriba (13% superior) o de abajo (18% inferior), donde la interfaz los tapa?\n` : '') +
+    `No opines de precios, teléfonos ni marcas: eso ya se revisó aparte.\n` +
+    `Responde SOLO con JSON: {"nota": 1-10 (10 = listo para publicar, 7 = aceptable), "problemas": [{"grave": true|false, "que": "qué está mal, corto", "como": "cómo arreglarlo, corto"}], "cambiaria": ["máximo 4 cambios concretos"]}. ` +
+    `Marca grave solo lo que de verdad no debe salir así (falta de ortografía visible, texto cortado, imagen borrosa, zona tapada).` });
+  const resp = await client.messages.create({ model: MODELO, max_tokens: 1200, messages: [{ role: 'user', content: contenido }] });
+  const t = textoDe(resp);
+  const i = t.indexOf('{'), f = t.lastIndexOf('}');
+  const obj = i !== -1 && f > i ? JSON.parse(t.slice(i, f + 1)) : null;
+  if (!obj || typeof obj.nota !== 'number') throw new Error('respuesta sin nota');
+  return {
+    nota: Math.max(1, Math.min(10, obj.nota)),
+    problemas: (Array.isArray(obj.problemas) ? obj.problemas : []).filter((p) => p && p.que).map((p) => ({ grave: !!p.grave, que: String(p.que).slice(0, 200), como: String(p.como || '').slice(0, 200) })),
+    cambiaria: (Array.isArray(obj.cambiaria) ? obj.cambiaria : []).map(String).slice(0, 4),
+  };
+}
+
+module.exports = { revisarComoEditor, generarContenido, generarIdeas, redactarRespuesta, escribirGuionSpot, hayClave, MODELO };
