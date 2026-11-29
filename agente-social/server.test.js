@@ -606,3 +606,22 @@ test('usuarios: hash con sal, permisos y bloqueo por intentos', () => {
   for (let i = 0; i < 10; i++) u.fallo('10.9.9.9');
   assert.ok(u.bloqueada('10.9.9.9')); assert.ok(!u.bloqueada('10.9.9.8'));
 });
+
+test('portafolio público: apagado no se ve; solo sale lo que el dueño marca y ya se publicó; marketing no lo cambia', async () => {
+  assert.equal((await fetch(base + '/portafolio')).status, 404);
+  const emp = await api('/api/empresas', 'POST', { nombre: 'Marca Vitrina' });
+  const { publicaciones: [p] } = await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['facebook'], formato: 'publicacion', texto: 'Borrador' });
+  await api('/api/portafolio', 'PATCH', { activo: true, titulo: 'Contenido que vende', marcas: [emp.id], publicaciones: [p.id, 'javascript:x'], whatsapp: '52 222 123 4567', correo: 'no-es-correo' });
+  const pf = (await api('/api/estado')).portafolio;
+  assert.deepEqual(pf.publicaciones, [p.id]); assert.equal(pf.whatsapp, '522221234567'); assert.equal(pf.correo, '');
+  const html = await (await fetch(base + '/portafolio')).text();
+  assert.match(html, /Contenido que vende/); assert.match(html, /Marca Vitrina/);
+  assert.doesNotMatch(html, /Borrador/, 'un borrador nunca sale en el portafolio');
+  assert.match(html, /wa\.me\/522221234567/);
+  // marketing no puede cambiarlo
+  const err = await api('/api/usuarios', 'POST', { usuario: 'mkt2', rol: 'marketing', clave: 'clave-de-mkt-123' });
+  const r = await fetch(base + '/api/portafolio', { method: 'PATCH', headers: { authorization: 'Basic ' + Buffer.from('mkt2:clave-de-mkt-123').toString('base64'), 'content-type': 'application/json' }, body: '{"activo":false}' });
+  assert.equal(r.status, 403); assert.ok(err.id);
+  await api('/api/portafolio', 'PATCH', { activo: false });
+  assert.equal((await fetch(base + '/portafolio')).status, 404);
+});

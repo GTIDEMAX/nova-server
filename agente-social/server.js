@@ -22,6 +22,7 @@ const resultados = require('./resultados');
 const revisor = require('./revisor');
 const usuarios = require('./usuarios');
 const marca = require('./marca');
+const portafolio = require('./portafolio');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -80,7 +81,7 @@ const igual = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
 // La tienda la abre cualquiera; las acciones del dueno se validan con su PIN (header X-Tienda-Pin).
 function esPublica(ruta) {
   if (ruta.includes('..')) return false;
-  return ruta === '/webhook/whatsapp' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
+  return ruta === '/webhook/whatsapp' || ruta === '/portafolio' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
 }
 
 // Devuelve true si puede pasar; si no, ya respondio. Sin PANEL_PASSWORD el panel queda cerrado.
@@ -253,6 +254,18 @@ async function manejarAPI(req, res, ruta) {
     bitacora(yo, 'actualizó el portafolio de', e.nombre);
     guardar();
     return enviarJSON(res, 200, e);
+  }
+  // Portafolio público: el dueño elige qué se muestra; los números son una foto que él actualiza
+  if (recurso === 'portafolio' && !partes[2] && req.method === 'PATCH') {
+    estado.portafolio = portafolio.limpiar(body, estado.portafolio);
+    bitacora(yo, estado.portafolio.activo ? 'actualizó el portafolio público' : 'apagó el portafolio público');
+    guardar();
+    return enviarJSON(res, 200, { portafolio: estado.portafolio });
+  }
+  if (recurso === 'portafolio' && partes[2] === 'resultados' && req.method === 'POST') {
+    const r = await portafolio.actualizarResultados(estado, resultados);
+    guardar();
+    return enviarJSON(res, 200, { ...r, portafolio: estado.portafolio });
   }
   if (recurso === 'bitacora' && req.method === 'GET') return enviarJSON(res, 200, { bitacora: estado.bitacora.slice(-200).reverse() });
 
@@ -1161,6 +1174,11 @@ async function atender(req, res) {
   }
   if (ruta === '/webhook/whatsapp' && req.method === 'GET') return verificarWebhookWhatsApp(req, res);
   if (ruta === '/webhook/whatsapp' && req.method === 'POST') return recibirWebhookWhatsApp(req, res);
+  if (ruta === '/portafolio') {
+    const html = portafolio.render(estado);
+    res.writeHead(html ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(html || '<!doctype html><meta charset="utf-8"><title>Portafolio</title><p style="font-family:sans-serif;padding:40px">Portafolio no disponible por ahora.</p>');
+  }
   if (ruta.startsWith('/feed/')) return manejarFeed(req, res, ruta);
   if (ruta.startsWith('/widget/')) return manejarWidget(req, res, ruta);
   if (/^\/(uploads|generated)\//.test(ruta)) return servirImagen(req, res, ruta);
