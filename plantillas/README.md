@@ -2,6 +2,8 @@
 
 Trabajos que salieron bien y se pueden reutilizar con otro cliente o marca. Cada una vive en su carpeta, con sus archivos, capturas y una guía (README) de cómo adaptarla.
 
+👉 **Catálogo visual:** abre [`catalogo.html`](catalogo.html) para verlas todas con fotos. Para actualizarlo después de agregar una plantilla: `python3 plantillas/hacer_catalogo.py`.
+
 ## Tiendas en línea (el dueño sube sus productos, pedidos por WhatsApp)
 | Carpeta | Estilo | Para quién |
 |---|---|---|
