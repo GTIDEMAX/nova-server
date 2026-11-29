@@ -723,7 +723,7 @@ async function manejarAPI(req, res, ruta) {
     for (const p of lista) {
       const empresa = buscar('empresas', p.empresaId);
       const r = await revisor.revisar(p, empresa, { ...ctx, sinIA: !!body.sinIA });
-      out.push({ id: p.id, empresa: empresa && empresa.nombre, plataforma: p.plataforma, fecha: p.fechaProgramada, texto: String(p.texto || '').slice(0, 60), ...r });
+      out.push({ ...r, id: p.id, empresa: empresa && empresa.nombre, plataforma: p.plataforma, fecha: p.fechaProgramada, revisada: r.fecha, texto: String(p.texto || '').slice(0, 60) });
     }
     return enviarJSON(res, 200, { revisadas: out.length, reprobadas: out.filter((x) => !x.aprobado).length, resultados: out });
   }
