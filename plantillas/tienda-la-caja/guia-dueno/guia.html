@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Guía rápida de la tienda</title>
+<!--
+  Guía para el dueño de una tienda "La Caja". Se lee en el celular (la mandan por WhatsApp como imágenes).
+  Para otro cliente: cambia DATOS (abajo), los textos de cada paso si cambian, y vuelve a tomar las capturas (capturar.js).
+  Luego: node render.js  →  guia-1.png, guia-2.png… y guia.pdf
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Manrope:wght@500..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tinta:#fff3e2; --gris:#c9b8a4; --fondo:#0b0806; --naranja:#ff6a13; --amarillo:#ffd84a;
+  --fuego:linear-gradient(100deg,#ffb12a,#ff5a12 50%,#d8260c);
+  --kraft:#c48b52; --kraft2:#a8713d; --papel:#f1e6d0; --papel-tinta:#1d140d; --sello:#d22a1b;
+  --f-disp:'Bricolage Grotesque',system-ui,sans-serif; --f-txt:'Manrope',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--fondo)}
+body{width:1080px;color:var(--tinta);font-family:var(--f-txt);font-weight:600;-webkit-font-smoothing:antialiased}
+.guia{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 900px 520px at 85% -4%,rgba(255,90,18,.30),transparent 70%),
+  radial-gradient(ellipse 760px 600px at 0% 46%,rgba(216,38,12,.16),transparent 70%),
+  radial-gradient(ellipse 900px 600px at 100% 100%,rgba(255,120,30,.16),transparent 70%),var(--fondo)}
+
+/* ---------- portada ---------- */
+.portada{position:relative;padding:56px 56px 44px;text-align:center}
+.neon{display:inline-block;padding:14px 40px 10px;border-radius:22px;border:3px solid #ffd7ad;box-shadow:0 0 6px #ffa04a,0 0 22px #ff6a13,inset 0 0 12px rgba(255,106,19,.5);font-family:var(--f-disp);font-weight:800;font-stretch:76%;font-size:104px;line-height:.9;letter-spacing:.02em;color:rgba(255,140,60,.16);-webkit-text-stroke:3px #fff2df;text-shadow:0 0 4px #fff,0 0 12px #ffc58a,0 0 26px #ff8a2a,0 0 52px #ff5a12}
+.portada h1{margin-top:30px;font-family:var(--f-disp);font-weight:800;font-stretch:84%;font-size:84px;line-height:.95;letter-spacing:-.035em}
+.portada h1 .fuego,.paso h2 .fuego{background:var(--fuego);-webkit-background-clip:text;background-clip:text;color:transparent}
+.portada p{margin-top:18px;font-size:42px;color:var(--gris);font-weight:600}
+.indice{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 14px;margin-top:34px}
+.indice span{padding:10px 20px;border-radius:999px;border:2px solid rgba(255,232,206,.16);background:rgba(255,255,255,.04);font-size:27px;font-weight:700;color:#f3e3cf}
+.indice b{color:var(--amarillo);margin-right:8px}
+
+/* ---------- pasos ---------- */
+.paso{position:relative;display:flex;gap:36px;align-items:flex-start;padding:40px 48px 44px;border-top:2px dashed rgba(255,232,206,.14)}
+.paso.al-reves{flex-direction:row-reverse}
+.lado{flex:1;min-width:0}
+.pila{position:relative;flex:none;width:430px}
+.pila .cel{position:absolute}
+.cabeza{display:flex;align-items:center;gap:24px;margin-bottom:18px}
+.num{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center;border-radius:12px;background-color:var(--kraft);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 8px),linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.16));box-shadow:inset 0 0 0 2px rgba(80,40,10,.4),0 16px 30px -12px rgba(0,0,0,.9);transform:rotate(-4deg);font-family:var(--f-disp);font-weight:800;font-stretch:80%;font-size:66px;line-height:1;color:var(--papel-tinta)}
+.num::before{content:'';position:absolute;top:-11px;left:50%;width:54px;height:22px;margin-left:-27px;background:rgba(232,196,140,.92);background-image:linear-gradient(90deg,rgba(255,255,255,.35),transparent 60%);transform:rotate(5deg);box-shadow:0 4px 8px -4px rgba(0,0,0,.5)}
+.al-reves .num{transform:rotate(3deg)}
+.paso h2{font-family:var(--f-disp);font-weight:800;font-stretch:84%;font-size:58px;line-height:.98;letter-spacing:-.03em}
+.lado>p,.pasitos li{font-size:37px;line-height:1.28}
+.lado>p+p{margin-top:16px}
+.pasitos{list-style:none;counter-reset:p}
+.pasitos li{position:relative;padding-left:58px;margin-top:14px}
+.pasitos li::before{counter-increment:p;content:counter(p);position:absolute;left:0;top:4px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--fuego);color:#1c0700;font-family:var(--f-disp);font-weight:800;font-size:26px}
+.pasitos.flecha li::before{content:'→';background:rgba(255,106,19,.2);color:var(--amarillo)}
+.boton{display:inline-block;padding:0 14px 4px;border-radius:12px;background:#1d1510;border:2.5px solid var(--naranja);color:#fff;font-weight:800;white-space:nowrap;line-height:1.25;box-shadow:0 0 16px -4px rgba(255,106,19,.8)}
+.boton.rojo{border-color:#ff5a3a;color:#ffb0a2}
+.liga{display:block;margin-top:10px;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid rgba(255,232,206,.18);font-weight:800;font-size:27px;line-height:1.3;color:var(--amarillo);white-space:pre-line;overflow-wrap:anywhere}
+.nota{display:flex;gap:14px;margin-top:22px;padding:16px 20px;border-radius:16px;background:var(--papel);color:var(--papel-tinta);font-size:32px;line-height:1.28;font-weight:700;box-shadow:0 18px 30px -18px rgba(0,0,0,.9)}
+.nota b{font-weight:800}
+.nota.alerta{background:#ffe2d6;border-left:12px solid var(--sello)}
+.nota .ico{flex:none}
+.destaca{color:var(--amarillo);font-weight:800}
+
+/* ---------- capturas ---------- */
+.cel{margin:0;border-radius:26px}
+.cel img{display:block;width:100%;height:auto;border-radius:26px;border:3px solid rgba(255,232,206,.2);box-shadow:0 26px 50px -20px rgba(0,0,0,.95)}
+.aro{position:absolute;z-index:5;border-radius:20px;border:7px solid var(--amarillo);box-shadow:0 0 0 4px rgba(0,0,0,.55),0 0 26px 4px rgba(255,216,74,.85);pointer-events:none}
+.aro.dos{border-style:dashed;border-width:5px;box-shadow:0 0 0 3px rgba(0,0,0,.5),0 0 16px rgba(255,216,74,.6)}
+.toca{position:absolute;z-index:6;padding:4px 14px 7px;border-radius:999px;background:var(--amarillo);color:#1c0700;font-family:var(--f-disp);font-weight:800;font-size:27px;white-space:nowrap;box-shadow:0 8px 18px -6px rgba(0,0,0,.8)}
+.toca::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:var(--amarillo)}
+.toca.abajo::after{bottom:auto;top:-11px;border-top:0;border-bottom:11px solid var(--amarillo)}
+
+/* ---------- pie ---------- */
+.pie{padding:34px 56px 44px;border-top:2px dashed rgba(255,232,206,.14);text-align:center;font-size:30px;line-height:1.35;color:var(--gris);font-weight:600}
+.pie b{color:var(--tinta)}
+</style>
+</head>
+<body>
+<main class="guia" id="guia">
+  <header class="portada corte">
+    <div class="neon" data-dato="nombre">VTL</div>
+    <h1>Tu tienda <span data-dato="nombre">VTL</span> · <span class="fuego">Guía rápida</span></h1>
+    <p>Todo desde tu celular, en minutos.</p>
+  </header>
+
+  <section class="paso corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">1</div><h2>Entra a <span class="fuego">tu tienda</span></h2></div>
+      <ol class="pasitos">
+        <li>Abre tu liga de dueño:<span class="liga" data-liga="ligaDueno"></span></li>
+        <li>Escribe tu PIN</li>
+        <li>Toca <span class="boton">Entrar</span></li>
+      </ol>
+      <p class="nota"><span class="ico">💡</span><span>Agrégala a tu pantalla de inicio para tenerla a la mano.</span></p>
+    </div>
+    <div class="pila" style="height:420px;width:346px">
+      <figure class="cel" style="width:343px;left:0;top:0"><img src="capturas/1-pin.jpg" alt="" data-marca="1-pin" data-toca="Entrar" data-toca-abajo></figure>
+    </div>
+  </section>
+
+  <section class="paso al-reves corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">2</div><h2>Sube un <span class="fuego">producto</span></h2></div>
+      <ol class="pasitos">
+        <li>Toca <span class="boton">＋ Subir producto</span> y elige la foto</li>
+        <li>Escribe el nombre y toca la sección</li>
+        <li>Toca <span class="boton">Publicar en mi tienda</span></li>
+      </ol>
+      <p class="nota"><span class="ico">✨</span><span>Sale al instante con la etiqueta <b>NUEVO</b>.</span></p>
+    </div>
+    <div class="pila" style="height:540px">
+      <figure class="cel" style="width:310px;left:120px;top:0"><img src="capturas/2-dueno.jpg" alt="" data-marca="2-dueno" data-toca="Toca aquí" data-solo-uno></figure>
+      <figure class="cel" style="width:244px;left:0;top:92px;z-index:2"><img src="capturas/2-nuevo.jpg" alt="" data-marca="2-nuevo" data-toca="Al final"></figure>
+    </div>
+  </section>
+
+  <section class="paso corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">3</div><h2>¿Se <span class="fuego">acabó?</span></h2></div>
+      <ol class="pasitos">
+        <li>En el producto toca <span class="boton">✎ Editar</span></li>
+        <li><span class="boton">Ocultar (se acabó)</span> lo esconde; vuelve cuando quieras</li>
+        <li><span class="boton rojo">Borrar producto</span> lo quita para siempre</li>
+      </ol>
+    </div>
+    <div class="pila" style="height:500px">
+      <figure class="cel" style="width:176px;left:0;top:0"><img src="capturas/3-tarjeta.jpg" alt="" data-marca="3-tarjeta" data-toca="Toca"></figure>
+      <figure class="cel" style="width:336px;left:94px;top:82px;z-index:2"><img src="capturas/3-editar.jpg" alt="" data-marca="3-editar"></figure>
+    </div>
+  </section>
+
+  <section class="paso al-reves corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">4</div><h2>Ponla <span class="fuego">a tu gusto</span></h2></div>
+      <ol class="pasitos">
+        <li>Toca <span class="boton">🎨 Personalizar</span></li>
+        <li>Escoge menú, colores, entrada, textos, portada y secciones</li>
+        <li>Toca <span class="boton">Publicar cambios</span></li>
+      </ol>
+      <p class="nota"><span class="ico">↶</span><span>¿No te gustó? Toca <b>Deshacer</b> y regresa como estaba.</span></p>
+    </div>
+    <div class="pila" style="height:540px">
+      <figure class="cel" style="width:280px;left:0;top:0"><img src="capturas/4-menu.jpg" alt="" data-marca="4-menu"></figure>
+      <figure class="cel" style="width:280px;left:150px;top:74px;z-index:2"><img src="capturas/4-colores.jpg" alt="" data-marca="4-colores"></figure>
+      <figure class="cel" style="width:410px;left:10px;top:368px;z-index:3"><img src="capturas/4-publicar.jpg" alt="" data-marca="4-publicar" data-toca="Al final" data-solo-uno data-toca-abajo></figure>
+    </div>
+  </section>
+
+  <section class="paso corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">5</div><h2><span class="fuego">Música</span></h2></div>
+      <ol class="pasitos">
+        <li>En Personalizar toca <span class="boton">Música</span></li>
+        <li>Escoge una rola, o sube la tuya con <span class="boton">＋ Subir canción</span></li>
+      </ol>
+      <p class="nota alerta"><span class="ico">⚠️</span><span>Solo música que tengas permiso de usar: las canciones famosas tienen derechos de autor.</span></p>
+    </div>
+    <div class="pila" style="height:520px;width:346px">
+      <figure class="cel" style="width:343px;left:0;top:0"><img src="capturas/5-musica.jpg" alt="" data-marca="5-musica" data-toca="Sube la tuya" data-toca-abajo></figure>
+    </div>
+  </section>
+
+  <section class="paso al-reves corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">6</div><h2><span class="fuego">Compártela</span></h2></div>
+      <p>Liga para tus clientes:<span class="liga" data-liga="ligaClientes"></span></p>
+      <p><span class="boton">📤 Mandar este aviso</span> manda tu aviso y la liga por WhatsApp.</p>
+    </div>
+    <div class="pila" style="height:330px;width:380px">
+      <figure class="cel" style="width:376px;left:0;top:0"><img src="capturas/6-aviso.jpg" alt="" data-marca="6-aviso" data-toca="Toca"></figure>
+    </div>
+  </section>
+
+  <section class="paso corte">
+    <div class="lado">
+      <div class="cabeza"><div class="num">7</div><h2>Pedidos a <span class="fuego">tu WhatsApp</span></h2></div>
+      <p>El cliente arma su pedido y te llega <span class="destaca">ya escrito</span>, respetando mayoreo y caja cerrada.</p>
+      <p>Ahí te pide el precio: <span class="destaca">los precios no salen en la página.</span></p>
+    </div>
+    <div class="pila" style="height:560px">
+      <figure class="cel" style="width:268px;left:80px;top:0"><img src="capturas/7-pedido.jpg" alt="" data-marca="7-pedido" data-toca="Tu cliente toca" data-toca-abajo></figure>
+    </div>
+  </section>
+
+  <footer class="pie corte">🔒 <b>No compartas tu PIN con nadie.</b> Si lo pierdes, pídelo a quien te hizo la tienda.</footer>
+</main>
+
+<script src="capturas/marcas.js"></script>
+<script>
+// ---------- Datos de la tienda: cambia esto para otro cliente ----------
+const DATOS = {
+  nombre: 'VTL',
+  ligaDueno: 'https://agente-social-2q0l.onrender.com/tienda/vtl/admin',
+  ligaClientes: 'https://agente-social-2q0l.onrender.com/tienda/vtl',
+};
+document.querySelectorAll('[data-dato]').forEach((el) => { el.textContent = DATOS[el.dataset.dato]; });
+// la liga en dos renglones (dominio / ruta) para que no se parta a la mitad de una palabra
+document.querySelectorAll('[data-liga]').forEach((el) => { el.textContent = DATOS[el.dataset.liga].replace(/^https?:\/\//, '').replace('/', '\n/'); });
+document.title = 'Tu tienda ' + DATOS.nombre + ' · Guía rápida';
+
+// ---------- Aros sobre el botón a tocar (las posiciones las guarda capturar.js) ----------
+const M = window.MARCAS || {};
+const dentro = (a) => a && a.y >= -0.02 && a.y + a.h <= 1.02 && a.x >= -0.02 && a.x + a.w <= 1.02;
+function aros() {
+  document.querySelectorAll('img[data-marca]').forEach((img) => {
+    const m = M[img.dataset.marca], fig = img.parentElement; if (!m) return;
+    fig.querySelectorAll('.aro,.toca').forEach((x) => x.remove());
+    const W = img.offsetWidth, H = img.offsetHeight, pad = 7;
+    [['aro', m.aro], ['aro dos', m.aro2]].forEach(([cl, a], i) => {
+      if (!dentro(a) || (i > 0 && img.hasAttribute('data-solo-uno'))) return;
+      const r = document.createElement('i'); r.className = cl;
+      r.style.left = (a.x * W - pad) + 'px'; r.style.top = (a.y * H - pad) + 'px';
+      r.style.width = (a.w * W + pad * 2) + 'px'; r.style.height = (a.h * H + pad * 2) + 'px';
+      fig.appendChild(r);
+      // la etiqueta "toca" va sobre el aro principal (o un número si hay dos pasos en la misma captura)
+      const txt = img.dataset.toca; if (!txt || i > 0) return;
+      const t = document.createElement('span'); const abajo = img.hasAttribute('data-toca-abajo') || a.y * H < 70;
+      t.className = 'toca' + (abajo ? ' abajo' : ''); t.textContent = txt; fig.appendChild(t);
+      const tw = t.offsetWidth, th = t.offsetHeight;
+      let x = a.x * W + (a.w * W) / 2 - tw / 2; x = Math.max(-10, Math.min(W - tw + 10, x));
+      t.style.left = x + 'px'; t.style.top = (abajo ? a.y * H + a.h * H + pad + 16 : a.y * H - pad - th - 14) + 'px';
+    });
+  });
+}
+const listo = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))]).then(() => { aros(); document.body.dataset.listo = '1'; });
+addEventListener('resize', aros);
+</script>
+</body>
+</html>
