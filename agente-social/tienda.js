@@ -4,6 +4,11 @@
 // - /tienda/:slug/admin          la misma pagina; el dueno entra con su PIN y sube productos desde el celular
 // - /api/tienda/:slug...         datos publicos y acciones del dueno (header X-Tienda-Pin)
 // - /tienda-foto/:archivoId      fotos de los productos (solo las de la tienda, nunca otros archivos)
+// - /tienda-musica/:archivo      la música de fondo (solo los .mp3 que estén en tiendas/musica/musica.json)
+//
+// Música: para agregar una rola, copia el .mp3 (libre de regalías) a tiendas/musica/ y agrégala a
+// tiendas/musica/musica.json: [{ "id": "cumbia-1", "nombre": "Cumbia del Centro", "archivo": "cumbia-1.mp3", "bpm": 98 }].
+// Ya aparece en Personalizar → Música. Con la lista vacía la tienda queda sin música.
 //
 // Las tiendas viven en estado.tiendas (Mongo o data.json, como todo lo demas) y las fotos
 // en el almacen de archivos (guardarArchivo/leerArchivo/borrarArchivo).
@@ -95,7 +100,10 @@ function validarDiseno(b, t) {
   const d = {};
   for (const k of Object.keys(b)) {
     const v = b[k];
-    if (k === 'menu' || k === 'paleta' || k === 'entrada') {
+    if (k === 'musica') {
+      if (v !== 'ninguna' && !(typeof v === 'string' && rolas().some((r) => r.id === v))) return { error: 'Esa música no está en la lista' };
+      d[k] = v;
+    } else if (k === 'menu' || k === 'paleta' || k === 'entrada') {
       if (!DISENO[k].includes(v)) return { error: `Opción no válida en ${k}` };
       d[k] = v;
     } else if (k === 'promo') {
@@ -133,10 +141,57 @@ function validarDiseno(b, t) {
 // La página llega con su tienda y su diseño ya puestos (sin parpadeo). El JSON va inerte y con < > & escapados.
 // En la liga de Render se pide a los buscadores no indexarla; en el dominio propio no.
 function conConfig(html, t, enDominio) {
-  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {} };
+  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm })) };
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const extra = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
   return html.replace('</head>', extra + '</head>');
+}
+
+// ---------- música de fondo: archivos .mp3 de tiendas/musica/ que estén en su lista (musica.json) ----------
+const DIR_MUSICA = process.env.MUSICA_DIR ? path.resolve(process.env.MUSICA_DIR) : path.join(__dirname, 'tiendas', 'musica');
+const RE_MUSICA_ARCHIVO = /^[a-z0-9][a-z0-9_-]{0,80}\.mp3$/;
+const RE_MUSICA_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+// Se lee cada vez (es un JSON chiquito): basta con copiar el archivo y agregarlo a la lista, sin reiniciar
+function rolas() {
+  let crudo;
+  try { crudo = JSON.parse(fs.readFileSync(path.join(DIR_MUSICA, 'musica.json'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') console.error('[tienda] musica.json no se pudo leer:', e.message); return []; }
+  const vistos = new Set(), lista = [];
+  for (const x of Array.isArray(crudo) ? crudo : []) {
+    if (!x || !RE_MUSICA_ID.test(x.id) || vistos.has(x.id) || !RE_MUSICA_ARCHIVO.test(x.archivo) || typeof x.nombre !== 'string' || !x.nombre.trim()) continue;
+    if (!fs.existsSync(path.join(DIR_MUSICA, x.archivo))) { console.error(`[tienda] falta la música ${x.archivo}`); continue; }
+    vistos.add(x.id);
+    lista.push({ id: x.id, nombre: textoPlano(x.nombre).slice(0, 60), archivo: x.archivo, bpm: Number.isFinite(+x.bpm) && +x.bpm > 0 ? Math.round(+x.bpm) : null });
+  }
+  return lista;
+}
+function servirMusica(req, res, ruta) {
+  const archivo = ruta.slice('/tienda-musica/'.length);
+  if (!['GET', 'HEAD'].includes(req.method) || !RE_MUSICA_ARCHIVO.test(archivo) || !rolas().some((r) => r.archivo === archivo)) return noEncontrado(res);
+  const fp = path.join(DIR_MUSICA, archivo);
+  fs.stat(fp, (err, st) => {
+    if (err || !st.isFile()) return noEncontrado(res);
+    const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const cab = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800', ETag: etag, 'Last-Modified': st.mtime.toUTCString(), 'X-Content-Type-Options': 'nosniff' };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, cab); return res.end(); }
+    let ini = 0, fin = st.size - 1, codigo = 200;
+    const rango = req.headers.range;
+    if (rango) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(rango).trim());
+      if (m && m[1]) { ini = +m[1]; if (m[2]) fin = Math.min(+m[2], st.size - 1); }
+      else if (m && m[2]) ini = Math.max(0, st.size - +m[2]);
+      if (!m || (!m[1] && !m[2]) || ini > fin || ini >= st.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${st.size}`, 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end();
+      }
+      codigo = 206; cab['Content-Range'] = `bytes ${ini}-${fin}/${st.size}`;
+    }
+    cab['Content-Length'] = fin - ini + 1;
+    res.writeHead(codigo, cab);
+    if (req.method === 'HEAD' || !st.size) return res.end();
+    const flujo = fs.createReadStream(fp, { start: ini, end: fin });
+    flujo.on('error', () => res.destroy());
+    flujo.pipe(res);
+  });
 }
 
 // ---------- dominio propio (ej. ventasdetodoleal.com): la tienda se ve sola, sin nada más del servidor ----------
@@ -161,7 +216,7 @@ function noEncontrado(res) {
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end('No encontrado');
 }
-// En el dominio propio solo existen: la tienda (/), el modo dueño (/admin), su API y sus fotos. Todo lo demás: 404.
+// En el dominio propio solo existen: la tienda (/), el modo dueño (/admin), su API, sus fotos y su música. Todo lo demás: 404.
 async function atenderDominio(req, res, ruta, t) {
   if (ruta === '/' || ruta === '/admin' || ruta === '/admin/') return servirPagina(req, res, '/tienda/' + t.slug + (ruta === '/' ? '' : '/admin'), true);
   const pre = '/api/tienda/' + t.slug;
@@ -170,6 +225,7 @@ async function atenderDominio(req, res, ruta, t) {
     const archivoId = ruta.slice('/tienda-foto/'.length);
     if ((t.productos || []).some((p) => p.archivoId === archivoId)) return servirFoto(req, res, ruta);
   }
+  if (ruta.startsWith('/tienda-musica/')) return servirMusica(req, res, ruta);
   return noEncontrado(res);
 }
 // Para el panel (detras de PANEL_PASSWORD)
@@ -487,4 +543,4 @@ async function sembrarTodas() {
   }
 }
 
-module.exports = { servirPagina, servirFoto, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };
+module.exports = { servirPagina, servirFoto, servirMusica, rolas, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };

@@ -558,7 +558,7 @@ test('tienda: el diseño solo acepta opciones de la lista y queda listo para des
   assert.equal((await guardarD({ menu: 'barra' }, 'mal')).status, 401);
   assert.equal((await dueno('/diseno', { method: 'PATCH', ip, body: '{}' })).status, 401);
   for (const malo of [
-    { menu: 'hamburguesa' }, { paleta: 'rosa' }, { entrada: 'video' }, { fuentes: 'comic' }, { color: '#f00' },
+    { menu: 'hamburguesa' }, { paleta: 'rosa' }, { entrada: 'video' }, { musica: 'rock' }, { musica: '' }, { musica: ['ninguna'] }, { musica: 'Ninguna' }, { musica: 'cumbia' }, { fuentes: 'comic' }, { color: '#f00' },
     { promo: 'si' }, { textos: 'hola' }, { textos: { titulo: 'x'.repeat(61) } }, { textos: { subtitulo: 'x'.repeat(121) } },
     { textos: { promo: 'x'.repeat(141) } }, { textos: { aviso: 'x'.repeat(3001) } }, { textos: { pie: 'hola' } }, { textos: { titulo: 5 } },
     { portada: ['no-existe'] }, { portada: ids.slice(0, 4) }, { portada: [ids[0], ids[0]] }, { portada: ids[0] },
@@ -598,6 +598,13 @@ test('tienda: el diseño solo acepta opciones de la lista y queda listo para des
   const r4 = await (await guardarD({})).json();
   assert.deepEqual(r4.diseno, {});
   assert.equal(r4.anterior.menu, 'desplegable');
+
+  // música: sin archivos en la lista solo se puede elegir "ninguna"
+  const r5 = await guardarD({ musica: 'ninguna', entrada: 'sonido' });
+  assert.equal(r5.status, 200);
+  assert.equal((await publico()).diseno.musica, 'ninguna');
+  assert.match(await (await fetch(base + '/tienda/vtl')).text(), /"musica":\[\]/, 'sin archivos la página recibe la lista de música vacía');
+  await guardarD({});
 
   // desde el panel solo se puede reiniciar
   const panel = (body) => fetch(base + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -681,4 +688,67 @@ test('tienda: en su dominio solo existe la tienda; todo lo demás es 404', async
     assert.equal((await panel({ dominio: null })).status, 200);
   }
   assert.equal((await conHost('/', H)).status, 401, 'sin dominio ese host vuelve a ser el servidor normal');
+});
+
+// ---------- Tienda: música de fondo con archivos mp3 de una lista ----------
+test('tienda: la música solo sirve los mp3 de su lista (con rangos) y el diseño solo acepta esas rolas', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'musica-'));
+  dirs.push(dir);
+  // un "mp3" de prueba: basta con bytes; la ruta no decodifica audio
+  const audio = Buffer.concat([Buffer.from('ID3'), crypto.randomBytes(4000)]);
+  fs.writeFileSync(path.join(dir, 'prueba-1.mp3'), audio);
+  fs.writeFileSync(path.join(dir, 'fuera-de-lista.mp3'), audio);
+  fs.writeFileSync(path.join(dir, 'secreto.txt'), 'no');
+  fs.writeFileSync(path.join(dir, 'musica.json'), JSON.stringify([
+    { id: 'prueba-1', nombre: 'Rola de prueba', archivo: 'prueba-1.mp3', bpm: 100 },
+    { id: 'falta', nombre: 'No existe', archivo: 'no-existe.mp3' },
+    { id: 'mala', nombre: 'Ruta rara', archivo: '../server.js' },
+    { id: 'Mayus', nombre: 'Id mal', archivo: 'prueba-1.mp3' },
+  ]));
+  const m = await arrancar(4805, { PANEL_PASSWORD: CLAVE, MUSICA_DIR: dir });
+  const r = await fetch(m + '/tienda-musica/prueba-1.mp3');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(r.headers.get('accept-ranges'), 'bytes');
+  assert.match(r.headers.get('cache-control'), /public, max-age=\d+/);
+  assert.ok(Buffer.from(await r.arrayBuffer()).equals(audio), 'el archivo llega completo');
+  const parcial = await fetch(m + '/tienda-musica/prueba-1.mp3', { headers: { range: 'bytes=100-199' } });
+  assert.equal(parcial.status, 206);
+  assert.equal(parcial.headers.get('content-range'), `bytes 100-199/${audio.length}`);
+  assert.ok(Buffer.from(await parcial.arrayBuffer()).equals(audio.subarray(100, 200)));
+  const cola = await fetch(m + '/tienda-musica/prueba-1.mp3', { headers: { range: 'bytes=-10' } });
+  assert.equal(cola.status, 206);
+  assert.ok(Buffer.from(await cola.arrayBuffer()).equals(audio.subarray(-10)));
+  assert.equal((await fetch(m + '/tienda-musica/prueba-1.mp3', { headers: { range: 'bytes=99999-' } })).status, 416);
+  assert.equal((await fetch(m + '/tienda-musica/prueba-1.mp3', { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304);
+  const cabeza = await fetch(m + '/tienda-musica/prueba-1.mp3', { method: 'HEAD' });
+  assert.equal(cabeza.status, 200); assert.equal(+cabeza.headers.get('content-length'), audio.length);
+  for (const malo of ['fuera-de-lista.mp3', 'secreto.txt', 'musica.json', 'no-existe.mp3', 'PRUEBA-1.mp3', 'prueba-1.mp3%00', 'prueba-1.MP3', 'prueba-1.mp3%2F', '%70rueba-1.mp3', '']) {
+    const x = await fetch(m + '/tienda-musica/' + malo);
+    assert.equal(x.status, 404, malo);
+  }
+  // con ".." el servidor ni siquiera llega a la ruta (401 del panel); nunca entrega el archivo
+  for (const malo of ['..%2Fserver.js', '%2e%2e/server.js', '..%5Cserver.js', '../musica.json']) {
+    const x = await fetch(m + '/tienda-musica/' + malo);
+    assert.ok([401, 404].includes(x.status), malo + ' → ' + x.status);
+    assert.ok(!(await x.text()).includes('require('), 'no se filtra código');
+  }
+  assert.equal((await fetch(m + '/tienda-musica/prueba-1.mp3', { method: 'POST' })).status, 404);
+  // la página trae solo las rolas válidas de la lista
+  const html = await (await fetch(m + '/tienda/vtl')).text();
+  assert.match(html, /"musica":\[\{"id":"prueba-1","nombre":"Rola de prueba","src":"\/tienda-musica\/prueba-1.mp3","bpm":100\}\]/);
+  // el diseño solo acepta las rolas de la lista o "ninguna"
+  const pin = (await (await fetch(m + '/api/tiendas', { headers: auth(CLAVE) })).json()).find((t) => t.slug === 'vtl').pin;
+  const dis = (b) => fetch(m + '/api/tienda/vtl/diseno', { method: 'PATCH', headers: { 'x-tienda-pin': pin, 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.7' }, body: JSON.stringify(b) });
+  assert.equal((await dis({ musica: 'prueba-1' })).status, 200);
+  assert.equal((await (await fetch(m + '/api/tienda/vtl')).json()).diseno.musica, 'prueba-1');
+  for (const v of ['falta', 'mala', 'Mayus', 'cumbia']) assert.equal((await dis({ musica: v })).status, 400, v);
+  assert.equal((await dis({ musica: 'ninguna' })).status, 200);
+  // también en el dominio propio, y ahí nada más que lo de la tienda
+  const panel = await fetch(m + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: JSON.stringify({ dominio: 'musica-prueba.mx' }) });
+  assert.equal(panel.status, 200);
+  const u = new URL(m);
+  const enDom = (ruta) => new Promise((ok, mal) => { const q = http.request({ hostname: u.hostname, port: u.port, path: ruta, headers: { host: 'musica-prueba.mx' } }, (res) => { res.resume(); res.on('end', () => ok({ status: res.statusCode, tipo: res.headers['content-type'] })); }); q.on('error', mal); q.end(); });
+  assert.deepEqual(await enDom('/tienda-musica/prueba-1.mp3'), { status: 200, tipo: 'audio/mpeg' });
+  assert.equal((await enDom('/tienda-musica/fuera-de-lista.mp3')).status, 404);
 });

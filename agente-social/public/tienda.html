@@ -164,19 +164,65 @@ body.dueno{--dueno:34px}
 .icono:hover{border-color:rgba(var(--w-255-106-19),.55)}
 .icono svg{width:19px;height:19px}
 .icono b,.dk b{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--naranja);color:var(--h-1c0700);font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 14px rgba(var(--w-255-106-19),.7)}
-.btn-sonido{display:flex;align-items:center;gap:8px;height:44px;padding:0 13px;border-radius:12px;border:1px solid var(--linea);font-size:13px;font-weight:700;color:var(--gris);flex:none;transition:color .2s,border-color .2s}
-.barras{display:flex;gap:2px;align-items:flex-end;height:14px}
-.barras i{width:3px;height:3px;background:currentColor;border-radius:2px}
-.btn-sonido[aria-pressed=true]{color:#fff;border-color:var(--naranja);box-shadow:0 0 calc(var(--beat)*24px) rgba(var(--w-255-106-19),.6)}
-.btn-sonido[aria-pressed=true] .barras i{animation:eq .8s ease-in-out infinite alternate}
-.barras i:nth-child(2){animation-delay:.2s!important}.barras i:nth-child(3){animation-delay:.4s!important}.barras i:nth-child(4){animation-delay:.1s!important}
-@keyframes eq{from{height:3px}to{height:14px}}
+/* Casete de la música: chip neón con vúmetro (tocar = prender/silenciar; ▾ o dejar presionado = elegir rola) */
+.rola{position:relative;flex:none;display:flex;align-items:stretch;height:44px;border-radius:12px;border:1px solid var(--linea);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));transition:border-color .25s,box-shadow .25s;--v0:0;--v1:0;--v2:0;--v3:0;--v4:0}
+.rola:hover{border-color:rgba(var(--w-255-106-19),.55)}
+.rola.suena{border-color:rgba(var(--w-255-106-19),.8);box-shadow:inset 0 0 0 1px rgba(var(--w-255-106-19),.18),0 0 calc(4px + var(--beat)*22px) rgba(var(--w-255-106-19),.55)}
+.rola-play{display:flex;align-items:center;gap:9px;padding:0 8px 0 10px;border-radius:11px 0 0 11px;color:var(--gris);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.rola.suena .rola-play{color:#fff}
+.casete{position:relative;flex:none;width:28px;height:19px;border-radius:4px;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:space-between;padding:0 4px 3px;transition:color .25s,filter .25s}
+.casete::before{content:'';position:absolute;left:8px;right:8px;top:6px;height:1.5px;background:currentColor;opacity:.55}
+.casete::after{content:'';position:absolute;left:6px;right:6px;bottom:-1.5px;height:4px;border:1.5px solid currentColor;border-bottom:0;border-radius:3px 3px 0 0}
+.casete i{position:relative;width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;background:conic-gradient(currentColor 0 25%,transparent 0 50%,currentColor 0 75%,transparent 0)}
+.rola.suena .casete{color:var(--h-ffb066);filter:drop-shadow(0 0 3px var(--h-ff6a13))}
+.rola.suena .casete i{animation:gira 1.4s linear infinite}
+@keyframes gira{to{transform:rotate(-360deg)}}
+.rola-txt{display:flex;flex-direction:column;justify-content:center;gap:2px;line-height:1;text-align:left;white-space:nowrap}
+.rola-txt small{font-family:var(--f-mono);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--gris)}
+.rola-txt b{font-size:12.5px;font-weight:800}
+.rola.suena .rola-txt small{color:var(--h-ffb066)}
+.vu{flex:none;display:flex;align-items:flex-end;gap:2px;height:16px}
+.vu i{width:3px;height:calc(3px + var(--v)*13px);border-radius:1px;background:linear-gradient(to top,var(--h-ff6a13),var(--h-ffd27a) 70%,#fff);opacity:.4;transition:opacity .25s}
+.vu i:nth-child(1){--v:var(--v0)}.vu i:nth-child(2){--v:var(--v1)}.vu i:nth-child(3){--v:var(--v2)}.vu i:nth-child(4){--v:var(--v3)}.vu i:nth-child(5){--v:var(--v4)}
+.rola.suena .vu i{opacity:1}
+.rola-mas{flex:none;width:24px;display:grid;place-items:center;border-left:1px solid var(--linea);color:var(--gris);font-size:11px;border-radius:0 11px 11px 0}
+.rola-mas span{transition:transform .25s}
+.rola-mas[aria-expanded=true] span{transform:rotate(180deg)}
+.rola-mas:hover{color:#fff}
+.rola-lista{position:absolute;z-index:75;top:calc(100% + 10px);right:-1px;width:min(300px,calc(100vw - 24px));padding:10px;border-radius:20px;background:#15100c;border:1px solid rgba(var(--w-255-106-19),.45);box-shadow:0 30px 70px -20px rgba(0,0,0,.95),0 0 40px -18px rgba(var(--w-255-106-19),.7);transform-origin:90% 0;animation:rola-abre .26s cubic-bezier(.2,1.2,.3,1)}
+@keyframes rola-abre{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.rola-lista::before{content:'';position:absolute;top:-6px;right:var(--fl,17px);width:11px;height:11px;background:#15100c;border-left:1px solid rgba(var(--w-255-106-19),.45);border-top:1px solid rgba(var(--w-255-106-19),.45);transform:rotate(45deg)}
+.rola-k{padding:4px 8px 8px;font-family:var(--f-mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
+.rola-lista [data-rola]{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;text-align:left;border:1px solid transparent;transition:background .2s,border-color .2s}
+.rola-lista [data-rola]:hover{background:rgba(255,255,255,.04)}
+.rola-lista [data-rola][aria-checked=true]{border-color:rgba(var(--w-255-106-19),.6);background:rgba(var(--w-255-106-19),.08)}
+.rola-lista [data-rola] .emo{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:rgba(255,255,255,.05);border:1px solid var(--linea)}
+.rola-lista [data-rola] b{display:block;font-size:14.5px;font-weight:800}
+.rola-lista [data-rola] small{display:block;margin-top:2px;font-size:12px;color:var(--gris)}
+.rola-lista [data-rola] em{margin-left:auto;font-style:normal;font-size:12px;color:var(--naranja);opacity:0}
+.rola-lista [data-rola][aria-checked=true] em{opacity:1}
+.rola-pie{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;padding:10px 8px 2px;border-top:1px dashed var(--linea);font-size:11.5px;color:var(--gris)}
+.rola-pie button{padding:8px 12px;border-radius:10px;border:1px solid var(--linea);font-weight:800;font-size:12.5px;color:#fff;white-space:nowrap}
+html[data-musica=ninguna] .rola,html.modo-dueno .rola:not(.suena){display:none}
+.rola.una .rola-mas{display:none}.rola.una .rola-play{border-radius:11px;padding-right:11px}
+.rola-lista [data-rola] .mini-cas{flex:none;width:52px;height:34px;padding:11px 10px 5px}
+/* Personalizar → Música */
+.op-son{position:relative;display:flex}
+.op-son .op{flex:1;padding-bottom:54px}
+.oir{position:absolute;left:14px;bottom:13px;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--linea);background:rgba(0,0,0,.35);font-weight:800;font-size:12.5px;color:#fff;transition:border-color .2s,color .2s}
+.oir:hover{border-color:rgba(var(--w-255-106-19),.6)}
+.oir[aria-pressed=true]{border-color:var(--naranja);color:var(--naranja);box-shadow:0 0 calc(var(--beat)*16px) rgba(var(--w-255-106-19),.6)}
+.mini-cas{position:relative;width:64px;height:40px;border-radius:7px;background:linear-gradient(180deg,#2e241d,#17110d);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between;padding:12px 13px 6px}
+.mini-cas::before{content:'';position:absolute;left:5px;right:5px;top:4px;height:7px;border-radius:2px;background:var(--et,var(--papel))}
+.mini-cas i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#17110d 0 2px,var(--papel) 2.5px 3.5px,transparent 4px),conic-gradient(var(--papel) 0 12%,#3a2e25 0 33%,var(--papel) 0 45%,#3a2e25 0 66%,var(--papel) 0 78%,#3a2e25 0)}
+.op-son .op[aria-checked=true] .mini-cas i,.op-son.suena .mini-cas i{animation:gira 2.4s linear infinite}
+.perso-nota{margin-top:14px;font-size:12.5px;color:var(--gris);line-height:1.4}
 .btn-menu{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;background:var(--tinta);color:#140c06;font-weight:800;font-size:14px;flex:none}
 .btn-menu .hamb{display:grid;gap:5px}.btn-menu .hamb i{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
 .btn-menu .hamb i:last-child{width:12px}
 .nav-pedir{display:none}
 @media (min-width:1000px){.nav-pedir{display:inline-flex;min-height:44px;padding:0 16px;font-size:14px;border-radius:12px}}
-@media (max-width:999px){.nav-links,#cartTop{display:none}.btn-sonido .txt{display:none}}
+@media (max-width:999px){.nav-links,#cartTop{display:none}.rola-txt{display:none}}
 @media (max-width:420px){.nav-sub{display:none}.btn-menu .txt{display:none}.btn-menu{padding:0 13px}}
 
 /* ---------- MENÚ COMPLETO ---------- */
@@ -735,14 +781,37 @@ html[data-menu=flotante] .isla{display:block}
 .isla-cart b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--naranja);color:var(--h-1c0700);font-size:11px;font-weight:800;display:grid;place-items:center}
 .isla-wa{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0}
 .isla-wa svg{width:24px;height:24px}
-/* Entrada "con sonido": una puerta con el rótulo de neón */
-.puerta{display:none;position:relative;z-index:2;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:24px 16px}
+/* Entrada "puerta": el rótulo de neón prendido, un casete en cartón con sello y "Prende la rola" */
+.puerta{display:none;position:relative;z-index:2;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:24px 16px;max-height:100%}
 .intro.modo-sonido .intro-centro{display:none}
 .intro.modo-sonido .puerta{display:flex}
 .puerta .rotulo{order:0;justify-self:auto;transition:transform .8s cubic-bezier(.2,.9,.2,1),opacity .6s}
 .intro.modo-sonido.abriendo .puerta .rotulo{transform:scale(1.25);opacity:0}
 .intro.modo-sonido.abriendo .puerta-txt{opacity:0;transform:translateY(16px);transition:opacity .3s,transform .4s}
-.puerta-txt{order:1;display:flex;flex-direction:column;align-items:center;gap:12px}
+.puerta-txt{order:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+.puerta-txt .intro-t{font-size:clamp(36px,8vw,64px)}
+.carton-p{position:relative;margin:10px 0 4px;padding:16px 18px 14px;border-radius:6px;background-color:var(--kraft);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,.14));box-shadow:inset 0 0 0 1px rgba(80,40,10,.35),0 24px 40px -18px rgba(0,0,0,.9);transform:rotate(-2deg)}
+.carton-p::before,.carton-p::after{content:'';position:absolute;top:-10px;width:64px;height:20px;background:rgba(214,170,110,.9);background-image:linear-gradient(90deg,rgba(255,255,255,.3),transparent 50%);box-shadow:0 4px 10px -4px rgba(0,0,0,.5)}
+.carton-p::before{left:-14px;transform:rotate(-24deg)}.carton-p::after{right:-14px;transform:rotate(22deg)}
+.casete-g{position:relative;width:228px;height:136px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#2a211b,#16110d);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08),inset 0 -14px 0 -6px rgba(0,0,0,.35),0 10px 18px -8px rgba(0,0,0,.8)}
+.casete-g::after{content:'';position:absolute;left:58px;right:58px;bottom:0;height:20px;border-radius:8px 8px 0 0;background:#1d1611;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.08)}
+.cg-etiqueta{position:relative;height:84px;border-radius:6px;background:var(--papel);color:var(--papel-tinta);padding:7px 10px;text-align:left;background-image:linear-gradient(180deg,transparent 0 22px,var(--h-ff5a12) 22px 25px,transparent 25px 100%)}
+.cg-etiqueta b{display:block;font-family:var(--f-disp);font-weight:800;font-stretch:84%;font-size:15px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-etiqueta small{position:absolute;left:10px;bottom:6px;font-family:var(--f-mono);font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#6c5a46}
+.cg-etiqueta .lado{position:absolute;right:8px;top:5px;font-family:var(--f-disp);font-weight:800;font-size:16px;color:var(--sello)}
+.cg-ventana{position:absolute;left:44px;right:44px;top:42px;height:30px;border-radius:15px;background:#0b0806;box-shadow:inset 0 0 0 2px #3a2e25;display:flex;align-items:center;justify-content:space-between;padding:0 6px;overflow:hidden}
+.cg-ventana::before{content:'';position:absolute;left:24px;right:24px;top:6px;bottom:6px;background:linear-gradient(90deg,#4a2c1a,#2a170c 45%,#2a170c 55%,#4a2c1a)}
+.cg-ventana i{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#0b0806 0 3px,#f1e6d0 3.5px 5px,transparent 5.5px),conic-gradient(from 0deg,#f1e6d0 0 10%,#3a2e25 0 33%,#f1e6d0 0 43%,#3a2e25 0 66%,#f1e6d0 0 76%,#3a2e25 0);animation:gira 3.2s linear infinite}
+.intro.abriendo .cg-ventana i{animation-duration:.5s}
+.carton-p{padding-bottom:42px}
+.carton-p .sello{top:auto;bottom:9px;right:16px;font-size:14px;padding:4px 9px;--sr:-6deg;mix-blend-mode:multiply;animation:pum .42s cubic-bezier(.3,1.6,.5,1) 1.1s forwards}
+.carton-p .marca{position:absolute;left:18px;bottom:14px;font-family:var(--f-mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(40,22,8,.7)}
+@media (max-height:740px){.puerta .rotulo .neon{font-size:clamp(70px,13vh,120px)}.puerta .rotulo{padding:16px 24px 12px}.puerta{gap:10px}.carton-p{margin:4px 0 0;padding:10px 12px 34px}.casete-g{transform:scale(.8);margin:-14px -22px}}
+@media (max-height:600px){.carton-p{display:none}}
+html[data-musica=ninguna] .carton-p,html[data-musica=ninguna] #entrarMudo,html[data-musica=ninguna] #abrir-mudo,html[data-musica=ninguna] .con-son,
+html[data-callado] .carton-p,html[data-callado] #entrarMudo,html[data-callado] #abrir-mudo,html[data-callado] .con-son{display:none}
+.sin-son{display:none}
+html[data-musica=ninguna] .sin-son,html[data-callado] .sin-son{display:inline}
 /* Aviso con el texto que escribió el dueño */
 .aviso.propio .aviso-cabeza,.aviso.propio .tickets{display:none}
 .aviso-propio{display:flex;justify-content:center}
@@ -857,6 +926,12 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   var d = (c && c.diseno) || {}, h = document.documentElement;
   if (d.menu && d.menu !== 'pantalla') h.setAttribute('data-menu', d.menu);
   if (d.paleta && d.paleta !== 'fuego') h.setAttribute('data-paleta', d.paleta);
+  // sin música (lista vacía o "ninguna"): sin casete ni palabras de sonido; si el cliente la silenció antes, tampoco
+  var hay = c && Array.isArray(c.musica) && c.musica.length > 0;
+  if (!hay || d.musica === 'ninguna') h.setAttribute('data-musica', 'ninguna');
+  try { if (localStorage.getItem('musica-' + ((c && c.slug) || '')) === 'no') h.setAttribute('data-callado', ''); } catch (e) {}
+  var p = location.pathname.split('/').filter(Boolean);
+  if ((c && c.dominio) ? p[0] === 'admin' : p[2] === 'admin') h.classList.add('modo-dueno');
 })();
 </script>
 <div class="fondo" aria-hidden="true"></div>
@@ -898,7 +973,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     </div>
     <div class="intro-txt">
       <h1 class="intro-t">¿Qué trae <span class="fuego">la caja?</span></h1>
-      <button id="abrir" class="btn btn-fuego btn-abrir" type="button">Abrir la caja 🔊</button>
+      <button id="abrir" class="btn btn-fuego btn-abrir" type="button">Abrir la caja<span class="con-son"> 🔊</span></button>
       <button id="abrir-mudo" class="link" type="button">Abrir sin sonido</button>
     </div>
   </div>
@@ -907,8 +982,12 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     <div class="puerta-txt">
       <p class="intro-k">Mayoreo · Centro CDMX</p>
       <h1 class="intro-t">Pásale, <span class="fuego">bienvenido.</span></h1>
-      <button id="entrarSon" class="btn btn-fuego btn-abrir" type="button">Entrar con sonido 🔊</button>
-      <button id="entrarMudo" class="link" type="button">Entrar sin sonido</button>
+      <div class="carton-p" aria-hidden="true">
+        <div class="casete-g"><div class="cg-etiqueta"><b data-rola-nombre>Música</b><span class="lado">A</span><small>La rola de la casa · VTL</small></div><div class="cg-ventana"><i></i><i></i></div></div>
+        <span class="marca">↑↑ Este lado arriba</span><span class="sello">Lado A</span>
+      </div>
+      <button id="entrarSon" class="btn btn-fuego btn-abrir" type="button"><span class="con-son">Prende la rola 🔊</span><span class="sin-son">Entrar a la tienda</span></button>
+      <button id="entrarMudo" class="link" type="button">Entrar callado</button>
     </div>
   </div>
 </div>
@@ -936,7 +1015,15 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   <button class="btn-cat" id="catBtn" type="button" aria-expanded="false" aria-controls="mega">Catálogo <span class="flechita" aria-hidden="true">▾</span></button>
   <nav class="nav-links" aria-label="Secciones"><a href="#aviso">Así trabajamos</a><a href="#catalogo">Catálogo</a><a href="#como">Cómo pedir</a><a href="#visitanos">Visítanos</a></nav>
   <button class="icono" id="buscarBtn" type="button" aria-label="Buscar productos"><svg aria-hidden="true"><use href="#i-lupa"/></svg></button>
-  <button id="sonido" class="btn-sonido" type="button" aria-pressed="false" title="Encender o apagar el sonido"><span class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="txt">Sonido</span><span class="sr">Sonido</span></button>
+  <div class="rola" id="rola">
+    <button id="sonido" class="rola-play" type="button" aria-pressed="false" aria-label="Poner la música"><span class="casete" aria-hidden="true"><i></i><i></i></span><span class="rola-txt" aria-hidden="true"><small>🎶 La rola</small><b id="rolaNombre">Música</b></span><span class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+    <button id="rolaMas" class="rola-mas" type="button" aria-expanded="false" aria-controls="rolaLista" aria-label="Elegir la rola"><span aria-hidden="true">▾</span></button>
+    <div class="rola-lista" id="rolaLista" role="menu" aria-label="Elige la rola" hidden>
+      <p class="rola-k" aria-hidden="true">Elige la rola</p>
+      <div id="rolaOpc"></div>
+      <div class="rola-pie"><span>Música de fondo · suena bajito</span><button id="rolaPausa" type="button" role="menuitem">▶ Tocar</button></div>
+    </div>
+  </div>
   <button class="icono" id="cartTop" type="button" aria-label="Ver mi pedido"><svg aria-hidden="true"><use href="#i-bolsa"/></svg><b id="cartN" hidden>0</b></button>
   <a class="btn btn-wa nav-pedir" id="waTop" href="#visitanos" target="_blank" rel="noopener" data-iman>Pedir</a>
   <button class="btn-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu"><span class="hamb" aria-hidden="true"><i></i><i></i></span><span class="txt">Menú</span><span class="sr">Abrir menú</span></button>
@@ -1010,7 +1097,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     <div class="fan" id="fan">
       <button class="foto-card fc1" type="button" tabindex="-1" aria-hidden="true"><img alt="" id="fan1"></button>
       <button class="foto-card fc2" type="button" tabindex="-1" aria-hidden="true"><img alt="" id="fan2"></button>
-      <button class="foto-card fc0" id="heroDisco" type="button" aria-label="Ver producto destacado"><img id="hero-img" alt="" width="400" height="500" hidden></button>
+      <button class="foto-card fc0" id="heroFoto" type="button" aria-label="Ver producto destacado"><img id="hero-img" alt="" width="400" height="500" hidden></button>
     </div>
     <div class="ca-ala i"></div><div class="ca-ala d"></div>
     <div class="ca-frente"><span class="ca-cinta"></span><span class="ca-sello">Caja cerrada<small>20–40 pzas</small></span><span class="ca-logo">VTL</span></div>
@@ -1178,6 +1265,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   <div class="perso-tabs" role="tablist" aria-label="Qué cambiar">
     <button role="tab" type="button" id="pt-menu" aria-controls="pp-menu" aria-selected="true">Menú</button>
     <button role="tab" type="button" id="pt-colores" aria-controls="pp-colores" aria-selected="false" tabindex="-1">Colores</button>
+    <button role="tab" type="button" id="pt-musica" aria-controls="pp-musica" aria-selected="false" tabindex="-1">Música</button>
     <button role="tab" type="button" id="pt-entrada" aria-controls="pp-entrada" aria-selected="false" tabindex="-1">Entrada</button>
     <button role="tab" type="button" id="pt-textos" aria-controls="pp-textos" aria-selected="false" tabindex="-1">Textos</button>
     <button role="tab" type="button" id="pt-portada" aria-controls="pp-portada" aria-selected="false" tabindex="-1">Portada</button>
@@ -1186,6 +1274,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   <div class="perso-cuerpo" id="persoCuerpo">
     <div role="tabpanel" id="pp-menu" aria-labelledby="pt-menu" class="on"><p class="perso-ayuda">Cómo navegan tus clientes. Todos funcionan en celular y compu.</p><div class="ops" role="radiogroup" aria-label="Estilo de menú" id="opMenu"></div><button class="btn btn-linea btn-chico" id="probarMenu" type="button" style="margin-top:14px">Probar este menú</button></div>
     <div role="tabpanel" id="pp-colores" aria-labelledby="pt-colores"><p class="perso-ayuda">Cambia los colores de toda la tienda: botones, brillos, neón y sellos. WhatsApp se queda verde.</p><div class="ops" role="radiogroup" aria-label="Colores" id="opPaleta"></div></div>
+    <div role="tabpanel" id="pp-musica" aria-labelledby="pt-musica"><p class="perso-ayuda">La rola que suena cuando tus clientes la prenden (nunca suena sola) y a volumen bajito.</p><div class="ops" role="radiogroup" aria-label="Música" id="opMusica"></div><p class="perso-nota" id="musicaNota">Tus clientes la prenden o la silencian con el casete de arriba. Con “Sin música” se quita el casete y la entrada ya no habla de sonido.</p></div>
     <div role="tabpanel" id="pp-entrada" aria-labelledby="pt-entrada"><p class="perso-ayuda">Lo primero que ven tus clientes al entrar (una vez por visita).</p><div class="ops" role="radiogroup" aria-label="Entrada" id="opEntrada"></div><button class="btn btn-linea btn-chico" id="verEntrada" type="button" style="margin-top:14px">▶ Ver la entrada</button></div>
     <div role="tabpanel" id="pp-textos" aria-labelledby="pt-textos">
       <label class="campo-p"><span>Título de la portada <em data-cuenta-de="txTitulo"></em></span><input id="txTitulo" maxlength="60" placeholder="Todo para tu negocio." autocomplete="off"></label>
@@ -1307,116 +1396,197 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   // Vibración corta (solo donde el celular la soporta)
   const vibrar = (ms = 12) => { try { if ('vibrate' in navigator) navigator.vibrate(ms); } catch {} };
 
-  // ---------- Sonido: beat sintetizado (sin música con derechos) ----------
-  let ctx, analizador, datos, sonando = false, temporizador;
-  function crearAudio() {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    analizador = ctx.createAnalyser();
-    analizador.fftSize = 256;
-    datos = new Uint8Array(analizador.frequencyBinCount);
-    const maestro = ctx.createGain();
-    maestro.gain.value = 0.55;
-    maestro.connect(analizador).connect(ctx.destination);
-    ctx.maestro = maestro;
-  }
-  function golpe(t) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
-    g.gain.setValueAtTime(1, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    o.connect(g).connect(ctx.maestro);
-    o.start(t); o.stop(t + 0.5);
-  }
-  function bajo(t, f) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
-    o.type = 'sawtooth'; o.frequency.value = f;
-    fl.type = 'lowpass'; fl.frequency.value = 260;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(fl).connect(g).connect(ctx.maestro);
-    o.start(t); o.stop(t + 0.25);
-  }
-  function ruido(seg) {
-    const b = ctx.createBuffer(1, Math.max(1, ctx.sampleRate * seg | 0), ctx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const n = ctx.createBufferSource(); n.buffer = b; return n;
-  }
-  function platillo(t) {
-    const n = ruido(0.05), g = ctx.createGain(), fl = ctx.createBiquadFilter();
-    fl.type = 'highpass'; fl.frequency.value = 7000;
-    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    n.connect(fl).connect(g).connect(ctx.maestro); n.start(t);
-  }
-  const NOTAS = [55, 55, 65.4, 49];
-  let siguiente = 0, paso = 0;
-  function programar() {
-    const tempo = 60 / 118 / 2;
-    while (siguiente < ctx.currentTime + 0.2) {
-      if (paso % 2 === 0) golpe(siguiente);
-      else platillo(siguiente);
-      if (paso % 4 === 3 || paso % 8 === 6) bajo(siguiente, NOTAS[Math.floor(paso / 8) % 4]);
-      siguiente += tempo; paso++;
+  // ---------- Música de fondo: archivos mp3 reales (lista en tiendas/musica/musica.json) ----------
+  // Nunca suena sola: solo después de un toque (caja 🔊, la puerta o el casete). Antes de eso ni se pide el archivo.
+  // Volumen bajo, entra despacito, se pausa si cambias de pestaña y se recuerda si la apagaste.
+  const ROLAS = (Array.isArray(CFG.musica) ? CFG.musica : []).filter((r) => r && typeof r.id === 'string' && typeof r.src === 'string' && r.src.startsWith('/tienda-musica/'));
+  const rolaDe = (id) => ROLAS.find((r) => r.id === id) || null;
+  const VOLUMEN = 0.35, ENTRADA = 2, CRUCE = 2.5;
+  const gusto = { get() { try { return localStorage.getItem('musica-' + SLUG) || ''; } catch { return ''; } }, set(v) { try { localStorage.setItem('musica-' + SLUG, v); } catch {} raiz.toggleAttribute('data-callado', v === 'no'); } };
+  // La del dueño: la que eligió en Personalizar; vacío = la primera de la lista; sin lista o "ninguna" = sin música
+  const musicaDelDueno = () => (DIS.musica === 'ninguna' ? null : rolaDe(DIS.musica) ? DIS.musica : ROLAS[0] ? ROLAS[0].id : null);
+  let musAplicada = musicaDelDueno();
+  let ROLA = rolaDe(sess.get('rola-' + SLUG)) ? sess.get('rola-' + SLUG) : musAplicada || (ROLAS[0] && ROLAS[0].id) || null;
+  let ac = null, volMusica = null, sfxBus = null, analizador = null, frec = null, ruidoBuf = null;
+  let sonando = false, conSonido = false, esMuestra = false, pausaOculta = false, pararT = 0;
+  const decks = []; let deckAct = 0;
+  function iniciarAudio() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    volMusica = ac.createGain(); volMusica.gain.value = 0; volMusica.connect(ac.destination);
+    // el analizador escucha antes del volumen: el pulso no depende de qué tan bajito suene
+    const suma = ac.createGain(); suma.connect(volMusica);
+    analizador = ac.createAnalyser(); analizador.fftSize = 1024; analizador.smoothingTimeConstant = 0.55; frec = new Uint8Array(analizador.frequencyBinCount);
+    suma.connect(analizador);
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(ac.destination);
+    // dos "caseteras" para dar la vuelta a la rola sin corte (y cambiar de rola cruzando)
+    for (let i = 0; i < 2; i++) {
+      const a = new Audio(); a.preload = 'auto';
+      const g = ac.createGain(); g.gain.value = 0; ac.createMediaElementSource(a).connect(g); g.connect(suma);
+      const d = { a, g, id: null, cruzando: false };
+      a.addEventListener('timeupdate', () => vuelta(d));
+      a.addEventListener('ended', () => { if (d === decks[deckAct] && sonando) { a.currentTime = 0; a.play().catch(() => {}); } });
+      decks.push(d);
     }
   }
-  function encenderSonido(si) {
-    try { if (si && !ctx) crearAudio(); } catch { return; }
-    if (!ctx) return;
-    sonando = si;
-    $('#sonido').setAttribute('aria-pressed', String(si));
+  const rampa = (param, valor, seg) => { const t = ac.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(valor, t + seg); };
+  function tocarEn(d, r, desde0) {
+    if (d.id !== r.id) { d.a.src = r.src; d.id = r.id; } else if (desde0) d.a.currentTime = 0;
+    return d.a.play();
+  }
+  // Cambia de casetera cruzando el volumen (para dar la vuelta o para cambiar de rola)
+  function cruzarA(r, seg) {
+    const viejo = decks[deckAct], nuevo = decks[1 - deckAct];
+    deckAct = 1 - deckAct; nuevo.cruzando = false; viejo.cruzando = true;
+    nuevo.g.gain.cancelScheduledValues(ac.currentTime); nuevo.g.gain.setValueAtTime(0, ac.currentTime);
+    if (nuevo.id === r.id) nuevo.a.currentTime = 0;
+    tocarEn(nuevo, r).catch(() => {});
+    rampa(nuevo.g.gain, 1, seg); rampa(viejo.g.gain, 0, seg);
+    setTimeout(() => { if (decks[deckAct] !== viejo) { viejo.a.pause(); viejo.cruzando = false; } }, seg * 1000 + 150);
+  }
+  function vuelta(d) {
+    const a = d.a;
+    if (d !== decks[deckAct] || d.cruzando || !sonando || !isFinite(a.duration) || a.duration < CRUCE * 4) return;
+    if (a.currentTime > a.duration - CRUCE - 0.3) { d.cruzando = true; cruzarA(rolaDe(d.id), CRUCE); }
+  }
+  // si = prender; muestra = el ▶ de Personalizar (lo único que suena en modo dueño)
+  function prenderRola(si, muestra) {
     if (si) {
-      ctx.resume();
-      siguiente = ctx.currentTime + 0.05;
-      clearInterval(temporizador);
-      temporizador = setInterval(programar, 50);
-    } else {
-      clearInterval(temporizador);
-      ctx.suspend();
+      const r = rolaDe(ROLA);
+      if (!r || (!muestra && (ADMIN || !musicaDelDueno()))) return;
+      try { if (!ac) iniciarAudio(); } catch { return; }
+      clearTimeout(pararT); sonando = true; conSonido = true; esMuestra = !!muestra; pausaOculta = false;
+      ac.resume();
+      const d = decks[deckAct];
+      d.g.gain.cancelScheduledValues(ac.currentTime); d.g.gain.setValueAtTime(1, ac.currentTime);
+      tocarEn(d, r).catch(() => { if (decks[deckAct] === d) { sonando = false; pintarChip(); } });
+      rampa(volMusica.gain, VOLUMEN, ENTRADA);
+    } else if (ac) {
+      sonando = false; esMuestra = false; conSonido = false; // silenciado: tampoco efectos
+      rampa(volMusica.gain, 0, 0.6);
+      clearTimeout(pararT); pararT = setTimeout(() => { if (!sonando) decks.forEach((d) => d.a.pause()); }, 700);
     }
+    pintarChip();
   }
-  // Efectos: sello de goma, cinta que se rasga, zumbido del neón, ráfaga al abrir
-  const efecto = (fn) => { if (sonando && ctx) try { fn(ctx.currentTime + 0.01); } catch {} };
+  function ponerRola(id, tocar) {
+    const r = rolaDe(id); if (!r) return;
+    const cambia = id !== ROLA; ROLA = id; pintarChip();
+    if (cambia && sonando) cruzarA(r, 1.2);
+    if (tocar && !sonando) prenderRola(true, tocar === 'muestra');
+    else if (tocar === 'muestra') esMuestra = true;
+  }
+  // Pestaña oculta: pausa; al volver sigue (si la habían dejado sonando)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && sonando) { pausaOculta = true; sonando = false; if (ac) { rampa(volMusica.gain, 0, 0.3); clearTimeout(pararT); pararT = setTimeout(() => decks.forEach((d) => d.a.pause()), 350); } pintarChip(); }
+    else if (!document.hidden && pausaOculta) { pausaOculta = false; prenderRola(true, esMuestra); }
+  });
+
+  // Efectos (cinta, sello, neón, ráfaga): sintetizados y solo si el cliente prendió el sonido
+  const efecto = (fn) => {
+    if (!conSonido || !ac) return;
+    if (!ruidoBuf) { ruidoBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    try { fn(ac.currentTime + 0.01); } catch {}
+  };
+  const gan = (v = 0) => { const g = ac.createGain(); g.gain.value = v; return g; };
+  const filtro = (tipo, f, q = 0.7) => { const b = ac.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = q; return b; };
+  const ruido = (t, dur) => { const n = ac.createBufferSource(); n.buffer = ruidoBuf; n.start(t, Math.random() * 0.1, Math.min(0.9, dur + 0.02)); return n; };
   const pumSello = () => efecto((t) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
+    const o = ac.createOscillator(), g = gan();
     o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.16);
     g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    o.connect(g).connect(ctx.maestro); o.start(t); o.stop(t + 0.25);
-    const n = ruido(0.07), f = ctx.createBiquadFilter(), g2 = ctx.createGain();
-    f.type = 'lowpass'; f.frequency.value = 900; g2.gain.setValueAtTime(0.5, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-    n.connect(f).connect(g2).connect(ctx.maestro); n.start(t);
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.25);
+    const n = ruido(t, 0.07), f = filtro('lowpass', 900), g2 = gan();
+    g2.gain.setValueAtTime(0.5, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.07); n.connect(f); f.connect(g2); g2.connect(sfxBus);
   });
   const rasgar = () => efecto((t) => {
-    const n = ruido(0.4), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(4200, t + 0.38);
+    const n = ruido(t, 0.4), f = filtro('bandpass', 900, 1.4), g = gan();
+    f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(4200, t + 0.38);
     g.gain.setValueAtTime(0.0001, t);
     for (let i = 0; i < 14; i++) g.gain.setValueAtTime(0.25 + Math.random() * 0.5, t + i * 0.026);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-    n.connect(f).connect(g).connect(ctx.maestro); n.start(t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); n.connect(f); f.connect(g); g.connect(sfxBus);
   });
   const rafaga = () => efecto((t) => {
-    const n = ruido(0.9), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = 'lowpass'; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(3000, t + 0.6);
+    const n = ruido(t, 0.9), f = filtro('lowpass', 250), g = gan();
+    f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(3000, t + 0.6);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-    n.connect(f).connect(g).connect(ctx.maestro); n.start(t);
+    n.connect(f); f.connect(g); g.connect(sfxBus);
   });
   const zumbido = () => efecto((t) => {
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.type = 'sawtooth'; o.frequency.value = 120; f.type = 'lowpass'; f.frequency.value = 700;
-    g.gain.setValueAtTime(0, t);
-    [[0, .05], [.1, 0], [.15, .05], [.25, 0], [.32, .05], [.57, 0], [.62, .045], [1.3, .03]].forEach(([d, v]) => g.gain.setValueAtTime(v, t + d));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    o.connect(f).connect(g).connect(ctx.maestro); o.start(t); o.stop(t + 1.65);
+    const o = ac.createOscillator(), f = filtro('lowpass', 700), g = gan();
+    o.type = 'sawtooth'; o.frequency.value = 120; g.gain.setValueAtTime(0, t);
+    [[0, .05], [.1, 0], [.15, .05], [.25, 0], [.32, .05], [.57, 0], [.62, .045], [1.3, .03]].forEach(([dt, v]) => g.gain.setValueAtTime(v, t + dt));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 1.65);
   });
-  $('#sonido').addEventListener('click', () => { vibrar(10); encenderSonido(!sonando); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && sonando) encenderSonido(false); });
+  // Tocar el sonido desde la caja o la puerta: si el cliente ya la había apagado antes, se respeta
+  function sonidoDeEntrada() { if (gusto.get() === 'no' || !musicaDelDueno()) return; gusto.set('si'); prenderRola(true); }
+
+  // ---------- El casete en la barra: tocar = play/pausa; ▾ o dejar presionado = elegir rola ----------
+  const chip = $('#rola'), chipPlay = $('#sonido'), chipMas = $('#rolaMas'), chipLista = $('#rolaLista');
+  raiz.classList.toggle('modo-dueno', ADMIN);
+  const COLORES = ['#ff5a12', '#ffd84a', '#9b7bff', '#2ee6a6', '#ff4fa3', '#4ac8ff'];
+  $('#rolaOpc').innerHTML = ROLAS.map((r, i) => `<button type="button" role="menuitemradio" data-rola="${esc(r.id)}" aria-checked="false"><span class="mini-cas" aria-hidden="true" style="--et:${COLORES[i % COLORES.length]}"><i></i><i></i></span><span><b>${esc(r.nombre)}</b><small>${r.bpm ? r.bpm + ' BPM' : 'Música de fondo'}</small></span><em aria-hidden="true">●</em></button>`).join('');
+  chip.classList.toggle('una', ROLAS.length < 2);
+  function pintarChip() {
+    const r = rolaDe(ROLA), nombre = r ? r.nombre : 'Música';
+    chip.classList.toggle('suena', sonando);
+    chipPlay.setAttribute('aria-pressed', String(sonando));
+    chipPlay.setAttribute('aria-label', (sonando ? 'Silenciar la música: ' : 'Poner la música: ') + nombre);
+    chipPlay.title = sonando ? 'Silenciar la música' : 'Poner la música' + (ROLAS.length > 1 ? ' · deja presionado para elegir' : '');
+    $('#rolaNombre').textContent = nombre;
+    $$('[data-rola]', chipLista).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.rola === ROLA)));
+    $('#rolaPausa').textContent = sonando ? '🔇 Silenciar' : '▶ Tocar';
+    $$('[data-rola-nombre]').forEach((el) => { el.textContent = nombre; });
+    $$('.oir').forEach((b) => { const si = sonando && b.dataset.oir === ROLA; b.setAttribute('aria-pressed', String(si)); b.textContent = si ? '❚❚ Pausar' : '▶ Escuchar'; b.closest('.op-son').classList.toggle('suena', si); });
+  }
+  function abrirLista() {
+    if (!chipLista.hidden || ROLAS.length < 2) return;
+    chipLista.hidden = false; chipMas.setAttribute('aria-expanded', 'true'); pintarChip();
+    // que nunca se salga de la pantalla
+    const c = chip.getBoundingClientRect(), w = Math.min(300, innerWidth - 24), R = Math.max(Math.min(c.right + 1, innerWidth - 12), 12 + w);
+    chipLista.style.right = (c.right - R) + 'px'; chipLista.style.setProperty('--fl', Math.max(10, R - (c.right - 12) - 6) + 'px');
+    setTimeout(() => { const b = $(`[data-rola="${ROLA}"]`, chipLista) || $('[data-rola]', chipLista); if (b) b.focus({ preventScroll: true }); }, 40);
+  }
+  function cerrarLista(foco) {
+    if (chipLista.hidden) return;
+    chipLista.hidden = true; chipMas.setAttribute('aria-expanded', 'false');
+    if (foco) chipMas.focus({ preventScroll: true });
+  }
+  // tocar el casete = prender o silenciar (y se recuerda para la próxima visita)
+  const alternar = () => { vibrar(10); if (sonando) { prenderRola(false); if (!ADMIN) gusto.set('no'); } else { if (!ADMIN) gusto.set('si'); prenderRola(true, ADMIN); } };
+  let presion = 0, largo = false;
+  chipPlay.addEventListener('pointerdown', () => { largo = false; clearTimeout(presion); if (ROLAS.length > 1) presion = setTimeout(() => { largo = true; vibrar(20); abrirLista(); }, 520); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => chipPlay.addEventListener(ev, () => clearTimeout(presion)));
+  chipPlay.addEventListener('contextmenu', (e) => e.preventDefault());
+  chipPlay.addEventListener('click', () => { if (largo) { largo = false; return; } alternar(); });
+  chipMas.addEventListener('click', () => (chipLista.hidden ? abrirLista() : cerrarLista(true)));
+  chipLista.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rola]');
+    if (b) { vibrar(10); sess.set('rola-' + SLUG, b.dataset.rola); if (!ADMIN) gusto.set('si'); ponerRola(b.dataset.rola, ADMIN ? 'muestra' : true); setTimeout(() => cerrarLista(true), 200); return; }
+    if (e.target.closest('#rolaPausa')) alternar();
+  });
+  chipLista.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); cerrarLista(true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = $$('button', chipLista), i = l.indexOf(document.activeElement); l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); }
+    if (e.key === 'Tab') setTimeout(() => { if (!chip.contains(document.activeElement)) cerrarLista(false); });
+  });
+  document.addEventListener('pointerdown', (e) => { if (!chipLista.hidden && !chip.contains(e.target)) cerrarLista(false); });
+  addEventListener('resize', () => cerrarLista(false));
+  pintarChip();
 
   // Pulso visual: sigue al audio si suena; si no, respira suave
-  let beat = 0, heroVisible = true;
+  let beat = 0, heroVisible = true, vuVivo = false;
+  const BANDAS = [[1, 3], [3, 8], [8, 24], [24, 70], [70, 200]];
   function latir(t) {
     let v;
-    if (sonando && analizador) { analizador.getByteFrequencyData(datos); v = (datos[1] + datos[2] + datos[3]) / 765; }
-    else v = sinMovimiento ? 0 : (Math.sin(t / 700) + 1) * 0.12;
+    if (sonando && analizador) {
+      analizador.getByteFrequencyData(frec);
+      // graves (~40–200 Hz) del archivo que suena: de ahí late la página
+      v = Math.min(1, Math.pow((frec[1] + frec[2] + frec[3] + frec[4]) / 1020, 2.2) * 1.4);
+      BANDAS.forEach(([x, y], i) => { let m = 0; for (let j = x; j < y; j++) m = Math.max(m, frec[j]); chip.style.setProperty('--v' + i, Math.pow(m / 255, 1.6).toFixed(2)); });
+      vuVivo = true;
+    } else {
+      v = sinMovimiento ? 0 : (Math.sin(t / 700) + 1) * 0.12;
+      if (vuVivo) { vuVivo = false; for (let i = 0; i < 5; i++) chip.style.setProperty('--v' + i, '0'); }
+    }
     beat += (v - beat) * 0.35;
     raiz.style.setProperty('--beat', beat.toFixed(3));
     if (heroVisible && !sinMovimiento) moverHero(t);
@@ -1501,13 +1671,13 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   const crearFuegoIntro = () => { if (!fuegoIntro) fuegoIntro = fuego($('#introFuego'), { brasas: innerWidth < 700 ? 40 : 70, llama: 0.26, fuerza: 0.8 }); else fuegoIntro.iniciar(); };
   if (introVivo) crearFuegoIntro();
   else { $('#escena').classList.remove('espera'); setTimeout(prenderRotulo, 500); }
-  // La puerta "con sonido": el rótulo se prende y al entrar se agranda y se desvanece
+  // La puerta: el rótulo se prende, el casete gira y al entrar todo se agranda y se desvanece
   const prenderPuerta = () => { const r = $('#rotuloPuerta'); r.classList.remove('prendido'); void r.offsetWidth; setTimeout(() => r.classList.add('prendido'), 350); };
   if (introVivo && intro.classList.contains('modo-sonido')) prenderPuerta();
-  function entrarPuerta(conSonido) {
+  function entrarPuerta(quiereSonido) {
     if (intro.classList.contains('abriendo')) return;
     vibrar(15);
-    if (conSonido) { encenderSonido(true); zumbido(); }
+    if (quiereSonido) { sonidoDeEntrada(); zumbido(); }
     intro.classList.add('abriendo');
     if (fuegoIntro && !sinMovimiento) fuegoIntro.chispas(0.5, 0.42, 70);
     setTimeout(() => cerrarIntro(sinMovimiento), sinMovimiento ? 0 : 700);
@@ -1521,10 +1691,10 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     if (modo === 'sonido') { prenderPuerta(); setTimeout(() => $('#entrarSon').focus({ preventScroll: true }), 300); }
     else setTimeout(() => $('#abrir').focus({ preventScroll: true }), 300);
   }
-  async function abrirCaja(conSonido) {
+  async function abrirCaja(quiereSonido) {
     if (intro.classList.contains('abriendo')) return;
     vibrar(15);
-    if (conSonido) encenderSonido(true);
+    if (quiereSonido) sonidoDeEntrada();
     if (sinMovimiento) return cerrarIntro(true);
     intro.classList.add('abriendo'); rasgar();
     setTimeout(() => { intro.classList.add('abre'); rafaga(); vibrar(20); }, 380);
@@ -1541,7 +1711,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   function volarFotos() {
     const capa = $('#vuelan'), b = $('.caja-esc').getBoundingClientRect();
     const x0 = b.left + b.width / 2 - 60, y0 = b.top + b.height * 0.1 - 75;
-    const destinos = ['#heroDisco', '.fc1', '.fc2'].map((s) => $(s).getBoundingClientRect());
+    const destinos = ['#heroFoto', '.fc1', '.fc2'].map((s) => $(s).getBoundingClientRect());
     const fotos = [...fotosPortada(), ...activos()].filter((p, i, l) => l.indexOf(p) === i).slice(0, 7);
     if (!fotos.length || !capa.animate) return;
     fotos.forEach((p, i) => {
@@ -1567,7 +1737,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   if (introVivo) setTimeout(() => (intro.classList.contains('modo-sonido') ? $('#entrarSon') : $('#abrir')).focus({ preventScroll: true }), 300);
 
   // ---------- Hero: la caja abierta con las fotos ----------
-  const disco = $('#heroDisco'), heroImg = $('#hero-img'), chipH = $('#heroChip'), fan = $('#fan');
+  const fotoH = $('#heroFoto'), heroImg = $('#hero-img'), chipH = $('#heroChip'), fan = $('#fan');
   let obj = { x: 0, y: 0 }, act = { x: 0, y: 0 };
   addEventListener('pointermove', (e) => { obj.x = (e.clientX / innerWidth - 0.5) * 2; obj.y = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
   function moverHero(t) {
@@ -1589,8 +1759,8 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
       if (p) {
         heroImg.src = p.foto; heroImg.alt = p.nombre; heroImg.hidden = false;
         $('#heroChipC').textContent = CATS[c].n; $('#heroChipN').textContent = p.nombre; chipH.hidden = false;
-        disco.setAttribute('aria-label', 'Ver ' + p.nombre); disco.dataset.id = p.id;
-      } else { heroImg.hidden = true; chipH.hidden = true; delete disco.dataset.id; }
+        fotoH.setAttribute('aria-label', 'Ver ' + p.nombre); fotoH.dataset.id = p.id;
+      } else { heroImg.hidden = true; chipH.hidden = true; delete fotoH.dataset.id; }
       [$('#fan1'), $('#fan2')].forEach((im, i) => { const q = tres[i + 1]; if (q) im.src = q.foto; });
       fan.classList.remove('baraja'); chipH.classList.remove('cambia');
     };
@@ -1599,8 +1769,8 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     setTimeout(poner, 360);
   }
   $$('.sel').forEach((b) => b.addEventListener('click', () => { vibrar(10); clearInterval(rotacion); mostrarLinea(b.dataset.c); }));
-  disco.addEventListener('click', () => { if (disco.dataset.id) abrirProducto(disco.dataset.id); });
-  $$('.fc1,.fc2').forEach((b) => b.addEventListener('click', () => disco.click()));
+  fotoH.addEventListener('click', () => { if (fotoH.dataset.id) abrirProducto(fotoH.dataset.id); });
+  $$('.fc1,.fc2').forEach((b) => b.addEventListener('click', () => fotoH.click()));
   // Portada elegida por el dueño: hasta 3 fotos fijas en la caja
   const fotosPortada = () => (DIS.portada || []).map((id) => productos.find((p) => p.id === id && p.activo !== false && p.foto)).filter(Boolean);
   function mostrarPortada(sinFundido) {
@@ -1612,7 +1782,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     const poner = () => {
       heroImg.src = p.foto; heroImg.alt = p.nombre; heroImg.hidden = false;
       $('#heroChipC').textContent = (CATS[p.cat] || {}).n || ''; $('#heroChipN').textContent = p.nombre; chipH.hidden = false;
-      disco.setAttribute('aria-label', 'Ver ' + p.nombre); disco.dataset.id = p.id;
+      fotoH.setAttribute('aria-label', 'Ver ' + p.nombre); fotoH.dataset.id = p.id;
       [$('#fan1'), $('#fan2')].forEach((im, i) => { const q = tres[i + 1]; if (q) im.src = q.foto; });
       fan.classList.remove('baraja'); chipH.classList.remove('cambia');
     };
@@ -1969,7 +2139,8 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   const OPC = {
     menu: [['pantalla', 'Pantalla completa', 'Menú grande que cubre la pantalla, con fotos.'], ['barra', 'Barra de app', 'Barra abajo en el celular y arriba en la compu.'], ['lateral', 'Lateral', 'Un cajón con fotos y tus líneas.'], ['desplegable', 'Catálogo desplegable', 'Botón CATÁLOGO con fotos por línea.'], ['flotante', 'Isla flotante', 'Una pastilla abajo que se abre en menú.']],
     paleta: [['fuego', 'Fuego', 'Rojo, naranja y amarillo.'], ['neon', 'Neón', 'Azul eléctrico y cian.'], ['oro', 'Oro', 'Dorado y negro, de lujo.'], ['lima', 'Lima', 'Verde ácido sobre negro.']],
-    entrada: [['caja', 'Caja que se abre', 'Se rompe la cinta y salen tus fotos.'], ['sonido', 'Puerta con sonido', 'Tu rótulo de neón y “Entrar con sonido”.'], ['ninguna', 'Directo', 'Entran directo a la tienda.']],
+    entrada: [['caja', 'Caja que se abre', 'Se rompe la cinta y salen tus fotos.'], ['sonido', 'Puerta con rótulo', 'Tu neón prendido; con música, el casete y “Prende la rola”.'], ['ninguna', 'Directo', 'Entran directo a la tienda.']],
+    musica: [...ROLAS.map((r, i) => [r.id, r.nombre, (i ? '' : 'La de la casa · ') + (r.bpm ? r.bpm + ' BPM' : 'Música de fondo')]), ['ninguna', 'Sin música', 'Sin casete ni sonidos.']],
   };
   const SECC = { aviso: ['#aviso', 'Aviso “Así trabajamos”', 'Tus reglas y contacto'], banner: ['#vuela', 'La mercancía vuela', 'Banner con fuego'], carrusel: ['#riel-sec', 'Échale un ojo', 'Carrusel de fotos'], lineas: ['#lineas', 'Nuestras líneas', 'Fotos por categoría'], catalogo: ['#catalogo', 'Catálogo', 'Siempre visible'], pasos: ['#como', 'Cómo pedir', 'Los 3 pasos'], visitanos: ['#visitanos', 'Visítanos', 'Dirección y WhatsApp'] };
   const ORDEN_BASE = ['aviso', 'banner', 'carrusel', 'lineas', 'catalogo', 'pasos', 'visitanos'];
@@ -1988,6 +2159,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     if (d.menu && d.menu !== 'pantalla') o.menu = d.menu;
     if (d.paleta && d.paleta !== 'fuego') o.paleta = d.paleta;
     if (d.entrada && d.entrada !== 'caja') o.entrada = d.entrada;
+    if (d.musica && d.musica !== DEF.musica && (d.musica === 'ninguna' || rolaDe(d.musica))) o.musica = d.musica;
     ['titulo', 'subtitulo', 'promo'].forEach((k) => { const v = String(t[k] || '').trim(); if (v) tx[k] = v; });
     if (t.aviso && normAviso(t.aviso) !== normAviso(TEXTO_AVISO_ORIGINAL)) tx.aviso = String(t.aviso).trim();
     if (Object.keys(tx).length) o.textos = tx;
@@ -2039,6 +2211,11 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     if ((raiz.dataset.menu || 'pantalla') !== antes) cerrarMenus();
     if (d.paleta && d.paleta !== 'fuego') raiz.dataset.paleta = d.paleta; else delete raiz.dataset.paleta;
     PAL = PALETAS[d.paleta] || PALETAS.fuego;
+    // Música: "ninguna" quita el casete y la palabra sonido; si no, la rola del dueño (salvo que el cliente ya eligió otra)
+    const mus = musicaDelDueno();
+    if (!mus) { raiz.dataset.musica = 'ninguna'; cerrarLista(false); if (sonando && !esMuestra) prenderRola(false); }
+    else { delete raiz.dataset.musica; if (mus !== musAplicada && !sess.get('rola-' + SLUG)) ponerRola(mus); }
+    musAplicada = mus;
     const tx = d.textos || {};
     pintarTitulo(tx.titulo);
     if (T) heroInicial(true); else if (tx.subtitulo) $('#hero-frase').textContent = tx.subtitulo;
@@ -2128,20 +2305,28 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   const grupoHtml = (grupo) => OPC[grupo].map(([v, n, d]) => {
     const dibujo = grupo === 'menu' ? `<span class="mini" aria-hidden="true"><i class="m-nav"></i><i class="m-${{ pantalla: 'full', barra: 'barra', lateral: 'lat', desplegable: 'desp', flotante: 'isla' }[v]}"></i></span>`
       : grupo === 'paleta' ? `<span class="muestra p-${v}" aria-hidden="true"></span>`
-      : `<span class="mini" aria-hidden="true" style="display:grid;place-items:center;font-size:30px;height:58px;width:58px">${{ caja: '📦', sonido: '🔊', ninguna: '⚡' }[v]}</span>`;
-    return `<button class="op" type="button" role="radio" data-grupo="${grupo}" data-v="${v}" aria-checked="false" tabindex="-1">${dibujo}<b>${esc(n)}</b><small>${esc(d)}</small></button>`;
+      : grupo === 'musica' && v !== 'ninguna' ? `<span class="mini-cas" aria-hidden="true" style="--et:${COLORES[ROLAS.findIndex((r) => r.id === v) % COLORES.length]}"><i></i><i></i></span>`
+      : `<span class="mini" aria-hidden="true" style="display:grid;place-items:center;font-size:30px;height:58px;width:58px">${{ caja: '📦', sonido: '🚪', ninguna: grupo === 'musica' ? '🔇' : '⚡' }[v]}</span>`;
+    const op = `<button class="op" type="button" role="radio" data-grupo="${grupo}" data-v="${esc(v)}" aria-checked="false" tabindex="-1">${dibujo}<b>${esc(n)}</b><small>${esc(d)}</small></button>`;
+    return grupo === 'musica' && v !== 'ninguna' ? `<div class="op-son">${op}<button class="oir" type="button" data-oir="${esc(v)}" aria-pressed="false" aria-label="Escuchar ${esc(n)}">▶ Escuchar</button></div>` : op;
   }).join('');
-  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada');
-  const DEF = { menu: 'pantalla', paleta: 'fuego', entrada: 'caja' };
+  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada'); $('#opMusica').innerHTML = grupoHtml('musica');
+  if (!ROLAS.length) $('#musicaNota').textContent = 'Todavía no hay rolas cargadas. En cuanto se agreguen aparecen aquí para escucharlas y elegir una.';
+  pintarChip();
+  const DEF = { menu: 'pantalla', paleta: 'fuego', entrada: 'caja', musica: ROLAS[0] ? ROLAS[0].id : 'ninguna' };
   function marcarOps() {
-    ['menu', 'paleta', 'entrada'].forEach((g) => {
+    ['menu', 'paleta', 'entrada', 'musica'].forEach((g) => {
       const v = borrador[g] || DEF[g];
       $$(`.op[data-grupo="${g}"]`).forEach((b) => { const si = b.dataset.v === v; b.setAttribute('aria-checked', String(si)); b.tabIndex = si ? 0 : -1; });
     });
   }
   perso.addEventListener('click', (e) => {
+    const oir = e.target.closest('.oir');
+    if (oir) { vibrar(8); if (sonando && ROLA === oir.dataset.oir) prenderRola(false); else ponerRola(oir.dataset.oir, 'muestra'); return; }
     const op = e.target.closest('.op[data-grupo]'); if (!op) return;
-    borrador[op.dataset.grupo] = op.dataset.v; vibrar(8); marcarOps(); cambio();
+    borrador[op.dataset.grupo] = op.dataset.v; vibrar(8);
+    if (op.dataset.grupo === 'musica') { sess.set('rola-' + SLUG, ''); if (op.dataset.v !== 'ninguna') ponerRola(op.dataset.v); else prenderRola(false); }
+    marcarOps(); cambio();
   });
   perso.addEventListener('keydown', (e) => {
     atrapar(perso, e);

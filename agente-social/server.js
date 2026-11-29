@@ -78,7 +78,7 @@ const igual = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
 // La tienda la abre cualquiera; las acciones del dueno se validan con su PIN (header X-Tienda-Pin).
 function esPublica(ruta) {
   if (ruta.includes('..')) return false;
-  return ruta === '/webhook/whatsapp' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
+  return ruta === '/webhook/whatsapp' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto|tienda-musica)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
 }
 
 // Devuelve true si puede pasar; si no, ya respondio. Sin PANEL_PASSWORD el panel queda cerrado.
@@ -1063,6 +1063,7 @@ async function atender(req, res) {
   }
   if (ruta.startsWith('/tienda/')) return tienda.servirPagina(req, res, ruta);
   if (ruta.startsWith('/tienda-foto/')) return tienda.servirFoto(req, res, ruta);
+  if (ruta.startsWith('/tienda-musica/')) return tienda.servirMusica(req, res, ruta);
   if (ruta.startsWith('/api/')) {
     try {
       await manejarAPI(req, res, ruta);
