@@ -145,7 +145,8 @@ async function resultadosEmpresa(empresa, pubsPanel, forzar) {
     if (!empresa.metaPageId && !empresa.metaIgId) avisos.push('Esta marca no tiene página de Facebook ni Instagram conectada.');
   }
   for (const it of items) { it.franja = franja(it.fecha); it.origen = origenDe(it, pubsPanel); }
-  const r = { empresaId: empresa.id, actualizado: new Date().toISOString(), avisos, ...analizar(items) };
+  const r = { empresaId: empresa.id, actualizado: new Date().toISOString(), avisos, ...analizar(items),
+    todos: items.map((it) => ({ id: it.id, likes: it.likes, comentarios: it.comentarios, alcance: it.alcance, guardados: it.guardados, compartidos: it.compartidos })) };
   cache.set(empresa.id, { t: Date.now(), r });
   return r;
 }

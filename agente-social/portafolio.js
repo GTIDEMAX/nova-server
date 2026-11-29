@@ -35,7 +35,7 @@ async function actualizarResultados(estado, resultados) {
     try {
       const r = await resultados.resultadosEmpresa(empresa, estado.publicaciones.filter((p) => p.empresaId === eid), true);
       avisos.push(...(r.avisos || []));
-      const items = [...(r.mejores || []), ...(r.peores || [])];
+      const items = r.todos || [...(r.mejores || []), ...(r.peores || [])];
       for (const p of pubs) {
         const idx = String(p.resultadoPublicacion.idExterno);
         const m = items.find((it) => it.id === idx || it.id.endsWith('_' + idx));
