@@ -23,6 +23,7 @@ const revisor = require('./revisor');
 const usuarios = require('./usuarios');
 const marca = require('./marca');
 const portafolio = require('./portafolio');
+const gtideos = require('./gtideos');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -254,6 +255,28 @@ async function manejarAPI(req, res, ruta) {
     bitacora(yo, 'actualizó el portafolio de', e.nombre);
     guardar();
     return enviarJSON(res, 200, e);
+  }
+  // Asistente de WhatsApp de g-TIDE (G-Tide AI OS): su catálogo y las promos que ofrece (solo el dueño)
+  if (recurso === 'gtideos') {
+    const eg = buscar('empresas', process.env.GTIDE_OS_EMPRESA || 'mwxoc1vdjj1z9y');
+    if (!eg) return enviarJSON(res, 404, { error: 'No encuentro la marca g-TIDE' });
+    if (req.method === 'GET' && !partes[2]) {
+      const out = { activo: gtideos.activo(), promos: eg.promosGtide || [], promosEnviadas: eg.promosGtideEnviadas || '' };
+      if (out.activo) { try { out.catalogo = (await gtideos.catalogo(new URL(req.url, 'http://x').searchParams.has('forzar'))).productos; } catch (e) { out.error = 'No pude leer el catálogo del asistente (' + e.message + ')'; } }
+      return enviarJSON(res, 200, out);
+    }
+    if (partes[2] === 'promos' && (req.method === 'PATCH' || (req.method === 'POST' && partes[3] === 'enviar'))) {
+      const v = gtideos.limpiarPromos(body.promos);
+      if (v.error) return enviarJSON(res, 400, { error: v.error });
+      eg.promosGtide = v.promos;
+      if (req.method === 'PATCH') { bitacora(yo, 'guardó promos de g-TIDE', v.promos.length + ' promos'); guardar(); return enviarJSON(res, 200, { promos: eg.promosGtide }); }
+      const r = await gtideos.enviarPromos(v.promos);
+      if (r.ok) eg.promosGtideEnviadas = new Date().toISOString();
+      bitacora(yo, r.ok ? 'envió promos al asistente de g-TIDE' : 'falló el envío de promos a g-TIDE', r.ok ? v.promos.length + ' promos' : r.error);
+      guardar();
+      if (!r.ok) return enviarJSON(res, r.status === 400 ? 400 : 502, { error: r.error, promos: eg.promosGtide });
+      return enviarJSON(res, 200, { ok: true, promos: eg.promosGtide, promosEnviadas: eg.promosGtideEnviadas });
+    }
   }
   // Portafolio público: el dueño elige qué se muestra; los números son una foto que él actualiza
   if (recurso === 'portafolio' && !partes[2] && req.method === 'PATCH') {

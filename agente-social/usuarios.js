@@ -48,7 +48,7 @@ function negado(yo, recurso, metodo, partes) {
   if (recurso === 'empresas' && metodo !== 'GET') return 'Solo el dueño cambia marcas, páginas y reglas.';
   if (recurso === 'marcas' && metodo !== 'GET') return 'Solo el dueño cambia el portafolio de marca.';
   if (recurso === 'portafolio' && metodo !== 'GET') return 'Solo el dueño decide qué sale en el portafolio público.';
-  if (recurso === 'tiendas') return soloDueno;
+  if (recurso === 'tiendas' || recurso === 'gtideos') return soloDueno;
   if (recurso === 'programador' && metodo !== 'GET') return 'Solo el dueño pausa o enciende el autopiloto.';
   return '';
 }

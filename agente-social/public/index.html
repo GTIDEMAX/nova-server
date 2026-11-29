@@ -1270,6 +1270,8 @@ function renderMarca() {
     } catch (x) { $('#mk-resbox', ap).textContent = x.message; }
   };
 
+  if (dueno && e.id === 'mwxoc1vdjj1z9y') renderPromosGtide(sec('🏷️ Promos del asistente de WhatsApp', '<div id="pg-box" class="muted">Cargando catálogo del asistente…</div>'));
+
   if (dueno) {
     const g = el('<div class="card"><button class="btn" id="mk-save">💾 Guardar portafolio de ' + esc(e.nombre) + '</button></div>');
     c.appendChild(g);
@@ -1289,6 +1291,45 @@ function renderMarca() {
       } catch (x) { toast('⚠️ ' + x.message); }
     };
   }
+}
+
+// Promos de g-TIDE que ofrece el asistente de WhatsApp (G-Tide AI OS). El revisor acepta su precio mientras estén vigentes.
+async function renderPromosGtide(card) {
+  const box = $('#pg-box', card);
+  let d;
+  try { d = await api('/api/gtideos'); } catch (x) { box.textContent = '⚠️ ' + x.message; return; }
+  if (!d.activo) { box.innerHTML = 'Apagado: falta poner <b>GTIDE_OS_URL</b> y <b>GTIDE_OS_TOKEN</b> en Render.'; return; }
+  const cat = d.catalogo || [];
+  const filas = (d.promos || []).map((p) => ({ ...p, vigenteHasta: String(p.vigenteHasta || '').slice(0, 10) }));
+  const pintar = () => {
+    box.className = ''; box.innerHTML = `${d.error ? `<div style="color:var(--orange)">⚠️ ${esc(d.error)}</div>` : ''}
+      <div class="muted" style="margin-bottom:6px">${cat.length} productos en el catálogo del asistente${d.promosEnviadas ? ' · Último envío ' + esc(new Date(d.promosEnviadas).toLocaleString('es-MX')) : ''}</div><div id="pg-list"></div>
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sec mini" id="pg-add" ${cat.length ? '' : 'disabled'}>＋ Agregar promo</button><button class="btn sec mini" id="pg-save">💾 Guardar</button><button class="btn mini" id="pg-send">📤 Enviar al asistente</button></div><div id="pg-msg" style="margin-top:6px"></div>`;
+    const list = $('#pg-list', box);
+    if (!filas.length) list.appendChild(el('<div class="muted">Sin promos.</div>'));
+    filas.forEach((p, i) => {
+      const prod = cat.find((x) => x.sku === p.sku);
+      const vencida = p.vigenteHasta && new Date(p.vigenteHasta + 'T23:59:59') < new Date();
+      const f = el(`<div class="item" style="padding:10px">
+        <select class="p-sku"><option value="">Elige el producto…</option>${cat.map((x) => `<option value="${esc(x.sku)}" ${x.sku === p.sku ? 'selected' : ''}>${esc(x.nombre)}${x.precio ? ' · $' + x.precio.toLocaleString('en-US') : ''}</option>`).join('')}${p.sku && !prod ? `<option value="${esc(p.sku)}" selected>${esc(p.nombre || p.sku)} (ya no está en el catálogo)</option>` : ''}</select>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><input class="p-pr" type="number" min="1" value="${p.precioPromo || ''}" placeholder="Precio promo" style="max-width:130px"><input class="p-ha" type="date" value="${esc(p.vigenteHasta || '')}" title="Vigente hasta" style="max-width:160px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input class="p-env" type="checkbox" ${p.envioGratis ? 'checked' : ''} style="width:auto"> Envío gratis</label></div>
+        <input class="p-tx" maxlength="200" value="${esc(p.texto || '')}" placeholder="Texto corto (ej. Solo esta semana en tienda)">
+        <div class="muted" style="font-size:12px">${vencida ? '⏰ Vencida' : ''} <button class="btn danger mini p-x" style="padding:1px 8px">Quitar</button></div></div>`);
+      const sync = () => { const sku = $('.p-sku', f).value; Object.assign(filas[i], { sku, nombre: (cat.find((x) => x.sku === sku) || {}).nombre || filas[i].nombre || '', precioPromo: $('.p-pr', f).value, vigenteHasta: $('.p-ha', f).value, envioGratis: $('.p-env', f).checked, texto: $('.p-tx', f).value }); };
+      f.querySelectorAll('input,select').forEach((x) => (x.oninput = x.onchange = sync));
+      $('.p-x', f).onclick = () => { filas.splice(i, 1); pintar(); };
+      list.appendChild(f);
+    });
+    const cuerpo = () => JSON.stringify({ promos: filas.map((p) => ({ ...p, vigenteHasta: p.vigenteHasta ? p.vigenteHasta + 'T23:59:59-06:00' : '' })) });
+    const msg = (t, ok) => { $('#pg-msg', box).innerHTML = `<span style="color:${ok ? 'var(--green)' : 'var(--orange)'}">${esc(t)}</span>`; };
+    $('#pg-add', box).onclick = () => { filas.push({ sku: '', precioPromo: '', vigenteHasta: '', envioGratis: false, texto: '' }); pintar(); };
+    $('#pg-save', box).onclick = async () => { try { await api('/api/gtideos/promos', { method: 'PATCH', body: cuerpo() }); msg('Promos guardadas en el panel ✅', true); } catch (x) { msg('⚠️ ' + x.message); } };
+    $('#pg-send', box).onclick = async () => {
+      if (!confirm('¿Enviar estas ' + filas.length + ' promos al asistente de WhatsApp de g-TIDE? Reemplazan las que tenga ahora.')) return;
+      try { const r = await api('/api/gtideos/promos/enviar', { method: 'POST', body: cuerpo() }); d.promosEnviadas = r.promosEnviadas; msg('Enviadas al asistente ✅', true); } catch (x) { msg('⚠️ ' + x.message); }
+    };
+  };
+  pintar();
 }
 
 // ---------- PORTAFOLIO PÚBLICO (solo dueño) ----------

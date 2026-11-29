@@ -11,6 +11,7 @@ const store = require('./store');
 const ia = require('./ia');
 const adapters = require('./adapters');
 const marca = require('./marca');
+const gtideos = require('./gtideos');
 
 const NOTA_MINIMA = 7;
 const DIAS_REPETIDA = 7;
@@ -75,10 +76,30 @@ async function leer(url, base) {
 // Catálogo de la marca: datos.js de su página (NEGOCIO y PRODUCTOS). Es la página del propio usuario;
 // se evalúa aislado y con tiempo límite, solo para leer los datos. Cache de 30 min.
 const cacheCat = new Map();
+// Las promos vigentes armadas en el panel también cuentan como precio válido de su producto
+function conPromos(cat, empresa) {
+  const vig = gtideos.vigentes(empresa && empresa.promosGtide);
+  if (!cat || !cat.productos || !vig.length) return cat;
+  const de = (p) => vig.filter((x) => (x.sku && x.sku === p.sku) || (x.nombre && norm(x.nombre) === norm(p.nombre))).map((x) => x.precioPromo);
+  return { ...cat, productos: cat.productos.map((p) => ({ ...p, promos: de(p) })) };
+}
 async function catalogo(empresa) {
-  // Primero el catálogo verificado del portafolio de la marca; si no tiene, el datos.js de su página
+  return conPromos(await catalogoBase(empresa), empresa);
+}
+async function catalogoBase(empresa) {
+  // 1) Catálogo verificado del portafolio con precios; 2) en g-TIDE, el del asistente (G-Tide AI OS); 3) datos.js de su página
   const delPortafolio = marca.catalogoRevisor(empresa);
-  if (delPortafolio) return delPortafolio;
+  if (delPortafolio && delPortafolio.productos.some((p) => p.precio)) return delPortafolio;
+  let aviso = '';
+  if (gtideos.esGtide(empresa) && gtideos.activo()) {
+    try { return await gtideos.catalogo(); } catch (e) { aviso = 'No pude leer el catálogo del asistente de g-TIDE (' + e.message + ')'; }
+  }
+  if (!aviso) return delPortafolio || catalogoUrl(empresa);
+  const base = await catalogoUrl(empresa);
+  if (base && !base.error) return { ...base, aviso };
+  return delPortafolio ? { ...delPortafolio, aviso } : { error: aviso };
+}
+async function catalogoUrl(empresa) {
   const url = empresa && empresa.revisor && empresa.revisor.catalogoUrl;
   if (!url) return null;
   const c = cacheCat.get(url);
@@ -156,7 +177,7 @@ function revisarTexto(pub, empresa, ctx) {
     }
     const precios = (texto.match(/\$\s?\d[\d,]*(\.\d+)?/g) || []).map((x) => Math.round(parseFloat(x.replace(/[$,\s]/g, ''))));
     if (precios.length && mencion.length) {
-      const validos = mencion.map((p) => p.precio).filter(Boolean);
+      const validos = mencion.flatMap((p) => [p.precio, ...(p.promos || [])]).filter(Boolean);
       const malos = precios.filter((x) => !validos.includes(x));
       if (!validos.length) P.push({ grave: true, que: `Pone precio a ${mencion.map((p) => p.nombre).join(', ')}, pero el catálogo no tiene precio confirmado.`, como: 'Quita el precio o ponlo primero en el catálogo de la página.' });
       else if (malos.length) P.push({ grave: true, que: `El precio $${malos.join(', $')} no coincide con el catálogo (${mencion.filter((p) => p.precio).map((p) => p.nombre + ' $' + p.precio.toLocaleString('en-US')).join(', ')}).`, como: 'Corrige el precio para que sea igual al de la página.' });
@@ -168,6 +189,7 @@ function revisarTexto(pub, empresa, ctx) {
       const malos = watts.filter((w) => !mencion[0].watts.includes(w));
       if (malos.length) P.push({ grave: true, que: `Dice ${malos.join(', ')} W, pero la ${mencion[0].nombre} es de ${mencion[0].watts.join('/')} W según el catálogo.`, como: `Cámbialo a ${mencion[0].watts[0]} W.` });
     }
+    if (cat.aviso) P.push({ grave: false, que: cat.aviso + ': se revisó con el catálogo de respaldo.', como: 'Revisa que el asistente de g-TIDE esté en línea.' });
   } else if (cat && cat.error) {
     P.push({ grave: false, que: cat.error + ': no se revisaron precios ni datos técnicos.', como: 'Revisa el link del catálogo en las reglas del revisor de la marca.' });
   }
