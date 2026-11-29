@@ -6,6 +6,8 @@
 // - /tienda-foto/:archivoId      fotos de los productos (solo las de la tienda, nunca otros archivos)
 // - /tienda-musica/:archivo      la música de fondo (solo los .mp3 que estén en tiendas/musica/musica.json)
 //
+// - /tienda-musica/p/:archivoId  canciones que subió el dueño desde su celular (solo las de su tienda)
+//
 // Música: para agregar una rola, copia el .mp3 (libre de regalías) a tiendas/musica/ y agrégala a
 // tiendas/musica/musica.json: [{ "id": "cumbia-1", "nombre": "Cumbia del Centro", "archivo": "cumbia-1.mp3", "bpm": 98 }].
 // Ya aparece en Personalizar → Música. Con la lista vacía la tienda queda sin música.
@@ -16,6 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const os = require('os');
+const { execFile } = require('child_process');
 const store = require('./store');
 const { estado, guardar, id } = store;
 
@@ -71,7 +75,7 @@ function vistaProducto(p, conActivo) {
 function catalogo(t, todo) {
   const prods = (t.productos || []).filter((p) => todo || p.activo !== false).sort((a, b) => a.orden - b.orden);
   const r = { tienda: vistaTienda(t), productos: prods.map((p) => vistaProducto(p, todo)), diseno: t.diseno || {} };
-  if (todo) r.disenoAnterior = t.disenoAnterior || null;
+  if (todo) { r.disenoAnterior = t.disenoAnterior || null; r.rolasPropias = propias(t).map(vistaPropia); }
   return r;
 }
 
@@ -101,7 +105,7 @@ function validarDiseno(b, t) {
   for (const k of Object.keys(b)) {
     const v = b[k];
     if (k === 'musica') {
-      if (v !== 'ninguna' && !(typeof v === 'string' && rolas().some((r) => r.id === v))) return { error: 'Esa música no está en la lista' };
+      if (v !== 'ninguna' && !(typeof v === 'string' && (rolas().some((r) => r.id === v) || propias(t).some((r) => r.id === v)))) return { error: 'Esa música no está en la lista' };
       d[k] = v;
     } else if (k === 'menu' || k === 'paleta' || k === 'entrada') {
       if (!DISENO[k].includes(v)) return { error: `Opción no válida en ${k}` };
@@ -141,7 +145,7 @@ function validarDiseno(b, t) {
 // La página llega con su tienda y su diseño ya puestos (sin parpadeo). El JSON va inerte y con < > & escapados.
 // En la liga de Render se pide a los buscadores no indexarla; en el dominio propio no.
 function conConfig(html, t, enDominio) {
-  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm })) };
+  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: [...propias(t).map(vistaPropia), ...rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm }))] };
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const extra = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
   return html.replace('</head>', extra + '</head>');
@@ -164,34 +168,108 @@ function rolas() {
   }
   return lista;
 }
-function servirMusica(req, res, ruta) {
+// Manda un audio con rangos (para que el navegador pueda adelantar), HEAD y 304
+function enviarAudio(req, res, { size, etag, mtime, cache, leer }) {
+  const cab = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': cache, ETag: etag, 'X-Content-Type-Options': 'nosniff' };
+  if (mtime) cab['Last-Modified'] = mtime.toUTCString();
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, cab); return res.end(); }
+  let ini = 0, fin = size - 1, codigo = 200;
+  const rango = req.headers.range;
+  if (rango) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(rango).trim());
+    if (m && m[1]) { ini = +m[1]; if (m[2]) fin = Math.min(+m[2], size - 1); }
+    else if (m && m[2]) ini = Math.max(0, size - +m[2]);
+    if (!m || (!m[1] && !m[2]) || ini > fin || ini >= size) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end();
+    }
+    codigo = 206; cab['Content-Range'] = `bytes ${ini}-${fin}/${size}`;
+  }
+  cab['Content-Length'] = fin - ini + 1;
+  res.writeHead(codigo, cab);
+  if (req.method === 'HEAD' || !size) return res.end();
+  leer(ini, fin);
+}
+// t = la tienda del dominio propio (ahí solo se sirven sus canciones)
+async function servirMusica(req, res, ruta, t) {
   const archivo = ruta.slice('/tienda-musica/'.length);
-  if (!['GET', 'HEAD'].includes(req.method) || !RE_MUSICA_ARCHIVO.test(archivo) || !rolas().some((r) => r.archivo === archivo)) return noEncontrado(res);
+  if (!['GET', 'HEAD'].includes(req.method)) return noEncontrado(res);
+  if (archivo.startsWith('p/')) return servirPropia(req, res, archivo.slice(2), t);
+  if (!RE_MUSICA_ARCHIVO.test(archivo) || !rolas().some((r) => r.archivo === archivo)) return noEncontrado(res);
   const fp = path.join(DIR_MUSICA, archivo);
   fs.stat(fp, (err, st) => {
     if (err || !st.isFile()) return noEncontrado(res);
-    const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
-    const cab = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800', ETag: etag, 'Last-Modified': st.mtime.toUTCString(), 'X-Content-Type-Options': 'nosniff' };
-    if (req.headers['if-none-match'] === etag) { res.writeHead(304, cab); return res.end(); }
-    let ini = 0, fin = st.size - 1, codigo = 200;
-    const rango = req.headers.range;
-    if (rango) {
-      const m = /^bytes=(\d*)-(\d*)$/.exec(String(rango).trim());
-      if (m && m[1]) { ini = +m[1]; if (m[2]) fin = Math.min(+m[2], st.size - 1); }
-      else if (m && m[2]) ini = Math.max(0, st.size - +m[2]);
-      if (!m || (!m[1] && !m[2]) || ini > fin || ini >= st.size) {
-        res.writeHead(416, { 'Content-Range': `bytes */${st.size}`, 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end();
-      }
-      codigo = 206; cab['Content-Range'] = `bytes ${ini}-${fin}/${st.size}`;
-    }
-    cab['Content-Length'] = fin - ini + 1;
-    res.writeHead(codigo, cab);
-    if (req.method === 'HEAD' || !st.size) return res.end();
-    const flujo = fs.createReadStream(fp, { start: ini, end: fin });
-    flujo.on('error', () => res.destroy());
-    flujo.pipe(res);
+    enviarAudio(req, res, {
+      size: st.size, mtime: st.mtime, cache: 'public, max-age=604800', etag: `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`,
+      leer: (ini, fin) => { const f = fs.createReadStream(fp, { start: ini, end: fin }); f.on('error', () => res.destroy()); f.pipe(res); },
+    });
   });
+}
+
+// ---------- canciones del dueño: las sube desde Personalizar → Música ----------
+const MAX_ROLA = 12 * 1024 * 1024;
+const MAX_PROPIAS = 10;
+const MAX_NOMBRE_ROLA = 60;
+const RE_ARCHIVO_PROPIA = /^tm-[a-z0-9]{6,30}$/;
+const propias = (t) => (t && Array.isArray(t.rolasPropias) ? t.rolasPropias : []);
+const vistaPropia = (r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/p/' + r.archivoId, propia: true, bytes: r.bytes });
+function tiendaDePropia(archivoId) { return lista().find((t) => propias(t).some((r) => r.archivoId === archivoId)) || null; }
+// MP3 de verdad: etiqueta ID3 al inicio o un cuadro MPEG (sincronía 0xFFE)
+function esMp3(buf) {
+  if (!buf || buf.length < 4) return false;
+  if (buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33) return true; // "ID3"
+  return buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0 && ((buf[1] >> 1) & 3) !== 0; // capa válida
+}
+async function servirPropia(req, res, archivoId, t) {
+  const dueno = RE_ARCHIVO_PROPIA.test(archivoId) && tiendaDePropia(archivoId);
+  if (!dueno || (t && dueno !== t)) return noEncontrado(res);
+  const buf = await store.leerArchivo(archivoId).catch(() => null);
+  if (!buf) return noEncontrado(res);
+  enviarAudio(req, res, {
+    size: buf.length, cache: 'public, max-age=31536000, immutable', etag: `"${archivoId}-${buf.length.toString(16)}"`,
+    leer: (ini, fin) => res.end(buf.subarray(ini, fin + 1)),
+  });
+}
+// ffmpeg: FFMPEG_PATH, el paquete ffmpeg-static o el del sistema (igual que spots.js)
+function rutaFfmpeg() {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  try { const p = require('ffmpeg-static'); if (p && fs.existsSync(p)) return p; } catch (e) {}
+  return 'ffmpeg';
+}
+// Deja la canción pareja para la tienda: MP3 160k, 44.1 kHz estéreo, volumen normalizado (~-16 LUFS),
+// sin etiquetas y de máximo 6 minutos. Si no hay ffmpeg o falla, devuelve null y se guarda la original.
+let colaFfmpeg = Promise.resolve();
+function normalizarMp3(buf) {
+  const trabajo = colaFfmpeg.then(() => new Promise((ok) => {
+    let dir;
+    try { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rola-')); } catch (e) { return ok(null); }
+    const ent = path.join(dir, 'in.mp3'), sal = path.join(dir, 'out.mp3');
+    const limpiar = () => fs.rm(dir, { recursive: true, force: true }, () => {});
+    try { fs.writeFileSync(ent, buf); } catch (e) { limpiar(); return ok(null); }
+    execFile(rutaFfmpeg(), ['-hide_banner', '-loglevel', 'error', '-y', '-i', ent, '-t', '360', '-vn', '-sn', '-dn', '-map_metadata', '-1',
+      '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '160k', '-id3v2_version', '0', '-write_id3v1', '0', sal],
+    { timeout: 120000, killSignal: 'SIGKILL', maxBuffer: 1 << 20 }, (err, _o, stderr) => {
+      let r = null;
+      if (err) console.error('[tienda] ffmpeg no pudo preparar la canción; se guarda la original:', (stderr || err.message || '').toString().slice(0, 200));
+      else { try { r = fs.readFileSync(sal); if (!esMp3(r) || r.length < 1000) r = null; } catch (e) { r = null; } }
+      limpiar(); ok(r);
+    });
+  }));
+  colaFfmpeg = trabajo.catch(() => {}); // una a la vez: el servidor no se ahoga si suben varias
+  return trabajo;
+}
+// No más de 20 subidas por tienda cada 10 minutos
+const subidas = new Map();
+function puedeSubir(t) {
+  const ahora = Date.now(), l = (subidas.get(t.slug) || []).filter((x) => ahora - x < 10 * 60 * 1000);
+  if (l.length >= 20) { subidas.set(t.slug, l); return false; }
+  l.push(ahora); subidas.set(t.slug, l); return true;
+}
+function nombreRola(v) {
+  const n = textoPlano(String(v ?? ''), false);
+  if (!n) return { error: 'Ponle nombre a la canción' };
+  if ([...n].length > MAX_NOMBRE_ROLA) return { error: `El nombre pasa de ${MAX_NOMBRE_ROLA} letras` };
+  return { nombre: n };
 }
 
 // ---------- dominio propio (ej. ventasdetodoleal.com): la tienda se ve sola, sin nada más del servidor ----------
@@ -225,7 +303,7 @@ async function atenderDominio(req, res, ruta, t) {
     const archivoId = ruta.slice('/tienda-foto/'.length);
     if ((t.productos || []).some((p) => p.archivoId === archivoId)) return servirFoto(req, res, ruta);
   }
-  if (ruta.startsWith('/tienda-musica/')) return servirMusica(req, res, ruta);
+  if (ruta.startsWith('/tienda-musica/')) return servirMusica(req, res, ruta, t);
   return noEncontrado(res);
 }
 // Para el panel (detras de PANEL_PASSWORD)
@@ -253,9 +331,9 @@ function leerHasta(req, max) {
     req.on('error', reject);
   });
 }
-function muyGrande(req, res) {
+function muyGrande(req, res, msg = 'La foto pesa más de 6 MB') {
   res.on('finish', () => req.destroy());
-  enviar(res, 413, { error: 'La foto pesa más de 6 MB' }, { Connection: 'close' });
+  enviar(res, 413, { error: msg }, { Connection: 'close' });
 }
 
 // ---------- PIN del dueno, con limite de intentos por IP ----------
@@ -370,7 +448,7 @@ async function manejarAPI(req, res, ruta) {
   if (!accion && req.method === 'GET') return enviar(res, 200, catalogo(t, false));
 
   // De aqui en adelante, solo el dueno con su PIN
-  if (!['entrar', 'productos', 'todo', 'diseno'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
+  if (!['entrar', 'productos', 'todo', 'diseno', 'musica'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
   if (!verificarPin(req, res, t)) return;
 
   if (accion === 'entrar' && !pid && req.method === 'POST') return enviar(res, 200, { ok: true });
@@ -394,6 +472,54 @@ async function manejarAPI(req, res, ruta) {
     }
     guardar();
     return enviar(res, 200, { diseno: t.diseno, anterior: t.disenoAnterior });
+  }
+
+  // Canciones propias: subir (cuerpo = el mp3), renombrar y borrar
+  if (accion === 'musica' && !pid && req.method === 'POST') {
+    const q = new URLSearchParams(req.url.split('?')[1] || '');
+    const n = nombreRola(q.get('nombre'));
+    if (n.error) return enviar(res, 400, { error: n.error });
+    if (propias(t).length >= MAX_PROPIAS) return enviar(res, 409, { error: `Ya tienes ${MAX_PROPIAS} canciones. Borra una para subir otra.`, limite: MAX_PROPIAS });
+    const MSG = 'La canción pesa más de 12 MB';
+    if (+req.headers['content-length'] > MAX_ROLA) return muyGrande(req, res, MSG);
+    if (!puedeSubir(t)) return enviar(res, 429, { error: 'Muchas subidas seguidas. Espera unos minutos.' });
+    const buf = await leerHasta(req, MAX_ROLA);
+    if (!buf) return muyGrande(req, res, MSG);
+    if (!esMp3(buf)) return enviar(res, 415, { error: 'Ese archivo no es MP3' });
+    let final = null;
+    try { final = await normalizarMp3(buf); } catch (e) { final = null; }
+    if (propias(t).length >= MAX_PROPIAS) return enviar(res, 409, { error: `Ya tienes ${MAX_PROPIAS} canciones. Borra una para subir otra.`, limite: MAX_PROPIAS });
+    const archivoId = 'tm-' + id();
+    await store.guardarArchivo(archivoId, final || buf, 'audio/mpeg');
+    const r = { id: 'tuya-' + id(), nombre: n.nombre, archivoId, bytes: (final || buf).length, creado: new Date().toISOString(), normalizada: !!final };
+    if (!Array.isArray(t.rolasPropias)) t.rolasPropias = [];
+    t.rolasPropias.push(r);
+    guardar();
+    return enviar(res, 201, { ...vistaPropia(r), normalizada: r.normalizada });
+  }
+  if (accion === 'musica' && pid) {
+    const r = propias(t).find((x) => x.id === pid);
+    if (!r) return enviar(res, 404, { error: 'Canción no encontrada' });
+    if (req.method === 'PATCH') {
+      const crudo = await leerHasta(req, 4096);
+      if (!crudo) return enviar(res, 413, { error: 'Demasiado contenido' });
+      let body;
+      try { body = JSON.parse(crudo.toString('utf8') || '{}') || {}; } catch (e) { return enviar(res, 400, { error: 'JSON no válido' }); }
+      const n = nombreRola(body.nombre);
+      if (n.error) return enviar(res, 400, { error: n.error });
+      r.nombre = n.nombre; guardar();
+      return enviar(res, 200, vistaPropia(r));
+    }
+    if (req.method === 'DELETE') {
+      t.rolasPropias = propias(t).filter((x) => x !== r);
+      // si era la música elegida, la tienda vuelve a la de siempre
+      if (t.diseno && t.diseno.musica === r.id) { t.diseno = { ...t.diseno }; delete t.diseno.musica; }
+      if (t.disenoAnterior && t.disenoAnterior.musica === r.id) { t.disenoAnterior = { ...t.disenoAnterior }; delete t.disenoAnterior.musica; }
+      guardar();
+      await store.borrarArchivo(r.archivoId).catch((e) => console.error('[tienda] no se borró la canción:', e.message));
+      return enviar(res, 200, { ok: true, diseno: t.diseno || {}, anterior: t.disenoAnterior || null });
+    }
+    return enviar(res, 405, { error: 'Método no permitido' });
   }
 
   if (accion === 'productos' && !pid && req.method === 'POST') {

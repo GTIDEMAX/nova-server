@@ -217,6 +217,29 @@ html[data-musica=ninguna] .rola,html.modo-dueno .rola:not(.suena){display:none}
 .mini-cas i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#17110d 0 2px,var(--papel) 2.5px 3.5px,transparent 4px),conic-gradient(var(--papel) 0 12%,#3a2e25 0 33%,var(--papel) 0 45%,#3a2e25 0 66%,var(--papel) 0 78%,#3a2e25 0)}
 .op-son .op[aria-checked=true] .mini-cas i,.op-son.suena .mini-cas i{animation:gira 2.4s linear infinite}
 .perso-nota{margin-top:14px;font-size:12.5px;color:var(--gris);line-height:1.4}
+.perso-nota:empty{display:none}
+/* subir canciones propias */
+.sube-rola{margin:0 0 16px;padding:14px;border-radius:18px;border:1.5px dashed rgba(var(--w-255-106-19),.45);background:rgba(var(--w-255-106-19),.04)}
+.aviso-legal{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:var(--papel);color:var(--papel-tinta);font-size:13px;line-height:1.4}
+.aviso-legal b{font-weight:800}
+.sube-rola #subirRola{width:100%;min-height:48px;font-size:15px}
+.form-rola{display:grid;gap:10px}
+.rola-arch{font-size:13px;color:#fff;overflow-wrap:anywhere}
+.nota-rola{font-size:13px;color:var(--gris);min-height:1em}
+.nota-rola.error{color:#ff8a7a;font-weight:700}
+.nota-rola.espera::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid var(--naranja);border-right-color:transparent;animation:gira .8s linear infinite}
+.fila-rola{display:flex;gap:10px}
+.op-son.propia{grid-column:1/-1}
+.op-son.propia .op{padding-bottom:58px}
+.tuya{display:inline-block;margin-right:7px;padding:2px 7px;border-radius:7px;background:var(--naranja);color:var(--h-1c0700);font-style:normal;font-family:var(--f-mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;vertical-align:3px}
+.op-acc{position:absolute;right:14px;bottom:13px;display:flex;gap:8px}
+.acc{height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--linea);background:rgba(0,0,0,.35);font-weight:800;font-size:12.5px;color:#fff}
+.acc:hover{border-color:rgba(var(--w-255-106-19),.6)}
+.acc.borrar.seguro{border-color:#ff5a3a;color:#ff8a7a}
+.op-son .ren{position:absolute;inset:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px;border-radius:18px;background:#1a130e;border:1.5px solid var(--naranja)}
+.op-son .ren[hidden]{display:none}
+.op-son .ren input{flex:1 1 100%;min-width:0;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--linea);background:rgba(255,255,255,.05);color:#fff;font:inherit;font-weight:700}
+.rola-lista #rolaOpc{max-height:min(56vh,430px);overflow-y:auto;overscroll-behavior:contain}
 .btn-menu{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;background:var(--tinta);color:#140c06;font-weight:800;font-size:14px;flex:none}
 .btn-menu .hamb{display:grid;gap:5px}.btn-menu .hamb i{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
 .btn-menu .hamb i:last-child{width:12px}
@@ -1274,7 +1297,21 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   <div class="perso-cuerpo" id="persoCuerpo">
     <div role="tabpanel" id="pp-menu" aria-labelledby="pt-menu" class="on"><p class="perso-ayuda">Cómo navegan tus clientes. Todos funcionan en celular y compu.</p><div class="ops" role="radiogroup" aria-label="Estilo de menú" id="opMenu"></div><button class="btn btn-linea btn-chico" id="probarMenu" type="button" style="margin-top:14px">Probar este menú</button></div>
     <div role="tabpanel" id="pp-colores" aria-labelledby="pt-colores"><p class="perso-ayuda">Cambia los colores de toda la tienda: botones, brillos, neón y sellos. WhatsApp se queda verde.</p><div class="ops" role="radiogroup" aria-label="Colores" id="opPaleta"></div></div>
-    <div role="tabpanel" id="pp-musica" aria-labelledby="pt-musica"><p class="perso-ayuda">La rola que suena cuando tus clientes la prenden (nunca suena sola) y a volumen bajito.</p><div class="ops" role="radiogroup" aria-label="Música" id="opMusica"></div><p class="perso-nota" id="musicaNota">Tus clientes la prenden o la silencian con el casete de arriba. Con “Sin música” se quita el casete y la entrada ya no habla de sonido.</p></div>
+    <div role="tabpanel" id="pp-musica" aria-labelledby="pt-musica"><p class="perso-ayuda">La rola que suena cuando tus clientes la prenden (nunca suena sola) y a volumen bajito.</p>
+      <div class="sube-rola" id="subeRola">
+        <p class="aviso-legal" id="avisoLegal"><span aria-hidden="true">⚖️</span> <span><b>Antes de subir tu música:</b> sube solo canciones que tengas permiso de usar en tu negocio. Las canciones famosas tienen derechos de autor y pueden causarte problemas.</span></p>
+        <button class="btn btn-fuego btn-chico" id="subirRola" type="button">＋ Subir canción</button>
+        <input type="file" id="fileRola" accept="audio/mpeg,.mp3" hidden>
+        <p class="perso-nota" id="cuentaRolas" aria-live="polite"></p>
+        <div class="form-rola" id="formRola" hidden>
+          <p class="rola-arch" id="rolaArch"></p>
+          <label class="campo-p"><span>Nombre de la canción <em id="rolaCuenta"></em></span><input id="rolaNom" maxlength="60" autocomplete="off" placeholder="Ej. Cumbia de la tienda"></label>
+          <div class="prog" id="progRola" hidden><i></i></div>
+          <p class="nota-rola" id="notaRola" aria-live="polite"></p>
+          <div class="fila-rola"><button class="btn btn-fuego btn-chico" id="rolaOk" type="button">Subir</button><button class="btn btn-linea btn-chico" id="rolaNo" type="button">Cancelar</button></div>
+        </div>
+      </div>
+      <div class="ops" role="radiogroup" aria-label="Música" id="opMusica"></div><p class="perso-nota" id="musicaNota">Tus clientes la prenden o la silencian con el casete de arriba. Con “Sin música” se quita el casete y la entrada ya no habla de sonido.</p></div>
     <div role="tabpanel" id="pp-entrada" aria-labelledby="pt-entrada"><p class="perso-ayuda">Lo primero que ven tus clientes al entrar (una vez por visita).</p><div class="ops" role="radiogroup" aria-label="Entrada" id="opEntrada"></div><button class="btn btn-linea btn-chico" id="verEntrada" type="button" style="margin-top:14px">▶ Ver la entrada</button></div>
     <div role="tabpanel" id="pp-textos" aria-labelledby="pt-textos">
       <label class="campo-p"><span>Título de la portada <em data-cuenta-de="txTitulo"></em></span><input id="txTitulo" maxlength="60" placeholder="Todo para tu negocio." autocomplete="off"></label>
@@ -1404,9 +1441,11 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   const VOLUMEN = 0.35, ENTRADA = 2, CRUCE = 2.5;
   const gusto = { get() { try { return localStorage.getItem('musica-' + SLUG) || ''; } catch { return ''; } }, set(v) { try { localStorage.setItem('musica-' + SLUG, v); } catch {} raiz.toggleAttribute('data-callado', v === 'no'); } };
   // La del dueño: la que eligió en Personalizar; vacío = la primera de la lista; sin lista o "ninguna" = sin música
-  const musicaDelDueno = () => (DIS.musica === 'ninguna' ? null : rolaDe(DIS.musica) ? DIS.musica : ROLAS[0] ? ROLAS[0].id : null);
+  // la "de la casa" es la primera de las integradas (las del dueño solo suenan si las elige)
+  const rolaCasa = () => { const r = ROLAS.find((x) => !x.propia) || ROLAS[0]; return r ? r.id : null; };
+  const musicaDelDueno = () => (DIS.musica === 'ninguna' ? null : rolaDe(DIS.musica) ? DIS.musica : rolaCasa());
   let musAplicada = musicaDelDueno();
-  let ROLA = rolaDe(sess.get('rola-' + SLUG)) ? sess.get('rola-' + SLUG) : musAplicada || (ROLAS[0] && ROLAS[0].id) || null;
+  let ROLA = rolaDe(sess.get('rola-' + SLUG)) ? sess.get('rola-' + SLUG) : musAplicada || rolaCasa();
   let ac = null, volMusica = null, sfxBus = null, analizador = null, frec = null, ruidoBuf = null;
   let sonando = false, conSonido = false, esMuestra = false, pausaOculta = false, pararT = 0;
   const decks = []; let deckAct = 0;
@@ -1523,8 +1562,9 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   const chip = $('#rola'), chipPlay = $('#sonido'), chipMas = $('#rolaMas'), chipLista = $('#rolaLista');
   raiz.classList.toggle('modo-dueno', ADMIN);
   const COLORES = ['#ff5a12', '#ffd84a', '#9b7bff', '#2ee6a6', '#ff4fa3', '#4ac8ff'];
-  $('#rolaOpc').innerHTML = ROLAS.map((r, i) => `<button type="button" role="menuitemradio" data-rola="${esc(r.id)}" aria-checked="false"><span class="mini-cas" aria-hidden="true" style="--et:${COLORES[i % COLORES.length]}"><i></i><i></i></span><span><b>${esc(r.nombre)}</b><small>${r.bpm ? r.bpm + ' BPM' : 'Música de fondo'}</small></span><em aria-hidden="true">●</em></button>`).join('');
-  chip.classList.toggle('una', ROLAS.length < 2);
+  const pintarListaRolas = () => { $('#rolaOpc').innerHTML = ROLAS.map((r, i) => `<button type="button" role="menuitemradio" data-rola="${esc(r.id)}" aria-checked="false"><span class="mini-cas" aria-hidden="true" style="--et:${COLORES[i % COLORES.length]}"><i></i><i></i></span><span><b>${esc(r.nombre)}</b>${r.bpm ? `<small>${r.bpm} BPM</small>` : ''}</span><em aria-hidden="true">●</em></button>`).join('');
+    chip.classList.toggle('una', ROLAS.length < 2); };
+  pintarListaRolas();
   function pintarChip() {
     const r = rolaDe(ROLA), nombre = r ? r.nombre : 'Música';
     chip.classList.toggle('suena', sonando);
@@ -2140,7 +2180,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     menu: [['pantalla', 'Pantalla completa', 'Menú grande que cubre la pantalla, con fotos.'], ['barra', 'Barra de app', 'Barra abajo en el celular y arriba en la compu.'], ['lateral', 'Lateral', 'Un cajón con fotos y tus líneas.'], ['desplegable', 'Catálogo desplegable', 'Botón CATÁLOGO con fotos por línea.'], ['flotante', 'Isla flotante', 'Una pastilla abajo que se abre en menú.']],
     paleta: [['fuego', 'Fuego', 'Rojo, naranja y amarillo.'], ['neon', 'Neón', 'Azul eléctrico y cian.'], ['oro', 'Oro', 'Dorado y negro, de lujo.'], ['lima', 'Lima', 'Verde ácido sobre negro.']],
     entrada: [['caja', 'Caja que se abre', 'Se rompe la cinta y salen tus fotos.'], ['sonido', 'Puerta con rótulo', 'Tu neón prendido; con música, el casete y “Prende la rola”.'], ['ninguna', 'Directo', 'Entran directo a la tienda.']],
-    musica: [...ROLAS.map((r, i) => [r.id, r.nombre, (i ? '' : 'La de la casa · ') + (r.bpm ? r.bpm + ' BPM' : 'Música de fondo')]), ['ninguna', 'Sin música', 'Sin casete ni sonidos.']],
+    musica: [],
   };
   const SECC = { aviso: ['#aviso', 'Aviso “Así trabajamos”', 'Tus reglas y contacto'], banner: ['#vuela', 'La mercancía vuela', 'Banner con fuego'], carrusel: ['#riel-sec', 'Échale un ojo', 'Carrusel de fotos'], lineas: ['#lineas', 'Nuestras líneas', 'Fotos por categoría'], catalogo: ['#catalogo', 'Catálogo', 'Siempre visible'], pasos: ['#como', 'Cómo pedir', 'Los 3 pasos'], visitanos: ['#visitanos', 'Visítanos', 'Dirección y WhatsApp'] };
   const ORDEN_BASE = ['aviso', 'banner', 'carrusel', 'lineas', 'catalogo', 'pasos', 'visitanos'];
@@ -2302,18 +2342,95 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   // ---------- Panel Personalizar (solo el dueño) ----------
   const perso = $('#perso');
   let focoPerso = null, segT = 0;
+  const mb = (n) => (n / 1048576).toFixed(1).replace('.0', '') + ' MB';
+  const opcMusica = () => [...ROLAS.map((r) => [r.id, r.nombre, r.propia ? 'Subida por ti' + (r.bytes ? ' · ' + mb(r.bytes) : '') : (r.id === rolaCasa() ? 'La de la casa · ' : '') + (r.bpm ? r.bpm + ' BPM' : 'Música de fondo')]), ['ninguna', 'Sin música', 'Sin casete ni sonidos.']];
+  OPC.musica = opcMusica();
   const grupoHtml = (grupo) => OPC[grupo].map(([v, n, d]) => {
     const dibujo = grupo === 'menu' ? `<span class="mini" aria-hidden="true"><i class="m-nav"></i><i class="m-${{ pantalla: 'full', barra: 'barra', lateral: 'lat', desplegable: 'desp', flotante: 'isla' }[v]}"></i></span>`
       : grupo === 'paleta' ? `<span class="muestra p-${v}" aria-hidden="true"></span>`
       : grupo === 'musica' && v !== 'ninguna' ? `<span class="mini-cas" aria-hidden="true" style="--et:${COLORES[ROLAS.findIndex((r) => r.id === v) % COLORES.length]}"><i></i><i></i></span>`
       : `<span class="mini" aria-hidden="true" style="display:grid;place-items:center;font-size:30px;height:58px;width:58px">${{ caja: '📦', sonido: '🚪', ninguna: grupo === 'musica' ? '🔇' : '⚡' }[v]}</span>`;
-    const op = `<button class="op" type="button" role="radio" data-grupo="${grupo}" data-v="${esc(v)}" aria-checked="false" tabindex="-1">${dibujo}<b>${esc(n)}</b><small>${esc(d)}</small></button>`;
-    return grupo === 'musica' && v !== 'ninguna' ? `<div class="op-son">${op}<button class="oir" type="button" data-oir="${esc(v)}" aria-pressed="false" aria-label="Escuchar ${esc(n)}">▶ Escuchar</button></div>` : op;
+    const propia = grupo === 'musica' && rolaDe(v) && rolaDe(v).propia;
+    const op = `<button class="op" type="button" role="radio" data-grupo="${grupo}" data-v="${esc(v)}" aria-checked="false" tabindex="-1">${dibujo}<b>${propia ? '<em class="tuya">Tuya</em>' : ''}${esc(n)}</b><small>${esc(d)}</small></button>`;
+    if (!(grupo === 'musica' && v !== 'ninguna')) return op;
+    const oir = `<button class="oir" type="button" data-oir="${esc(v)}" aria-pressed="false" aria-label="Escuchar ${esc(n)}">▶ Escuchar</button>`;
+    if (!propia) return `<div class="op-son">${op}${oir}</div>`;
+    return `<div class="op-son propia" data-propia="${esc(v)}">${op}${oir}<span class="op-acc"><button class="acc" type="button" data-renombrar="${esc(v)}" aria-label="Cambiar el nombre de ${esc(n)}">✏️ Nombre</button><button class="acc borrar" type="button" data-borrar-rola="${esc(v)}" aria-label="Borrar ${esc(n)}">🗑 Borrar</button></span>
+      <form class="ren" hidden><input maxlength="60" value="${esc(n)}" aria-label="Nombre nuevo de la canción" autocomplete="off"><button class="btn btn-fuego btn-chico" type="submit">Guardar</button><button class="btn btn-linea btn-chico" type="button" data-ren-no>Cancelar</button></form></div>`;
   }).join('');
-  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada'); $('#opMusica').innerHTML = grupoHtml('musica');
-  if (!ROLAS.length) $('#musicaNota').textContent = 'Todavía no hay rolas cargadas. En cuanto se agreguen aparecen aquí para escucharlas y elegir una.';
-  pintarChip();
-  const DEF = { menu: 'pantalla', paleta: 'fuego', entrada: 'caja', musica: ROLAS[0] ? ROLAS[0].id : 'ninguna' };
+  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada'); const DEF = { menu: 'pantalla', paleta: 'fuego', entrada: 'caja', musica: rolaCasa() || 'ninguna' };
+  const MAX_PROPIAS = 10, MAX_ROLA = 12 * 1024 * 1024;
+  // Música: se vuelve a pintar al subir, renombrar o borrar una canción
+  function pintarMusica() {
+    OPC.musica = opcMusica(); DEF.musica = rolaCasa() || 'ninguna';
+    $('#opMusica').innerHTML = grupoHtml('musica');
+    $('#musicaNota').textContent = ROLAS.length ? 'Tus clientes la prenden o la silencian con el casete de arriba. Con “Sin música” se quita el casete y la entrada ya no habla de sonido.' : 'Todavía no hay rolas cargadas. En cuanto se agreguen aparecen aquí para escucharlas y elegir una.';
+    const n = ROLAS.filter((r) => r.propia).length;
+    $('#cuentaRolas').textContent = n ? `Tus canciones: ${n} de ${MAX_PROPIAS}` : '';
+    $('#subirRola').disabled = n >= MAX_PROPIAS;
+    $('#subirRola').textContent = n >= MAX_PROPIAS ? `Ya tienes ${MAX_PROPIAS} canciones` : '＋ Subir canción';
+    pintarListaRolas(); if (borrador) marcarOps(); pintarChip();
+  }
+  pintarMusica();
+  // Subir una canción propia (mp3) desde el celular
+  let archivoRola = null, subiendoRola = false;
+  const notaRola = (t, error) => { const n = $('#notaRola'); n.textContent = t; n.classList.toggle('error', !!error); n.classList.remove('espera'); };
+  const nombreDeArchivo = (n) => n.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const contarRola = () => { $('#rolaCuenta').textContent = `${[...$('#rolaNom').value].length}/60`; };
+  function cerrarFormRola() { archivoRola = null; $('#formRola').hidden = true; $('#progRola').hidden = true; $('#subirRola').hidden = false; notaRola(''); }
+  $('#subirRola').addEventListener('click', () => { $('#fileRola').value = ''; $('#fileRola').click(); });
+  $('#fileRola').addEventListener('change', () => {
+    const f = $('#fileRola').files[0]; if (!f) return;
+    $('#formRola').hidden = false; $('#subirRola').hidden = true; $('#progRola').hidden = true; $('#rolaOk').disabled = false;
+    $('#rolaArch').textContent = `🎵 ${f.name} · ${mb(f.size)}`;
+    if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') { archivoRola = null; $('#rolaOk').disabled = true; notaRola('Ese archivo no es MP3. Elige una canción que termine en .mp3', true); return; }
+    if (f.size > MAX_ROLA) { archivoRola = null; $('#rolaOk').disabled = true; notaRola(`La canción pesa ${mb(f.size)}; el máximo es 12 MB. Prueba con otra o con una versión más corta.`, true); return; }
+    archivoRola = f; notaRola('');
+    $('#rolaNom').value = nombreDeArchivo(f.name); contarRola();
+    setTimeout(() => { $('#rolaNom').focus(); $('#rolaNom').select(); }, 60);
+  });
+  $('#rolaNom').addEventListener('input', contarRola);
+  $('#rolaNom').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#rolaOk').click(); } });
+  $('#rolaNo').addEventListener('click', () => { if (!subiendoRola) { cerrarFormRola(); $('#subirRola').focus(); } });
+  $('#rolaOk').addEventListener('click', () => {
+    if (!archivoRola || subiendoRola) return;
+    const nom = $('#rolaNom').value.trim();
+    if (!nom) { notaRola('Ponle nombre a la canción', true); $('#rolaNom').focus(); return; }
+    subiendoRola = true; $('#rolaOk').disabled = true; $('#rolaNo').disabled = true; $('#progRola').hidden = false; $('#progRola i').style.width = '0%';
+    notaRola('Subiendo…');
+    const x = new XMLHttpRequest();
+    x.open('POST', `/api/tienda/${SLUG}/musica?nombre=${encodeURIComponent(nom)}`);
+    x.setRequestHeader('Content-Type', 'audio/mpeg'); x.setRequestHeader('X-Tienda-Pin', pin);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) { $('#progRola i').style.width = Math.round(e.loaded / e.total * 100) + '%'; notaRola(`Subiendo… ${Math.round(e.loaded / e.total * 100)}%`); } };
+    x.upload.onload = () => { $('#progRola i').style.width = '100%'; notaRola('Preparando la canción (emparejando el volumen)…'); $('#notaRola').classList.add('espera'); };
+    const fin = () => { subiendoRola = false; $('#rolaOk').disabled = false; $('#rolaNo').disabled = false; };
+    x.onload = () => {
+      fin(); let j = null; try { j = JSON.parse(x.responseText); } catch {}
+      if (x.status === 201 && j) {
+        ROLAS.splice(ROLAS.filter((r) => r.propia).length, 0, { id: j.id, nombre: j.nombre, src: j.src, propia: true, bytes: j.bytes });
+        cerrarFormRola(); pintarMusica(); aviso('¡Listo! “' + j.nombre + '” ya está en tu lista'); vibrar(16);
+        const b = $(`.oir[data-oir="${CSS.escape(j.id)}"]`); if (b) { b.scrollIntoView({ block: 'nearest' }); b.focus({ preventScroll: true }); }
+        return;
+      }
+      $('#progRola').hidden = true;
+      const msg = { 413: 'La canción pesa más de 12 MB. Prueba con otra o con una versión más corta.', 415: 'Ese archivo no es un MP3 (o llegó dañado). Prueba con otro.', 401: 'Tu PIN ya no es válido. Sal y vuelve a entrar.' }[x.status] || (j && j.error) || 'No se pudo subir. Intenta otra vez.';
+      notaRola(msg, true);
+    };
+    x.onerror = () => { fin(); $('#progRola').hidden = true; notaRola('Sin conexión. Revisa tu internet e intenta otra vez.', true); };
+    x.send(archivoRola);
+  });
+  async function borrarRola(idR) {
+    try {
+      const r = await api(`/api/tienda/${SLUG}/musica/${encodeURIComponent(idR)}`, { method: 'DELETE' });
+      if (ROLA === idR) { if (sonando) prenderRola(false); ROLA = rolaCasa(); }
+      if (sess.get('rola-' + SLUG) === idR) sess.set('rola-' + SLUG, '');
+      ROLAS.splice(ROLAS.findIndex((x) => x.id === idR), 1);
+      PUB = r.diseno || {}; ANT = r.anterior || null;
+      if (borrador && borrador.musica === idR) delete borrador.musica;
+      pintarMusica(); aplicarDiseno(borrador || PUB); marcarCambios();
+      aviso('Canción borrada'); vibrar(12);
+    } catch (er) { aviso(er.message || 'No se pudo borrar'); }
+  }
   function marcarOps() {
     ['menu', 'paleta', 'entrada', 'musica'].forEach((g) => {
       const v = borrador[g] || DEF[g];
@@ -2321,6 +2438,11 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     });
   }
   perso.addEventListener('click', (e) => {
+    const ren = e.target.closest('[data-renombrar]');
+    if (ren) { const c = ren.closest('.op-son'), f = $('.ren', c); f.hidden = false; c.classList.add('editando'); const i = $('input', f); i.focus(); i.select(); return; }
+    if (e.target.closest('[data-ren-no]')) { const c = e.target.closest('.op-son'); $('.ren', c).hidden = true; c.classList.remove('editando'); $('[data-renombrar]', c).focus(); return; }
+    const bor = e.target.closest('[data-borrar-rola]');
+    if (bor) { conSeguro(bor, () => borrarRola(bor.dataset.borrarRola)); return; }
     const oir = e.target.closest('.oir');
     if (oir) { vibrar(8); if (sonando && ROLA === oir.dataset.oir) prenderRola(false); else ponerRola(oir.dataset.oir, 'muestra'); return; }
     const op = e.target.closest('.op[data-grupo]'); if (!op) return;
@@ -2328,8 +2450,20 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     if (op.dataset.grupo === 'musica') { sess.set('rola-' + SLUG, ''); if (op.dataset.v !== 'ninguna') ponerRola(op.dataset.v); else prenderRola(false); }
     marcarOps(); cambio();
   });
+  perso.addEventListener('submit', async (e) => {
+    const f = e.target.closest('.ren'); if (!f) return;
+    e.preventDefault();
+    const c = f.closest('.op-son'), idR = c.dataset.propia, nom = $('input', f).value.trim();
+    if (!nom) { aviso('Ponle nombre a la canción'); return; }
+    try {
+      const r = await api(`/api/tienda/${SLUG}/musica/${encodeURIComponent(idR)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: nom }) });
+      Object.assign(rolaDe(idR), { nombre: r.nombre }); pintarMusica(); aviso('Nombre cambiado'); vibrar(10);
+      const b = $(`[data-renombrar="${CSS.escape(idR)}"]`); if (b) b.focus();
+    } catch (er) { aviso(er.message || 'No se pudo cambiar el nombre'); }
+  });
   perso.addEventListener('keydown', (e) => {
     atrapar(perso, e);
+    if (e.key === 'Escape' && e.target.closest('.ren')) { e.stopPropagation(); e.target.closest('.op-son').querySelector('[data-ren-no]').click(); return; }
     const op = e.target.closest('.op[data-grupo]');
     if (op && /^Arrow/.test(e.key)) {
       e.preventDefault(); const l = $$(`.op[data-grupo="${op.dataset.grupo}"]`), i = l.indexOf(op);
