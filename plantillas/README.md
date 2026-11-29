@@ -1,11 +1,23 @@
 # Mis plantillas
 
-Trabajos que salieron bien y se pueden reutilizar con otro cliente o marca.
+Trabajos que salieron bien y se pueden reutilizar con otro cliente o marca. Cada una vive en su carpeta, con sus archivos, capturas y una guía (README) de cómo adaptarla.
 
-| Plantilla | Qué es | Primer cliente |
+## Tiendas en línea (el dueño sube sus productos, pedidos por WhatsApp)
+| Carpeta | Estilo | Para quién |
 |---|---|---|
-| [heysong-web](heysong-web/) | Copia completa de heysongmexico.com: página oscura de producto con entrada con sonido, producto brillando, comparativa, catálogo y pedido por WhatsApp. | Heysong México |
-| [tienda-app](tienda-app/) | Tienda en línea estilo app "La Caja" (caja que se abre con sonido, neón, sellos, fuego): catálogo con fotos, pedido por WhatsApp, modo dueño con PIN para subir productos desde el celular y borrador automático para redes. | VTL · Ventas de Todo Leal (Misael) |
-| [video-marca](video-marca/) | Videos comerciales verticales y horizontales: escenas reales, logo 3D, tipografía grande, tarjetas de vidrio y QR de WhatsApp, en 5 formatos (TikTok, Reels, Facebook, Shorts, Estado). | heysong AURA × CEL MAXX (después G-TiDE y VOLTUM) |
+| [tienda-la-caja](tienda-la-caja/) ⭐ | Premium con identidad propia: caja que se abre con sonido, neón, sellos, fuego, menú a pantalla completa, barra tipo app | Negocios de mayoreo o caja cerrada que quieren impresionar. En vivo: VTL (Misael) |
+| [tienda-noche-sonido](tienda-noche-sonido/) | Oscura con entrada con sonido y eclipse naranja, al nivel de heysong | Quien quiera algo parecido a heysong |
+| [tienda-clara-app](tienda-clara-app/) | Clara y sencilla, como app de compras, sin efectos | Quien quiera algo limpio y rápido |
+| [tienda-motor](tienda-motor/) | No es un diseño: explica el motor que comparten las 3 (PIN del dueño, fotos, pedidos y borradores para redes) | Léelo antes de dar de alta un cliente |
 
-Para pedir una nueva, basta con decir: "usa la plantilla tienda-app para <cliente>" o "usa la plantilla video-marca para <marca>".
+## Páginas web
+| Carpeta | Qué es |
+|---|---|
+| [heysong-web](heysong-web/) | Copia completa de heysongmexico.com: página oscura de producto con entrada con sonido, producto brillando, comparativa, catálogo y pedido por WhatsApp |
+
+## Videos
+| Carpeta | Qué es |
+|---|---|
+| [video-marca](video-marca/) | Videos comerciales con escenas reales, logo 3D, tipografía grande y QR de WhatsApp, en 5 formatos (TikTok, Reels, Facebook, Shorts y Estado). Hechos para heysong AURA × CEL MAXX, G-TiDE y VOLTUM |
+
+Para pedir una nueva, basta con decir: "usa la plantilla tienda-la-caja para <cliente>" o "usa la plantilla video-marca para <marca>".
