@@ -10,6 +10,7 @@ const { execFile } = require('child_process');
 const store = require('./store');
 const ia = require('./ia');
 const adapters = require('./adapters');
+const marca = require('./marca');
 
 const NOTA_MINIMA = 7;
 const DIAS_REPETIDA = 7;
@@ -75,6 +76,9 @@ async function leer(url, base) {
 // se evalúa aislado y con tiempo límite, solo para leer los datos. Cache de 30 min.
 const cacheCat = new Map();
 async function catalogo(empresa) {
+  // Primero el catálogo verificado del portafolio de la marca; si no tiene, el datos.js de su página
+  const delPortafolio = marca.catalogoRevisor(empresa);
+  if (delPortafolio) return delPortafolio;
   const url = empresa && empresa.revisor && empresa.revisor.catalogoUrl;
   if (!url) return null;
   const c = cacheCat.get(url);
@@ -158,6 +162,8 @@ function revisarTexto(pub, empresa, ctx) {
       else if (malos.length) P.push({ grave: true, que: `El precio $${malos.join(', $')} no coincide con el catálogo (${mencion.filter((p) => p.precio).map((p) => p.nombre + ' $' + p.precio.toLocaleString('en-US')).join(', ')}).`, como: 'Corrige el precio para que sea igual al de la página.' });
     }
     const watts = (texto.match(/(\d{1,4})\s*(w\b|watts?\b)/gi) || []).map((x) => parseInt(x, 10));
+    const sinVerificar = mencion.filter((p) => p.verificado === false);
+    if (watts.length && sinVerificar.length) P.push({ grave: true, que: `Usa datos técnicos de ${sinVerificar.map((p) => p.nombre).join(', ')}, que no está verificado en el portafolio de la marca.`, como: 'Verifica el producto en el portafolio (fuente oficial y fecha) o quita los datos.' });
     if (watts.length && mencion.length === 1 && mencion[0].watts.length) {
       const malos = watts.filter((w) => !mencion[0].watts.includes(w));
       if (malos.length) P.push({ grave: true, que: `Dice ${malos.join(', ')} W, pero la ${mencion[0].nombre} es de ${mencion[0].watts.join('/')} W según el catálogo.`, como: `Cámbialo a ${mencion[0].watts[0]} W.` });
@@ -183,10 +189,13 @@ function revisarTexto(pub, empresa, ctx) {
   if (pub.imagenIA && !/\bIA\b|inteligencia artificial/i.test(texto)) P.push({ grave: true, que: 'La imagen es de IA y el texto no lo avisa.', como: 'Agrega al final "(Imagen creada con IA)".' });
 
   // Que suene a vendedor de tienda, no a robot
-  const robot = FRASES_ROBOT.map((re) => (texto.match(re) || [])[0]).filter(Boolean);
+  const tono = (empresa && empresa.portafolio && empresa.portafolio.tono) || {};
+  const prohibidasMarca = (tono.prohibidas || []).filter((f) => norm(texto).includes(norm(f)));
+  const robot = [...FRASES_ROBOT.map((re) => (texto.match(re) || [])[0]).filter(Boolean), ...prohibidasMarca];
   if (robot.length) P.push({ grave: true, que: `Suena a robot: "${robot.join('", "')}".`, como: 'Dilo como lo diría el vendedor en la tienda: concreto y con una situación real.' });
   const emojis = (texto.match(EMOJI) || []).length;
-  if (emojis > 6) P.push({ grave: true, que: `Tiene ${emojis} emojis (máximo 6, ideal 3).`, como: 'Deja 2 o 3 que de verdad aporten.' });
+  const maxEmo = tono.maxEmojis != null ? tono.maxEmojis : 6;
+  if (emojis > maxEmo) P.push({ grave: true, que: `Tiene ${emojis} emojis (máximo ${maxEmo} para ${empresa.nombre}).`, como: 'Deja 2 o 3 que de verdad aporten.' });
   else if (emojis > 3) P.push({ grave: false, que: `Tiene ${emojis} emojis; con 3 se ve más cuidado.`, como: 'Quita los que solo decoran.' });
   const gritos = (texto.match(/(?<!\p{L})\p{Lu}{4,}(?!\p{L})/gu) || []).filter((w) => !SIGLAS.has(w));
   if (gritos.length >= 6) P.push({ grave: true, que: `Demasiadas MAYÚSCULAS (${gritos.slice(0, 4).join(', ')}…).`, como: 'Escribe normal; deja mayúsculas solo para el nombre del modelo.' });

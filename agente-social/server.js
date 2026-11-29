@@ -21,6 +21,7 @@ const tienda = require('./tienda');
 const resultados = require('./resultados');
 const revisor = require('./revisor');
 const usuarios = require('./usuarios');
+const marca = require('./marca');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -243,6 +244,15 @@ async function manejarAPI(req, res, ruta) {
     }
     guardar();
     return enviarJSON(res, 200, { control: estado.control });
+  }
+  // Portafolio de marca (solo dueño lo cambia; todos lo ven en /api/estado)
+  if (recurso === 'marcas' && partes[2] && req.method === 'PATCH') {
+    const e = buscar('empresas', partes[2]);
+    if (!e) return enviarJSON(res, 404, { error: 'Marca no encontrada' });
+    e.portafolio = marca.limpiar(body.portafolio || {});
+    bitacora(yo, 'actualizó el portafolio de', e.nombre);
+    guardar();
+    return enviarJSON(res, 200, e);
   }
   if (recurso === 'bitacora' && req.method === 'GET') return enviarJSON(res, 200, { bitacora: estado.bitacora.slice(-200).reverse() });
 

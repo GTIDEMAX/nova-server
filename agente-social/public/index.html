@@ -309,6 +309,7 @@ small.hs { color: var(--teal); }
   <button class="sb-item" data-ir="web"><i style="background:var(--teal)">🌐</i>Mi web</button>
   <button class="sb-item" data-ir="reportes"><i style="background:var(--blue)">📊</i>Reportes</button>
   <button class="sb-item" data-ir="aprende"><i style="background:var(--yellow,#ffcc00)">💡</i>Qué funciona e ideas</button>
+  <button class="sb-item" data-ir="marca"><i style="background:var(--pink)">🧠</i>Portafolio de marca</button>
   <button class="sb-item solo-dueno" data-ir="equipo"><i style="background:var(--indigo)">👥</i>Equipo</button>
   <div class="sb-pie"><button class="sb-item" data-ir="mas"><i style="background:#8e8e93">⚙︎</i>Estado del sistema</button></div>
 </aside>
@@ -338,6 +339,7 @@ small.hs { color: var(--teal); }
       <button class="lrow" data-ir="web"><div class="ri" style="background:var(--teal)">🌐</div><div class="rt"><b>Mi web</b><span>Feed y widget para tu página</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="reportes"><div class="ri" style="background:var(--blue)">📊</div><div class="rt"><b>Reportes</b><span>Cómo van tus publicaciones</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="aprende"><div class="ri" style="background:var(--yellow,#ffcc00)">💡</div><div class="rt"><b>Qué funciona e ideas</b><span>Resultados reales, fotos reales y Dame ideas</span></div><span class="chev">›</span></button>
+      <button class="lrow" data-ir="marca"><div class="ri" style="background:var(--pink)">🧠</div><div class="rt"><b>Portafolio de marca</b><span>Quiénes somos, tono, catálogo verificado y aprendizajes</span></div><span class="chev">›</span></button>
       <button class="lrow solo-dueno" data-ir="equipo"><div class="ri" style="background:var(--indigo)">👥</div><div class="rt"><b>Equipo</b><span>Usuarios, permisos y quién hizo qué</span></div><span class="chev">›</span></button>
     </div>
     <div class="group"><div class="lrow"><div class="ri" style="background:#8e8e93">🔑</div><div class="rt"><b>Entraste como</b><span id="yoBadge">…</span></div></div></div>
@@ -351,6 +353,7 @@ small.hs { color: var(--teal); }
   <section id="tab-reportes" hidden></section>
   <section id="tab-aprende" hidden></section>
   <section id="tab-equipo" hidden></section>
+  <section id="tab-marca" hidden></section>
 </div>
 
 <nav class="tabbar" aria-label="Secciones">
@@ -447,6 +450,7 @@ const VISTAS = {
   reportes: { t: 'Reportes', tab: 'mas', back: 'mas', k: 'Cómo van tus publicaciones' },
   aprende: { t: 'Qué funciona', tab: 'mas', back: 'mas', k: 'Resultados reales, fotos reales e ideas' },
   equipo: { t: 'Equipo', tab: 'mas', back: 'mas', k: 'Usuarios y permisos' },
+  marca: { t: 'Portafolio de marca', tab: 'mas', back: 'mas', k: 'La fuente de verdad del agente' },
 };
 let tab = 'hoy';
 let segAgenda = 'semana';
@@ -456,7 +460,7 @@ function ir(v, opts = {}) {
   if (!VISTAS[v]) v = 'hoy';
   tab = v;
   try { localStorage.setItem('as-vista', v); } catch (e) {}
-  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende', 'equipo'].forEach((s) => {
+  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende', 'equipo', 'marca'].forEach((s) => {
     const n = $('#tab-' + s); if (n) n.hidden = !(s === v || (s === 'aprobaciones' && v === 'agenda' && segAgenda === 'lista'));
   });
   const V = VISTAS[v];
@@ -484,6 +488,7 @@ function render() {
   if (tab === 'reportes') renderReportes();
   if (tab === 'aprende') renderAprende();
   if (tab === 'equipo') renderEquipo();
+  if (tab === 'marca') renderMarca();
   actualizarBadges();
 }
 function actualizarBadges() {
@@ -1102,6 +1107,123 @@ function destinoPublicacion(p) {
   else return '';
   return `<div class="muted" style="margin-top:6px;font-weight:600;color:${ok ? '#7ee2a8' : '#ffb35c'}">${ok ? '📍 Sale en: ' : '⚠️ '}${esc(txt)}</div>`;
 }
+// ---------- PORTAFOLIO DE MARCA ("cerebro de marca") ----------
+const MK = { emp: '' };
+try { MK.emp = localStorage.getItem('as-mk-emp') || ''; } catch (e) {}
+const COLOR_SUGERIDO = { heysong: '#F4A06B', gtide: '#2F7FE0', celmaxx: '#A3C96B', voltum: '#F2C230' };
+const claveMarca = (n) => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+function colorSugerido(nombre) { const k = claveMarca(nombre); const f = Object.keys(COLOR_SUGERIDO).find((x) => k.includes(x)); return f ? COLOR_SUGERIDO[f] : '#8E8E93'; }
+
+function renderMarca() {
+  const c = $('#tab-marca'); c.innerHTML = '';
+  const dueno = !S.yo || S.yo.rol === 'dueno';
+  if (!S.empresas.length) { c.appendChild(el('<div class="card muted">Primero agrega una marca.</div>')); return; }
+  if (!S.empresas.some((e) => e.id === MK.emp)) MK.emp = S.empresas[0].id;
+  const e = S.empresas.find((x) => x.id === MK.emp);
+  const pf = e.portafolio || {};
+  const q = pf.quienes || {}, idn = pf.identidad || {}, tn = pf.tono || {}, rv = e.revisor || {};
+  const col = idn.color || colorSugerido(e.nombre);
+  const ro = dueno ? '' : 'readonly';
+  const ta = (id, val, ph, rows = 3) => `<textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}" ${ro}>${esc(val)}</textarea>`;
+
+  const head = el(`<div class="card" style="border-top:6px solid ${col}"><div class="flex-b"><h2 style="display:flex;gap:10px;align-items:center">${idn.logo ? `<img src="${esc(idn.logo)}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:8px">` : `<span style="width:40px;height:40px;border-radius:10px;background:${col};display:inline-block"></span>`} ${esc(e.nombre)}</h2>
+    <select id="mk-emp" style="max-width:240px">${S.empresas.map((x) => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
+    <div class="muted" style="margin-top:4px">${pf.actualizado ? 'Actualizado ' + esc(new Date(pf.actualizado).toLocaleString('es-MX')) : 'Todavía sin llenar'} · El revisor y "Dame ideas" leen de aquí.${dueno ? '' : ' Solo el dueño puede cambiarlo.'}</div>
+    ${dueno && !S.empresas.some((x) => claveMarca(x.nombre).includes('voltum')) ? '<button class="btn sec mini" id="mk-voltum" style="margin-top:8px">＋ Dar de alta VOLTUM</button>' : ''}</div>`);
+  c.appendChild(head);
+  $('#mk-emp', head).onchange = (ev) => { MK.emp = ev.target.value; try { localStorage.setItem('as-mk-emp', MK.emp); } catch (x) {} renderMarca(); };
+  if ($('#mk-voltum', head)) $('#mk-voltum', head).onclick = async () => {
+    if (!confirm('¿Dar de alta VOLTUM (bicicletas eléctricas y accesorios) como marca nueva? Queda sin páginas conectadas hasta que las ligues.')) return;
+    try {
+      const v = await api('/api/empresas', { method: 'POST', body: JSON.stringify({ nombre: 'VOLTUM', rubro: 'bicicletas eléctricas y accesorios' }) });
+      await api('/api/empresas/' + v.id, { method: 'PATCH', body: JSON.stringify({ noMencionar: 'HEYSONG,GTIDE,CELMAXX' }) });
+      await api('/api/marcas/' + v.id, { method: 'PATCH', body: JSON.stringify({ portafolio: { quienes: { descripcion: 'Bicicletas eléctricas y todo lo relacionado.' }, identidad: { color: '#F2C230' } } }) });
+      MK.emp = v.id; toast('VOLTUM dada de alta ✅ Llena su portafolio'); cargar();
+    } catch (x) { toast('⚠️ ' + x.message); }
+  };
+
+  const sec = (titulo, html) => { const d = el(`<div class="card"><h3>${titulo}</h3>${html}</div>`); c.appendChild(d); return d; };
+  sec('🏪 Quiénes somos', `
+    <label>Qué vende y a quién</label>${ta('mk-desc', q.descripcion || '', 'Ej. Distribuidor directo de bocinas HeySong en México')}
+    <label>Dónde se vende</label><input id="mk-donde" value="${esc(q.dondeSeVende || '')}" placeholder="Ej. Solo en tiendas Celmaxx" ${ro}>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>WhatsApp</label><input id="mk-wa" value="${esc(rv.whatsapp || '')}" placeholder="56 6722 6620" ${ro}></div>
+    <div style="flex:1"><label>Web</label><input id="mk-web" value="${esc(q.web || '')}" placeholder="heysongmexico.com" ${ro}></div></div>
+    <label>Ciudades con tienda (las usa el revisor)</label><input id="mk-suc" value="${esc(rv.sucursales || '')}" placeholder="Tlaxcala, Apizaco, Puebla, CDMX, Veracruz" ${ro}>
+    <label>Tiendas (una por línea: nombre — dirección)</label>${ta('mk-tiendas', (q.tiendas || []).join('\n'), 'Celmaxx 3 Norte — 3 Norte 301, Centro, Puebla', 5)}`);
+  sec('🎨 Identidad', `
+    <div class="row" style="gap:8px;align-items:end"><div><label>Color principal</label><input id="mk-color" type="color" value="${esc(col)}" style="width:70px;height:40px;padding:2px" ${dueno ? '' : 'disabled'}></div>
+    <div style="flex:1"><label>Logo (link de la imagen)</label><input id="mk-logo" value="${esc(idn.logo || '')}" placeholder="https://… o /uploads/…" ${ro}></div></div>
+    <label>Plantillas de diseño (una por línea)</label>${ta('mk-plant', (idn.plantillas || []).join('\n'), 'Ej. heysong-post (claro, foto real, franja naranja)', 2)}`);
+  sec('🗣️ Tono', `
+    <label>Así sí suena (frases o ejemplos, una por línea)</label>${ta('mk-si', (tn.si || []).join('\n'), 'Ej. La prendes y todos preguntan de dónde la sacaste.')}
+    <label>Frases prohibidas (una por línea; el revisor las frena)</label>${ta('mk-no', (tn.prohibidas || []).join('\n'), 'Ej. calidad premium')}
+    <label>Máximo de emojis por publicación</label><input id="mk-emo" type="number" min="0" max="10" value="${tn.maxEmojis != null ? tn.maxEmojis : ''}" placeholder="3" style="max-width:100px" ${ro}>`);
+
+  // Catálogo verificado
+  const cat = sec('📦 Catálogo verificado', `<div class="muted" style="margin-bottom:6px">Si un producto no tiene fuente y fecha de verificación, el agente no puede usar sus datos técnicos ni su precio.</div><div id="mk-cat"></div>${dueno ? '<button class="btn sec mini" id="mk-add">＋ Agregar producto</button>' : ''}`);
+  const filas = (pf.catalogo || []).map((p) => ({ ...p, specs: (p.specs || []).join(', ') }));
+  const pintarCat = () => {
+    const box = $('#mk-cat', cat); box.innerHTML = '';
+    if (!filas.length) box.appendChild(el('<div class="muted">Sin productos todavía.</div>'));
+    filas.forEach((p, i) => {
+      const f = el(`<div class="item" style="padding:10px">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><input class="c-n" value="${esc(p.nombre || '')}" placeholder="Nombre" style="flex:1;min-width:120px" ${ro}><input class="c-p" type="number" value="${p.precio || ''}" placeholder="Precio" style="max-width:110px" ${ro}></div>
+        <input class="c-s" value="${esc(p.specs || '')}" placeholder="Specs separadas por coma: 40 W, 8″, Bass Boost" ${ro}>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><input class="c-f" value="${esc(p.fuente || '')}" placeholder="Fuente oficial (ej. heysong.mx)" style="flex:2;min-width:150px" ${ro}><input class="c-v" type="date" value="${esc(p.verificado || '')}" title="Fecha de verificación" style="flex:1;min-width:130px" ${dueno ? '' : 'disabled'}></div>
+        <div class="muted" style="font-size:12px">${p.verificado ? '✅ Verificado ' + esc(p.verificado) : '⚠️ Sin verificar: el agente no usará sus datos'}${dueno ? ' · <button class="btn danger mini c-x" style="padding:1px 8px">Quitar</button>' : ''}</div></div>`);
+      const sync = () => Object.assign(filas[i], { nombre: $('.c-n', f).value, precio: $('.c-p', f).value, specs: $('.c-s', f).value, fuente: $('.c-f', f).value, verificado: $('.c-v', f).value });
+      f.querySelectorAll('input').forEach((x) => (x.oninput = sync));
+      if ($('.c-x', f)) $('.c-x', f).onclick = () => { filas.splice(i, 1); pintarCat(); };
+      box.appendChild(f);
+    });
+  };
+  pintarCat();
+  if ($('#mk-add', cat)) $('#mk-add', cat).onclick = () => { filas.push({ nombre: '', specs: '', precio: '', fuente: '', verificado: '' }); pintarCat(); };
+
+  // Biblioteca: fotos reales + diseños ya publicados
+  const fotos = (S.biblioteca || []).filter((f) => f.empresaId === e.id).slice(-12).reverse();
+  const disenos = S.publicaciones.filter((p) => p.empresaId === e.id && p.estado === 'publicado' && p.imagenUrl).slice(-12).reverse();
+  sec('🖼️ Biblioteca', `<div class="muted">Fotos reales (súbelas en "Qué funciona e ideas") y diseños ya publicados.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:8px">${fotos.map((f) => `<img src="${esc(f.url)}" alt="${esc(f.producto || 'Foto real')}" title="📷 ${esc(f.producto || 'Foto real')}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;outline:2px solid var(--green)">`).join('')}
+    ${disenos.map((p) => `<img src="${esc(p.imagenUrl)}" alt="Diseño publicado" title="Publicado ${esc(String(p.publicado || '').slice(0, 10))}" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px">`).join('') || ''}</div>
+    ${!fotos.length && !disenos.length ? '<div class="muted" style="margin-top:6px">Todavía no hay fotos ni diseños publicados.</div>' : ''}`);
+
+  // Historial y aprendizajes
+  const ap = sec('📈 Historial y aprendizajes', `
+    <label>Aprendizajes (uno por línea; "Dame ideas" los usa)</label>${ta('mk-apr', (pf.aprendizajes || []).join('\n'), 'Ej. Nunca publicar de madrugada: la de las 2 am tuvo 0 reacciones.', 4)}
+    <button class="btn sec mini" id="mk-res" style="margin-top:6px">↻ Traer conclusiones de resultados reales</button><div id="mk-resbox" class="muted" style="margin-top:6px"></div>
+    <div style="margin-top:10px"><b>Últimas publicadas</b>${S.publicaciones.filter((p) => p.empresaId === e.id && p.estado === 'publicado').slice(-8).reverse().map((p) => `<div class="muted" style="padding:3px 0;font-size:13px">${esc(String(p.publicado || '').slice(0, 16).replace('T', ' '))} · ${esc(p.plataforma)} · ${esc(String(p.texto || '').slice(0, 70))}</div>`).join('') || '<div class="muted">Ninguna todavía.</div>'}</div>`);
+  $('#mk-res', ap).onclick = async () => {
+    $('#mk-resbox', ap).textContent = 'Leyendo resultados de Meta…';
+    try {
+      const r = await api('/api/resultados/' + e.id + '?forzar=1');
+      const box = $('#mk-resbox', ap); box.innerHTML = '';
+      (r.conclusiones || []).forEach((t) => { const d = el(`<div style="padding:3px 0">💡 ${esc(t)} ${dueno ? '<button class="btn sec mini" style="padding:1px 8px">Agregar</button>' : ''}</div>`); if ($('button', d)) $('button', d).onclick = () => { const a = $('#mk-apr'); a.value = (a.value.trim() ? a.value.trim() + '\n' : '') + t; }; box.appendChild(d); });
+      (r.avisos || []).forEach((t) => box.appendChild(el(`<div style="color:var(--orange)">⚠️ ${esc(t)}</div>`)));
+    } catch (x) { $('#mk-resbox', ap).textContent = x.message; }
+  };
+
+  if (dueno) {
+    const g = el('<div class="card"><button class="btn" id="mk-save">💾 Guardar portafolio de ' + esc(e.nombre) + '</button></div>');
+    c.appendChild(g);
+    $('#mk-save', g).onclick = async () => {
+      const v = (id) => $('#' + id).value;
+      const portafolio = {
+        quienes: { descripcion: v('mk-desc'), dondeSeVende: v('mk-donde'), web: v('mk-web'), tiendas: v('mk-tiendas') },
+        identidad: { color: v('mk-color'), logo: v('mk-logo'), plantillas: v('mk-plant') },
+        tono: { si: v('mk-si'), prohibidas: v('mk-no'), maxEmojis: v('mk-emo') },
+        catalogo: filas.map((p) => ({ ...p, specs: String(p.specs || '').split(',') })),
+        aprendizajes: v('mk-apr'),
+      };
+      try {
+        await api('/api/empresas/' + e.id, { method: 'PATCH', body: JSON.stringify({ revisor: { ...rv, whatsapp: v('mk-wa'), sucursales: v('mk-suc') } }) });
+        await api('/api/marcas/' + e.id, { method: 'PATCH', body: JSON.stringify({ portafolio }) });
+        toast('Portafolio guardado ✅'); cargar();
+      } catch (x) { toast('⚠️ ' + x.message); }
+    };
+  }
+}
+
 // ---------- EQUIPO (solo dueño) ----------
 async function renderEquipo() {
   const c = $('#tab-equipo'); c.innerHTML = '';

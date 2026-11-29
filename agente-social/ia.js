@@ -105,6 +105,8 @@ async function generarIdeas({ empresa, resumen, fotos, cantidad }) {
       `Las que mejor funcionaron: ${resumen.mejores.map((m) => `[${m.red} ${m.tipo}] ${m.texto.slice(0, 80)}`).join(' | ')}\n` +
       `Las que peor: ${resumen.peores.map((m) => `[${m.red} ${m.tipo}] ${m.texto.slice(0, 80)}`).join(' | ')}`
     : 'Todavía no hay resultados medidos: propón una mezcla variada para empezar a aprender.';
+  // Portafolio de la marca: catálogo verificado, tono y aprendizajes (única fuente de datos ciertos)
+  const pf = require('./marca').resumenParaIA(empresa);
 
   if (!hayClave) {
     return Array.from({ length: n }, (_, i) => ({
@@ -120,7 +122,7 @@ async function generarIdeas({ empresa, resumen, fotos, cantidad }) {
     `Hoy es ${new Date().toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full' })}. ` +
     `NO inventes precios, promociones, descuentos ni envíos gratis. ` + TONO_REAL;
   const user =
-    `${datos}\n\nFotos reales disponibles (número: producto — nota):\n${listaFotos}\n\n` +
+    `${pf ? 'PORTAFOLIO DE LA MARCA:\n' + pf + '\n\n' : ''}${datos}\n\nFotos reales disponibles (número: producto — nota):\n${listaFotos}\n\n` +
     `Propón ${n} publicaciones distintas para Instagram y Facebook. Usa primero las fotos reales (pon su número en "foto"); ` +
     `si ninguna sirve, pon null y di en "porque" qué foto o video real conviene tomar (ej. prueba de sonido, unboxing, cliente en tienda). ` +
     `Estilo humano premium: las publicaciones normales llevan foto o video REAL de la lista; nunca propongas imágenes de IA salvo una portada de promo, y como máximo 1 de cada 4 ideas. ` +
