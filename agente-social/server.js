@@ -20,6 +20,9 @@ const spots = require('./spots');
 const tienda = require('./tienda');
 const resultados = require('./resultados');
 const revisor = require('./revisor');
+const usuarios = require('./usuarios');
+const marca = require('./marca');
+const portafolio = require('./portafolio');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -78,7 +81,7 @@ const igual = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
 // La tienda la abre cualquiera; las acciones del dueno se validan con su PIN (header X-Tienda-Pin).
 function esPublica(ruta) {
   if (ruta.includes('..')) return false;
-  return ruta === '/webhook/whatsapp' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto|tienda-musica)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
+  return ruta === '/webhook/whatsapp' || ruta === '/portafolio' || /^\/(feed|widget|uploads|generated|tienda|tienda-foto|tienda-musica)\//.test(ruta) || /^\/api\/(bot|tienda)\//.test(ruta);
 }
 
 // Devuelve true si puede pasar; si no, ya respondio. Sin PANEL_PASSWORD el panel queda cerrado.
@@ -89,9 +92,16 @@ function autorizar(req, res) {
     enviarJSON(res, 503, { error: 'Panel cerrado: define PANEL_PASSWORD (12 caracteres o mas) en Render > Environment.' });
     return false;
   }
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (usuarios.bloqueada(ip)) { enviarJSON(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' }); return false; }
   const basic = /^Basic (.+)$/i.exec(req.headers.authorization || '');
-  const dado = basic ? Buffer.from(basic[1], 'base64').toString('utf8').replace(/^[^:]*:/, '') : '';
-  if (!igual(dado, clave)) {
+  const par = basic ? Buffer.from(basic[1], 'base64').toString('utf8') : '';
+  const nombre = par.includes(':') ? par.slice(0, par.indexOf(':')) : '';
+  const dado = par.includes(':') ? par.slice(par.indexOf(':') + 1) : '';
+  // Cada persona entra con su usuario y clave; con PANEL_PASSWORD (cualquier usuario) entra el dueño
+  req.usuario = dado ? usuarios.identificar(estado.usuarios, nombre, dado, (c) => igual(c, clave)) : null;
+  if (!req.usuario) {
+    if (basic) usuarios.fallo(ip);
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Agente Social", charset="UTF-8"', 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Contraseña requerida');
     return false;
@@ -128,6 +138,17 @@ async function servirImagen(req, res, ruta) {
   if (!buf) return servirEstatico(req, res);
   res.writeHead(200, { 'Content-Type': MIME[path.extname(ruta)] || 'application/octet-stream' });
   res.end(buf);
+}
+
+// Bitácora general (usuarios, marcas, ajustes): las últimas 500 acciones
+function bitacora(yo, accion, detalle) {
+  estado.bitacora.push({ quien: yo ? yo.usuario : 'sistema', rol: yo ? yo.rol : 'sistema', accion, detalle: detalle || '', fecha: new Date().toISOString() });
+  if (estado.bitacora.length > 500) estado.bitacora = estado.bitacora.slice(-500);
+}
+// Marketing: solo sale sin el dueño si el revisor da 8+ y el ajuste está encendido
+function puedeSalirSinDueno(yo, r) {
+  if (!yo || yo.rol === 'dueno') return true;
+  return estado.control.marketingSinAprobacion !== false && r.aprobado && r.nota >= usuarios.UMBRAL.marketing;
 }
 
 function buscar(coleccion, idBuscado) {
@@ -181,6 +202,72 @@ async function manejarAPI(req, res, ruta) {
   if (recurso === 'videos' && !partes[2] && req.method === 'POST') return subirVideo(req, res);
   if (recurso === 'videos' && partes[2] && req.method === 'GET') return servirVideo(req, res, partes[2]);
   const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) ? await leerBody(req) : {};
+  const yo = req.usuario || { usuario: 'dueño', rol: 'dueno' };
+  const negado = usuarios.negado(yo, recurso, req.method, partes);
+  if (negado) return enviarJSON(res, 403, { error: negado });
+
+  // Quién soy (para que el panel muestre solo lo que me toca)
+  if (recurso === 'yo' && req.method === 'GET') return enviarJSON(res, 200, { ...yo, umbral: usuarios.UMBRAL[yo.rol] });
+
+  // ----- Equipo (solo dueño): crear, cambiar clave, cambiar rol, desactivar -----
+  if (recurso === 'usuarios') {
+    if (req.method === 'GET') return enviarJSON(res, 200, { usuarios: estado.usuarios.map(usuarios.publico) });
+    if (req.method === 'POST' && !partes[2]) {
+      const err = usuarios.validarNuevo(estado.usuarios, body);
+      if (err) return enviarJSON(res, 400, { error: err });
+      const u = { id: id(), usuario: String(body.usuario).trim().toLowerCase(), nombre: String(body.nombre || '').trim().slice(0, 60), rol: body.rol, activo: true, creado: new Date().toISOString(), creadoPor: yo.usuario, ...usuarios.hashClave(body.clave) };
+      estado.usuarios.push(u);
+      bitacora(yo, 'creó usuario', u.usuario + ' (' + usuarios.NOMBRE_ROL[u.rol] + ')');
+      guardar();
+      return enviarJSON(res, 201, usuarios.publico(u));
+    }
+    if (req.method === 'PATCH' && partes[2]) {
+      const u = buscar('usuarios', partes[2]);
+      if (!u) return enviarJSON(res, 404, { error: 'Usuario no encontrado' });
+      if (body.clave !== undefined) {
+        const err = usuarios.validarClave(body.clave);
+        if (err) return enviarJSON(res, 400, { error: err });
+        Object.assign(u, usuarios.hashClave(body.clave));
+        bitacora(yo, 'cambió la clave de', u.usuario);
+      }
+      if (typeof body.activo === 'boolean') { u.activo = body.activo; bitacora(yo, body.activo ? 'reactivó a' : 'desactivó a', u.usuario); }
+      if (usuarios.ROLES.includes(body.rol) && body.rol !== u.rol) { u.rol = body.rol; bitacora(yo, 'cambió el rol de', u.usuario + ' a ' + usuarios.NOMBRE_ROL[u.rol]); }
+      if (typeof body.nombre === 'string') u.nombre = body.nombre.trim().slice(0, 60);
+      guardar();
+      return enviarJSON(res, 200, usuarios.publico(u));
+    }
+  }
+  // Ajustes del dueño
+  if (recurso === 'ajustes' && req.method === 'PATCH') {
+    if (typeof body.marketingSinAprobacion === 'boolean') {
+      estado.control.marketingSinAprobacion = body.marketingSinAprobacion;
+      bitacora(yo, body.marketingSinAprobacion ? 'permitió que marketing publique si el revisor aprueba' : 'pidió aprobar todo lo de marketing');
+    }
+    guardar();
+    return enviarJSON(res, 200, { control: estado.control });
+  }
+  // Portafolio de marca (solo dueño lo cambia; todos lo ven en /api/estado)
+  if (recurso === 'marcas' && partes[2] && req.method === 'PATCH') {
+    const e = buscar('empresas', partes[2]);
+    if (!e) return enviarJSON(res, 404, { error: 'Marca no encontrada' });
+    e.portafolio = marca.limpiar(body.portafolio || {});
+    bitacora(yo, 'actualizó el portafolio de', e.nombre);
+    guardar();
+    return enviarJSON(res, 200, e);
+  }
+  // Portafolio público: el dueño elige qué se muestra; los números son una foto que él actualiza
+  if (recurso === 'portafolio' && !partes[2] && req.method === 'PATCH') {
+    estado.portafolio = portafolio.limpiar(body, estado.portafolio);
+    bitacora(yo, estado.portafolio.activo ? 'actualizó el portafolio público' : 'apagó el portafolio público');
+    guardar();
+    return enviarJSON(res, 200, { portafolio: estado.portafolio });
+  }
+  if (recurso === 'portafolio' && partes[2] === 'resultados' && req.method === 'POST') {
+    const r = await portafolio.actualizarResultados(estado, resultados);
+    guardar();
+    return enviarJSON(res, 200, { ...r, portafolio: estado.portafolio });
+  }
+  if (recurso === 'bitacora' && req.method === 'GET') return enviarJSON(res, 200, { bitacora: estado.bitacora.slice(-200).reverse() });
 
   // Nueva publicacion de video: una por cada red elegida, todas con el mismo video
   if (recurso === 'publicaciones' && !partes[2] && req.method === 'POST') {
@@ -208,6 +295,7 @@ async function manejarAPI(req, res, ruta) {
       }));
       if (!creadas.length) return enviarJSON(res, 400, { error: 'TikTok solo acepta video' });
     }
+    creadas.forEach((p) => usuarios.anotar(p, yo, 'creó'));
     estado.publicaciones.push(...creadas);
     guardar();
     return enviarJSON(res, 201, { publicaciones: creadas });
@@ -218,7 +306,8 @@ async function manejarAPI(req, res, ruta) {
 
   // Estado general (todo lo que necesita el panel)
   if (recurso === 'estado' && req.method === 'GET') {
-    return enviarJSON(res, 200, { ...estado, iaActiva: ia.hayClave, modelo: ia.MODELO, imagenActiva: imagen.hayImagen, datos: store.modo, datosMotivo: store.motivo });
+    const vista = { ...estado, usuarios: yo.rol === 'dueno' ? estado.usuarios.map(usuarios.publico) : [], bitacora: undefined, yo: { ...yo, umbral: usuarios.UMBRAL[yo.rol] } };
+    return enviarJSON(res, 200, { ...vista, iaActiva: ia.hayClave, modelo: ia.MODELO, imagenActiva: imagen.hayImagen, datos: store.modo, datosMotivo: store.motivo });
   }
 
   // Resultados reales (Meta) de una marca: ranking de mejores y peores y por qué
@@ -275,6 +364,7 @@ async function manejarAPI(req, res, ruta) {
           idea: { formato: idea.formato, porque: idea.porque, fotoId: foto ? foto.id : null }, creado: new Date().toISOString(),
         };
       });
+      creadas.forEach((p) => usuarios.anotar(p, yo, 'creó', 'Dame ideas'));
       estado.publicaciones.push(...creadas);
       guardar();
       return enviarJSON(res, 201, { publicaciones: creadas, conResultados: !!(resumen && resumen.total) });
@@ -534,6 +624,7 @@ async function manejarAPI(req, res, ruta) {
         creado: new Date().toISOString(),
       };
       estado.empresas.push(empresa);
+      bitacora(yo, 'creó la marca', empresa.nombre);
       guardar();
       return enviarJSON(res, 201, empresa);
     }
@@ -553,10 +644,12 @@ async function manejarAPI(req, res, ruta) {
           sucursales: String(r.sucursales || '').trim().slice(0, 300),
         };
       }
+      bitacora(yo, 'cambió la marca', e.nombre + ': ' + Object.keys(body).join(', '));
       guardar();
       return enviarJSON(res, 200, e);
     }
     if (req.method === 'DELETE' && partes[2]) {
+      bitacora(yo, 'borró la marca', (buscar('empresas', partes[2]) || {}).nombre || partes[2]);
       estado.empresas = estado.empresas.filter((e) => e.id !== partes[2]);
       estado.publicaciones = estado.publicaciones.filter((p) => p.empresaId !== partes[2]);
       estado.mensajes = estado.mensajes.filter((m) => m.empresaId !== partes[2]);
@@ -590,6 +683,7 @@ async function manejarAPI(req, res, ruta) {
           fechaProgramada: null,
           creado: new Date().toISOString(),
         };
+        usuarios.anotar(pub, yo, 'creó', 'con IA');
         estado.publicaciones.push(pub);
         return pub;
       });
@@ -640,6 +734,7 @@ async function manejarAPI(req, res, ruta) {
     if (!pub) return enviarJSON(res, 404, { error: 'Publicacion no encontrada' });
 
     if (req.method === 'DELETE') {
+      if (pub.estado === 'publicado' && yo.rol !== 'dueno') return enviarJSON(res, 403, { error: 'Solo el dueño puede borrar publicaciones que ya salieron.' });
       estado.publicaciones = estado.publicaciones.filter((p) => p.id !== pub.id);
       guardar();
       // El video se borra solo cuando ya ninguna publicacion lo usa
@@ -658,12 +753,14 @@ async function manejarAPI(req, res, ruta) {
         pub.resultadoPublicacion = null; pub.ultimoError = null; pub.intentos = 0;
         if (pub.estado === 'fallido') pub.estado = 'borrador';
       }
+      const antes = JSON.stringify([pub.texto, pub.hashtags, pub.imagenUrl, pub.formato, pub.imagenes]);
       if (typeof body.texto === 'string') pub.texto = body.texto;
       if (typeof body.imagenUrl === 'string' && body.imagenUrl !== pub.imagenUrl) { pub.imagenUrl = body.imagenUrl; pub.imagenIA = false; pub.diseno = null; }
       if (Array.isArray(body.hashtags)) pub.hashtags = body.hashtags.filter((h) => typeof h === 'string' && h.trim()).map((h) => h.trim()).slice(0, 30);
       if (adapters.FORMATOS.includes(body.formato)) pub.formato = body.formato;
       if (Array.isArray(body.imagenes)) pub.imagenes = body.imagenes.filter((u) => typeof u === 'string' && /^(\/uploads\/|\/generated\/|https?:\/\/)/.test(u)).slice(0, 10);
-      if (body.accion === 'aprobar') pub.estado = 'aprobado';
+      if (antes !== JSON.stringify([pub.texto, pub.hashtags, pub.imagenUrl, pub.formato, pub.imagenes])) usuarios.anotar(pub, yo, 'editó');
+      if (body.accion === 'aprobar') { pub.estado = 'aprobado'; usuarios.anotar(pub, yo, 'aprobó'); }
       if (body.accion === 'descartar') { if (pub.estado === 'publicado') return enviarJSON(res, 409, { error: 'Ya se publicó' }); pub.estado = 'descartado'; }
       if (body.accion === 'recuperar' && pub.estado === 'descartado') pub.estado = 'borrador';
       if (body.accion === 'programar') {
@@ -673,13 +770,22 @@ async function manejarAPI(req, res, ruta) {
         pub.revision = r;
         if (!r.aprobado) {
           pub.estado = 'revision';
+          usuarios.anotar(pub, yo, 'intentó programar', 'el revisor la frenó (' + r.nota + '/10)');
           guardar();
           return enviarJSON(res, 422, { error: revisor.resumen(r), revision: r, publicacion: pub });
         }
-        pub.estado = 'programado';
         pub.fechaProgramada = body.fecha || null;
         pub.intentos = 0;
         pub.ultimoError = null;
+        if (!puedeSalirSinDueno(yo, r)) {
+          pub.estado = 'pendiente_dueno';
+          usuarios.anotar(pub, yo, 'pidió aprobación', 'revisor ' + r.nota + '/10');
+          guardar();
+          return enviarJSON(res, 202, { aviso: estado.control.marketingSinAprobacion === false ? 'Quedó pendiente: el dueño aprueba todo lo de marketing.' : `Quedó pendiente del dueño: el revisor dio ${r.nota}/10 y marketing necesita 8 o más.`, publicacion: pub });
+        }
+        pub.estado = 'programado';
+        pub.programadoPor = { usuario: yo.usuario, rol: yo.rol };
+        usuarios.anotar(pub, yo, 'programó', String(pub.fechaProgramada || ''));
       }
       guardar();
       return enviarJSON(res, 200, pub);
@@ -780,11 +886,18 @@ async function manejarAPI(req, res, ruta) {
         guardar();
         return enviarJSON(res, 422, { error: revisor.resumen(rev), revision: rev, publicacion: pub });
       }
+      if (!puedeSalirSinDueno(yo, rev)) {
+        pub.estado = 'pendiente_dueno';
+        usuarios.anotar(pub, yo, 'pidió aprobación', 'revisor ' + rev.nota + '/10');
+        guardar();
+        return enviarJSON(res, 202, { aviso: 'Quedó pendiente de aprobación del dueño.', publicacion: pub });
+      }
       const pubEnvio = { ...pub, imagenUrl: absolutizar(pub.imagenUrl, base) };
       const resultado = await adapters.publicar(pub.plataforma, pubEnvio, empresa);
       if (resultado.ok && !resultado.simulado) {
         pub.estado = 'publicado';
         pub.publicado = new Date().toISOString();
+        usuarios.anotar(pub, yo, 'publicó');
       }
       pub.resultadoPublicacion = resultado;
       guardar();
@@ -1074,6 +1187,11 @@ async function atender(req, res) {
   }
   if (ruta === '/webhook/whatsapp' && req.method === 'GET') return verificarWebhookWhatsApp(req, res);
   if (ruta === '/webhook/whatsapp' && req.method === 'POST') return recibirWebhookWhatsApp(req, res);
+  if (ruta === '/portafolio') {
+    const html = portafolio.render(estado);
+    res.writeHead(html ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(html || '<!doctype html><meta charset="utf-8"><title>Portafolio</title><p style="font-family:sans-serif;padding:40px">Portafolio no disponible por ahora.</p>');
+  }
   if (ruta.startsWith('/feed/')) return manejarFeed(req, res, ruta);
   if (ruta.startsWith('/widget/')) return manejarWidget(req, res, ruta);
   if (/^\/(uploads|generated)\//.test(ruta)) return servirImagen(req, res, ruta);

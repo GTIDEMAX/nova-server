@@ -752,3 +752,86 @@ test('tienda: la música solo sirve los mp3 de su lista (con rangos) y el diseñ
   assert.deepEqual(await enDom('/tienda-musica/prueba-1.mp3'), { status: 200, tipo: 'audio/mpeg' });
   assert.equal((await enDom('/tienda-musica/fuera-de-lista.mp3')).status, 404);
 });
+
+test('equipo: marketing entra con su clave, no toca marcas ni usuarios, y lo que programa sale solo con 8+', async () => {
+  const como = (u, c) => async (ruta, method = 'GET', body) => {
+    const r = await fetch(base + ruta, { method, headers: { authorization: 'Basic ' + Buffer.from(u + ':' + c).toString('base64'), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    return { status: r.status, ...(await r.json().catch(() => ({}))) };
+  };
+  // el dueño (PANEL_PASSWORD) crea a marketing; la clave corta se rechaza
+  assert.match((await api('/api/usuarios', 'POST', { usuario: 'ana', rol: 'marketing', clave: 'corta' })).error, /10 caracteres/);
+  const ana = await api('/api/usuarios', 'POST', { usuario: 'Ana', nombre: 'Ana López', rol: 'marketing', clave: 'clave-de-ana-123' });
+  assert.equal(ana.usuario, 'ana'); assert.equal(ana.hash, undefined);
+  const mk = como('ana', 'clave-de-ana-123');
+  assert.equal((await mk('/api/yo')).rol, 'marketing');
+  assert.equal((await como('ana', 'otra-clave-mala')('/api/yo')).status, 401);
+  const est = await mk('/api/estado');
+  assert.deepEqual(est.usuarios, []); assert.equal(est.bitacora, undefined);
+  assert.ok(!JSON.stringify(await api('/api/estado')).includes('"hash"'), 'el dueño tampoco recibe hashes');
+
+  // lo que marketing no puede hacer
+  const emp = await api('/api/empresas', 'POST', { nombre: 'Marca Equipo' });
+  assert.equal((await mk('/api/empresas/' + emp.id, 'PATCH', { noMencionar: 'x' })).status, 403);
+  assert.equal((await mk('/api/empresas', 'POST', { nombre: 'Otra' })).status, 403);
+  assert.equal((await mk('/api/usuarios', 'POST', { usuario: 'beto', rol: 'dueno', clave: 'clave-de-beto-123' })).status, 403);
+  assert.equal((await mk('/api/ajustes', 'PATCH', { marketingSinAprobacion: true })).status, 403);
+
+  // marketing crea y programa: texto limpio sin IA conectada da 9/10 -> sale
+  const nueva = async (texto) => {
+    const { publicaciones: [p] } = await mk('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['facebook'], formato: 'publicacion', texto });
+    return p;
+  };
+  const p1 = await nueva('Ya llegó la bocina nueva a la tienda, pásate a escucharla este fin de semana.');
+  const r1 = await mk('/api/publicaciones/' + p1.id, 'PATCH', { accion: 'programar', fecha: '2099-01-01T19:00' });
+  assert.equal(r1.estado, 'programado', JSON.stringify(r1.revision || r1));
+  assert.deepEqual(r1.historial.map((h) => h.quien + ':' + h.accion), ['ana:creó', 'ana:programó']);
+  // con 2 avisos (emojis y mayúsculas) la nota baja a 7: el revisor aprueba pero marketing necesita 8 -> pendiente del dueño
+  const p2 = await nueva('Ya llegó 🔊🎉🎶🔥 la bocina NUEVA PARA TODA la FIESTA de diciembre.');
+  const r2 = await mk('/api/publicaciones/' + p2.id, 'PATCH', { accion: 'programar', fecha: '2099-01-01T19:00' });
+  assert.equal(r2.status, 202); assert.equal(r2.publicacion.estado, 'pendiente_dueno');
+  // el dueño sí la puede programar (umbral 7)
+  assert.equal((await api('/api/publicaciones/' + p2.id, 'PATCH', { accion: 'programar', fecha: '2099-01-01T19:00' })).estado, 'programado');
+  // si el dueño apaga el ajuste, todo lo de marketing pasa por él
+  await api('/api/ajustes', 'PATCH', { marketingSinAprobacion: false });
+  const p3 = await nueva('La bocina que pidieron ya está en tienda, aparta la tuya por mensaje.');
+  assert.equal((await mk('/api/publicaciones/' + p3.id, 'PATCH', { accion: 'programar', fecha: '2099-01-01T19:00' })).publicacion.estado, 'pendiente_dueno');
+  await api('/api/ajustes', 'PATCH', { marketingSinAprobacion: true });
+
+  // desactivada no entra; la bitácora registra quién hizo qué
+  await api('/api/usuarios/' + ana.id, 'PATCH', { activo: false });
+  assert.equal((await mk('/api/yo')).status, 401);
+  const bit = (await api('/api/bitacora')).bitacora.map((b) => b.accion);
+  assert.ok(bit.includes('creó usuario') && bit.includes('desactivó a') && bit.includes('pidió aprobar todo lo de marketing'));
+});
+
+test('usuarios: hash con sal, permisos y bloqueo por intentos', () => {
+  const u = require('./usuarios');
+  const a = { usuario: 'x', ...u.hashClave('una-clave-larga') }, b = u.hashClave('una-clave-larga');
+  assert.notEqual(a.hash, b.hash, 'misma clave, distinto hash por la sal');
+  assert.ok(u.claveCorrecta(a, 'una-clave-larga')); assert.ok(!u.claveCorrecta(a, 'otra'));
+  const mk = { rol: 'marketing' };
+  assert.ok(u.negado(mk, 'tiendas', 'GET', [])); assert.ok(u.negado(mk, 'programador', 'PATCH', []));
+  assert.equal(u.negado(mk, 'publicaciones', 'PATCH', []), ''); assert.equal(u.negado(mk, 'biblioteca', 'POST', []), '');
+  assert.equal(u.negado({ rol: 'dueno' }, 'usuarios', 'POST', []), '');
+  for (let i = 0; i < 10; i++) u.fallo('10.9.9.9');
+  assert.ok(u.bloqueada('10.9.9.9')); assert.ok(!u.bloqueada('10.9.9.8'));
+});
+
+test('portafolio público: apagado no se ve; solo sale lo que el dueño marca y ya se publicó; marketing no lo cambia', async () => {
+  assert.equal((await fetch(base + '/portafolio')).status, 404);
+  const emp = await api('/api/empresas', 'POST', { nombre: 'Marca Vitrina' });
+  const { publicaciones: [p] } = await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['facebook'], formato: 'publicacion', texto: 'Borrador' });
+  await api('/api/portafolio', 'PATCH', { activo: true, titulo: 'Contenido que vende', marcas: [emp.id], publicaciones: [p.id, 'javascript:x'], whatsapp: '52 222 123 4567', correo: 'no-es-correo' });
+  const pf = (await api('/api/estado')).portafolio;
+  assert.deepEqual(pf.publicaciones, [p.id]); assert.equal(pf.whatsapp, '522221234567'); assert.equal(pf.correo, '');
+  const html = await (await fetch(base + '/portafolio')).text();
+  assert.match(html, /Contenido que vende/); assert.match(html, /Marca Vitrina/);
+  assert.doesNotMatch(html, /Borrador/, 'un borrador nunca sale en el portafolio');
+  assert.match(html, /wa\.me\/522221234567/);
+  // marketing no puede cambiarlo
+  const err = await api('/api/usuarios', 'POST', { usuario: 'mkt2', rol: 'marketing', clave: 'clave-de-mkt-123' });
+  const r = await fetch(base + '/api/portafolio', { method: 'PATCH', headers: { authorization: 'Basic ' + Buffer.from('mkt2:clave-de-mkt-123').toString('base64'), 'content-type': 'application/json' }, body: '{"activo":false}' });
+  assert.equal(r.status, 403); assert.ok(err.id);
+  await api('/api/portafolio', 'PATCH', { activo: false });
+  assert.equal((await fetch(base + '/portafolio')).status, 404);
+});

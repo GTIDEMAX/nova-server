@@ -224,6 +224,8 @@ button.btn.mini, a.btn.mini { padding: 7px 13px; font-size: 13.5px; margin: 0; }
 .e-aprobado, .e-respondido { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
 .e-programado { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); }
 .e-publicado { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
+.e-pendiente_dueno { background: color-mix(in srgb, var(--indigo) 18%, transparent); color: var(--indigo); }
+[data-rol="marketing"] .solo-dueno { display: none !important; }
 .e-revision { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
 .e-fallido, .e-pendiente { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
 .e-descartado { background: var(--fill); color: var(--label3); }
@@ -307,6 +309,9 @@ small.hs { color: var(--teal); }
   <button class="sb-item" data-ir="web"><i style="background:var(--teal)">🌐</i>Mi web</button>
   <button class="sb-item" data-ir="reportes"><i style="background:var(--blue)">📊</i>Reportes</button>
   <button class="sb-item" data-ir="aprende"><i style="background:var(--yellow,#ffcc00)">💡</i>Qué funciona e ideas</button>
+  <button class="sb-item" data-ir="marca"><i style="background:var(--pink)">🧠</i>Portafolio de marca</button>
+  <button class="sb-item solo-dueno" data-ir="portafolio"><i style="background:var(--teal)">✨</i>Portafolio público</button>
+  <button class="sb-item solo-dueno" data-ir="equipo"><i style="background:var(--indigo)">👥</i>Equipo</button>
   <div class="sb-pie"><button class="sb-item" data-ir="mas"><i style="background:#8e8e93">⚙︎</i>Estado del sistema</button></div>
 </aside>
 <div id="main">
@@ -335,7 +340,11 @@ small.hs { color: var(--teal); }
       <button class="lrow" data-ir="web"><div class="ri" style="background:var(--teal)">🌐</div><div class="rt"><b>Mi web</b><span>Feed y widget para tu página</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="reportes"><div class="ri" style="background:var(--blue)">📊</div><div class="rt"><b>Reportes</b><span>Cómo van tus publicaciones</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="aprende"><div class="ri" style="background:var(--yellow,#ffcc00)">💡</div><div class="rt"><b>Qué funciona e ideas</b><span>Resultados reales, fotos reales y Dame ideas</span></div><span class="chev">›</span></button>
+      <button class="lrow" data-ir="marca"><div class="ri" style="background:var(--pink)">🧠</div><div class="rt"><b>Portafolio de marca</b><span>Quiénes somos, tono, catálogo verificado y aprendizajes</span></div><span class="chev">›</span></button>
+      <button class="lrow solo-dueno" data-ir="portafolio"><div class="ri" style="background:var(--teal)">✨</div><div class="rt"><b>Portafolio público</b><span>Tu trabajo para conseguir clientes: tú eliges qué se ve</span></div><span class="chev">›</span></button>
+      <button class="lrow solo-dueno" data-ir="equipo"><div class="ri" style="background:var(--indigo)">👥</div><div class="rt"><b>Equipo</b><span>Usuarios, permisos y quién hizo qué</span></div><span class="chev">›</span></button>
     </div>
+    <div class="group"><div class="lrow"><div class="ri" style="background:#8e8e93">🔑</div><div class="rt"><b>Entraste como</b><span id="yoBadge">…</span></div></div></div>
     <div id="tiendasMas"></div>
   </section>
   <section id="tab-empresas" hidden></section>
@@ -345,6 +354,9 @@ small.hs { color: var(--teal); }
   <section id="tab-web" hidden></section>
   <section id="tab-reportes" hidden></section>
   <section id="tab-aprende" hidden></section>
+  <section id="tab-equipo" hidden></section>
+  <section id="tab-marca" hidden></section>
+  <section id="tab-portafolio" hidden></section>
 </div>
 
 <nav class="tabbar" aria-label="Secciones">
@@ -408,6 +420,10 @@ async function cargar(forzar = true) {
   const firma = JSON.stringify(nuevo);
   if (!forzar && firma === firmaS) return;
   firmaS = firma; S = nuevo;
+  const yo = S.yo || { rol: 'dueno', usuario: 'dueño' };
+  document.body.dataset.rol = yo.rol;
+  const yb = $('#yoBadge'); if (yb) yb.textContent = (yo.nombre || yo.usuario) + ' · ' + (yo.rol === 'dueno' ? 'Dueño (todo)' : 'Marketing: lo que programes sale solo si el revisor da ' + (yo.umbral || 8) + ' o más');
+  if (yo.rol !== 'dueno' && (tab === 'equipo' || tab === 'portafolio')) tab = 'hoy';
   const b = $('#iaBadge');
   b.textContent = S.iaActiva ? 'IA activa · '+S.modelo : 'Modo demo (sin ANTHROPIC_API_KEY)';
   b.className = 'badge ' + (S.iaActiva ? 'on' : 'off');
@@ -436,6 +452,9 @@ const VISTAS = {
   web: { t: 'Mi web', tab: 'mas', back: 'mas', k: 'Feed y widget para tu página' },
   reportes: { t: 'Reportes', tab: 'mas', back: 'mas', k: 'Cómo van tus publicaciones' },
   aprende: { t: 'Qué funciona', tab: 'mas', back: 'mas', k: 'Resultados reales, fotos reales e ideas' },
+  equipo: { t: 'Equipo', tab: 'mas', back: 'mas', k: 'Usuarios y permisos' },
+  marca: { t: 'Portafolio de marca', tab: 'mas', back: 'mas', k: 'La fuente de verdad del agente' },
+  portafolio: { t: 'Portafolio público', tab: 'mas', back: 'mas', k: 'Para conseguir clientes' },
 };
 let tab = 'hoy';
 let segAgenda = 'semana';
@@ -445,7 +464,7 @@ function ir(v, opts = {}) {
   if (!VISTAS[v]) v = 'hoy';
   tab = v;
   try { localStorage.setItem('as-vista', v); } catch (e) {}
-  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende'].forEach((s) => {
+  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende', 'equipo', 'marca', 'portafolio'].forEach((s) => {
     const n = $('#tab-' + s); if (n) n.hidden = !(s === v || (s === 'aprobaciones' && v === 'agenda' && segAgenda === 'lista'));
   });
   const V = VISTAS[v];
@@ -472,6 +491,9 @@ function render() {
   if (tab === 'web') renderWeb();
   if (tab === 'reportes') renderReportes();
   if (tab === 'aprende') renderAprende();
+  if (tab === 'equipo') renderEquipo();
+  if (tab === 'marca') renderMarca();
+  if (tab === 'portafolio') renderPortafolio();
   actualizarBadges();
 }
 function actualizarBadges() {
@@ -997,7 +1019,7 @@ function renderEmpresas() {
         : '📡 Facebook/Instagram: sin conectar (publica de práctica)'}</div>
       <div class="muted" style="margin-top:6px">${e.noMencionar ? `🚫 No mencionar: <b>${esc(e.noMencionar)}</b> (si un texto las menciona, no se publica en esta página)` : '🚫 Marcas que no van en esta página: ninguna'}</div>
       <div class="muted" style="margin-top:6px">🔎 Revisor: ${e.revisor && (e.revisor.whatsapp || e.revisor.catalogoUrl || e.revisor.sucursales) ? `WhatsApp <b>${esc(e.revisor.whatsapp||'—')}</b> · catálogo ${e.revisor.catalogoUrl?'<b>conectado</b>':'—'} · sucursales <b>${esc(e.revisor.sucursales||'ninguna')}</b>` : 'sin reglas de la marca (revisa medidas, ortografía y lo general)'}</div>
-      <div class="acciones"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn sec mini b-rev">🔎 Reglas del revisor</button><button class="btn danger mini">Eliminar</button></div>
+      <div class="acciones solo-dueno"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn sec mini b-rev">🔎 Reglas del revisor</button><button class="btn danger mini">Eliminar</button></div>
     </div>`);
     $('.b-meta', item).onclick = async () => {
       let l;
@@ -1109,6 +1131,205 @@ function destinoPublicacion(p) {
   else return '';
   return `<div class="muted" style="margin-top:6px;font-weight:600;color:${ok ? '#7ee2a8' : '#ffb35c'}">${ok ? '📍 Sale en: ' : '⚠️ '}${esc(txt)}</div>`;
 }
+// ---------- PORTAFOLIO DE MARCA ("cerebro de marca") ----------
+const MK = { emp: '' };
+try { MK.emp = localStorage.getItem('as-mk-emp') || ''; } catch (e) {}
+const COLOR_SUGERIDO = { heysong: '#F4A06B', gtide: '#2F7FE0', celmaxx: '#A3C96B', voltum: '#F2C230' };
+const claveMarca = (n) => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+function colorSugerido(nombre) { const k = claveMarca(nombre); const f = Object.keys(COLOR_SUGERIDO).find((x) => k.includes(x)); return f ? COLOR_SUGERIDO[f] : '#8E8E93'; }
+
+function renderMarca() {
+  const c = $('#tab-marca'); c.innerHTML = '';
+  const dueno = !S.yo || S.yo.rol === 'dueno';
+  if (!S.empresas.length) { c.appendChild(el('<div class="card muted">Primero agrega una marca.</div>')); return; }
+  if (!S.empresas.some((e) => e.id === MK.emp)) MK.emp = S.empresas[0].id;
+  const e = S.empresas.find((x) => x.id === MK.emp);
+  const pf = e.portafolio || {};
+  const q = pf.quienes || {}, idn = pf.identidad || {}, tn = pf.tono || {}, rv = e.revisor || {};
+  const col = idn.color || colorSugerido(e.nombre);
+  const ro = dueno ? '' : 'readonly';
+  const ta = (id, val, ph, rows = 3) => `<textarea id="${id}" rows="${rows}" placeholder="${esc(ph)}" ${ro}>${esc(val)}</textarea>`;
+
+  const head = el(`<div class="card" style="border-top:6px solid ${col}"><div class="flex-b"><h2 style="display:flex;gap:10px;align-items:center">${idn.logo ? `<img src="${esc(idn.logo)}" alt="" style="width:40px;height:40px;object-fit:contain;border-radius:8px">` : `<span style="width:40px;height:40px;border-radius:10px;background:${col};display:inline-block"></span>`} ${esc(e.nombre)}</h2>
+    <select id="mk-emp" style="max-width:240px">${S.empresas.map((x) => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></div>
+    <div class="muted" style="margin-top:4px">${pf.actualizado ? 'Actualizado ' + esc(new Date(pf.actualizado).toLocaleString('es-MX')) : 'Todavía sin llenar'} · El revisor y "Dame ideas" leen de aquí.${dueno ? '' : ' Solo el dueño puede cambiarlo.'}</div>
+    ${dueno && !S.empresas.some((x) => claveMarca(x.nombre).includes('voltum')) ? '<button class="btn sec mini" id="mk-voltum" style="margin-top:8px">＋ Dar de alta VOLTUM</button>' : ''}</div>`);
+  c.appendChild(head);
+  $('#mk-emp', head).onchange = (ev) => { MK.emp = ev.target.value; try { localStorage.setItem('as-mk-emp', MK.emp); } catch (x) {} renderMarca(); };
+  if ($('#mk-voltum', head)) $('#mk-voltum', head).onclick = async () => {
+    if (!confirm('¿Dar de alta VOLTUM (bicicletas eléctricas y accesorios) como marca nueva? Queda sin páginas conectadas hasta que las ligues.')) return;
+    try {
+      const v = await api('/api/empresas', { method: 'POST', body: JSON.stringify({ nombre: 'VOLTUM', rubro: 'bicicletas eléctricas y accesorios' }) });
+      await api('/api/empresas/' + v.id, { method: 'PATCH', body: JSON.stringify({ noMencionar: 'HEYSONG,GTIDE,CELMAXX' }) });
+      await api('/api/marcas/' + v.id, { method: 'PATCH', body: JSON.stringify({ portafolio: { quienes: { descripcion: 'Bicicletas eléctricas y todo lo relacionado.' }, identidad: { color: '#F2C230' } } }) });
+      MK.emp = v.id; toast('VOLTUM dada de alta ✅ Llena su portafolio'); cargar();
+    } catch (x) { toast('⚠️ ' + x.message); }
+  };
+
+  const sec = (titulo, html) => { const d = el(`<div class="card"><h3>${titulo}</h3>${html}</div>`); c.appendChild(d); return d; };
+  sec('🏪 Quiénes somos', `
+    <label>Qué vende y a quién</label>${ta('mk-desc', q.descripcion || '', 'Ej. Distribuidor directo de bocinas HeySong en México')}
+    <label>Dónde se vende</label><input id="mk-donde" value="${esc(q.dondeSeVende || '')}" placeholder="Ej. Solo en tiendas Celmaxx" ${ro}>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>WhatsApp</label><input id="mk-wa" value="${esc(rv.whatsapp || '')}" placeholder="56 6722 6620" ${ro}></div>
+    <div style="flex:1"><label>Web</label><input id="mk-web" value="${esc(q.web || '')}" placeholder="heysongmexico.com" ${ro}></div></div>
+    <label>Ciudades con tienda (las usa el revisor)</label><input id="mk-suc" value="${esc(rv.sucursales || '')}" placeholder="Tlaxcala, Apizaco, Puebla, CDMX, Veracruz" ${ro}>
+    <label>Tiendas (una por línea: nombre — dirección)</label>${ta('mk-tiendas', (q.tiendas || []).join('\n'), 'Celmaxx 3 Norte — 3 Norte 301, Centro, Puebla', 5)}`);
+  sec('🎨 Identidad', `
+    <div class="row" style="gap:8px;align-items:end"><div><label>Color principal</label><input id="mk-color" type="color" value="${esc(col)}" style="width:70px;height:40px;padding:2px" ${dueno ? '' : 'disabled'}></div>
+    <div style="flex:1"><label>Logo (link de la imagen)</label><input id="mk-logo" value="${esc(idn.logo || '')}" placeholder="https://… o /uploads/…" ${ro}></div></div>
+    <label>Plantillas de diseño (una por línea)</label>${ta('mk-plant', (idn.plantillas || []).join('\n'), 'Ej. heysong-post (claro, foto real, franja naranja)', 2)}`);
+  sec('🗣️ Tono', `
+    <label>Así sí suena (frases o ejemplos, una por línea)</label>${ta('mk-si', (tn.si || []).join('\n'), 'Ej. La prendes y todos preguntan de dónde la sacaste.')}
+    <label>Frases prohibidas (una por línea; el revisor las frena)</label>${ta('mk-no', (tn.prohibidas || []).join('\n'), 'Ej. calidad premium')}
+    <label>Máximo de emojis por publicación</label><input id="mk-emo" type="number" min="0" max="10" value="${tn.maxEmojis != null ? tn.maxEmojis : ''}" placeholder="3" style="max-width:100px" ${ro}>`);
+
+  // Catálogo verificado
+  const cat = sec('📦 Catálogo verificado', `<div class="muted" style="margin-bottom:6px">Si un producto no tiene fuente y fecha de verificación, el agente no puede usar sus datos técnicos ni su precio.</div><div id="mk-cat"></div>${dueno ? '<button class="btn sec mini" id="mk-add">＋ Agregar producto</button>' : ''}`);
+  const filas = (pf.catalogo || []).map((p) => ({ ...p, specs: (p.specs || []).join(', ') }));
+  const pintarCat = () => {
+    const box = $('#mk-cat', cat); box.innerHTML = '';
+    if (!filas.length) box.appendChild(el('<div class="muted">Sin productos todavía.</div>'));
+    filas.forEach((p, i) => {
+      const f = el(`<div class="item" style="padding:10px">
+        <div class="row" style="gap:6px;flex-wrap:wrap"><input class="c-n" value="${esc(p.nombre || '')}" placeholder="Nombre" style="flex:1;min-width:120px" ${ro}><input class="c-p" type="number" value="${p.precio || ''}" placeholder="Precio" style="max-width:110px" ${ro}></div>
+        <input class="c-s" value="${esc(p.specs || '')}" placeholder="Specs separadas por coma: 40 W, 8″, Bass Boost" ${ro}>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><input class="c-f" value="${esc(p.fuente || '')}" placeholder="Fuente oficial (ej. heysong.mx)" style="flex:2;min-width:150px" ${ro}><input class="c-v" type="date" value="${esc(p.verificado || '')}" title="Fecha de verificación" style="flex:1;min-width:130px" ${dueno ? '' : 'disabled'}></div>
+        <div class="muted" style="font-size:12px">${p.verificado ? '✅ Verificado ' + esc(p.verificado) : '⚠️ Sin verificar: el agente no usará sus datos'}${dueno ? ' · <button class="btn danger mini c-x" style="padding:1px 8px">Quitar</button>' : ''}</div></div>`);
+      const sync = () => Object.assign(filas[i], { nombre: $('.c-n', f).value, precio: $('.c-p', f).value, specs: $('.c-s', f).value, fuente: $('.c-f', f).value, verificado: $('.c-v', f).value });
+      f.querySelectorAll('input').forEach((x) => (x.oninput = sync));
+      if ($('.c-x', f)) $('.c-x', f).onclick = () => { filas.splice(i, 1); pintarCat(); };
+      box.appendChild(f);
+    });
+  };
+  pintarCat();
+  if ($('#mk-add', cat)) $('#mk-add', cat).onclick = () => { filas.push({ nombre: '', specs: '', precio: '', fuente: '', verificado: '' }); pintarCat(); };
+
+  // Biblioteca: fotos reales + diseños ya publicados
+  const fotos = (S.biblioteca || []).filter((f) => f.empresaId === e.id).slice(-12).reverse();
+  const disenos = S.publicaciones.filter((p) => p.empresaId === e.id && p.estado === 'publicado' && p.imagenUrl).slice(-12).reverse();
+  sec('🖼️ Biblioteca', `<div class="muted">Fotos reales (súbelas en "Qué funciona e ideas") y diseños ya publicados.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-top:8px">${fotos.map((f) => `<img src="${esc(f.url)}" alt="${esc(f.producto || 'Foto real')}" title="📷 ${esc(f.producto || 'Foto real')}" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;outline:2px solid var(--green)">`).join('')}
+    ${disenos.map((p) => `<img src="${esc(p.imagenUrl)}" alt="Diseño publicado" title="Publicado ${esc(String(p.publicado || '').slice(0, 10))}" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px">`).join('') || ''}</div>
+    ${!fotos.length && !disenos.length ? '<div class="muted" style="margin-top:6px">Todavía no hay fotos ni diseños publicados.</div>' : ''}`);
+
+  // Historial y aprendizajes
+  const ap = sec('📈 Historial y aprendizajes', `
+    <label>Aprendizajes (uno por línea; "Dame ideas" los usa)</label>${ta('mk-apr', (pf.aprendizajes || []).join('\n'), 'Ej. Nunca publicar de madrugada: la de las 2 am tuvo 0 reacciones.', 4)}
+    <button class="btn sec mini" id="mk-res" style="margin-top:6px">↻ Traer conclusiones de resultados reales</button><div id="mk-resbox" class="muted" style="margin-top:6px"></div>
+    <div style="margin-top:10px"><b>Últimas publicadas</b>${S.publicaciones.filter((p) => p.empresaId === e.id && p.estado === 'publicado').slice(-8).reverse().map((p) => `<div class="muted" style="padding:3px 0;font-size:13px">${esc(String(p.publicado || '').slice(0, 16).replace('T', ' '))} · ${esc(p.plataforma)} · ${esc(String(p.texto || '').slice(0, 70))}</div>`).join('') || '<div class="muted">Ninguna todavía.</div>'}</div>`);
+  $('#mk-res', ap).onclick = async () => {
+    $('#mk-resbox', ap).textContent = 'Leyendo resultados de Meta…';
+    try {
+      const r = await api('/api/resultados/' + e.id + '?forzar=1');
+      const box = $('#mk-resbox', ap); box.innerHTML = '';
+      (r.conclusiones || []).forEach((t) => { const d = el(`<div style="padding:3px 0">💡 ${esc(t)} ${dueno ? '<button class="btn sec mini" style="padding:1px 8px">Agregar</button>' : ''}</div>`); if ($('button', d)) $('button', d).onclick = () => { const a = $('#mk-apr'); a.value = (a.value.trim() ? a.value.trim() + '\n' : '') + t; }; box.appendChild(d); });
+      (r.avisos || []).forEach((t) => box.appendChild(el(`<div style="color:var(--orange)">⚠️ ${esc(t)}</div>`)));
+    } catch (x) { $('#mk-resbox', ap).textContent = x.message; }
+  };
+
+  if (dueno) {
+    const g = el('<div class="card"><button class="btn" id="mk-save">💾 Guardar portafolio de ' + esc(e.nombre) + '</button></div>');
+    c.appendChild(g);
+    $('#mk-save', g).onclick = async () => {
+      const v = (id) => $('#' + id).value;
+      const portafolio = {
+        quienes: { descripcion: v('mk-desc'), dondeSeVende: v('mk-donde'), web: v('mk-web'), tiendas: v('mk-tiendas') },
+        identidad: { color: v('mk-color'), logo: v('mk-logo'), plantillas: v('mk-plant') },
+        tono: { si: v('mk-si'), prohibidas: v('mk-no'), maxEmojis: v('mk-emo') },
+        catalogo: filas.map((p) => ({ ...p, specs: String(p.specs || '').split(',') })),
+        aprendizajes: v('mk-apr'),
+      };
+      try {
+        await api('/api/empresas/' + e.id, { method: 'PATCH', body: JSON.stringify({ revisor: { ...rv, whatsapp: v('mk-wa'), sucursales: v('mk-suc') } }) });
+        await api('/api/marcas/' + e.id, { method: 'PATCH', body: JSON.stringify({ portafolio }) });
+        toast('Portafolio guardado ✅'); cargar();
+      } catch (x) { toast('⚠️ ' + x.message); }
+    };
+  }
+}
+
+// ---------- PORTAFOLIO PÚBLICO (solo dueño) ----------
+function renderPortafolio() {
+  const c = $('#tab-portafolio'); c.innerHTML = '';
+  const pf = S.portafolio || {};
+  const selM = new Set(pf.marcas || []), selP = new Set(pf.publicaciones || []);
+  const pubs = S.publicaciones.filter((p) => p.estado === 'publicado' && (p.imagenUrl || (p.imagenes || []).length)).slice().reverse();
+  const link = location.origin + '/portafolio';
+  const top = el(`<div class="card">
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pp-on" style="width:auto" ${pf.activo ? 'checked' : ''}><b>Portafolio público encendido</b></label>
+    <div class="muted" style="margin-top:4px">${pf.activo ? `En línea: <a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a>` : 'Apagado: nadie lo puede ver.'} Solo aparece lo que marques aquí.</div>
+    <label>Título</label><input id="pp-t" value="${esc(pf.titulo || '')}" placeholder="Ej. Contenido que vende, hecho a mano">
+    <label>Subtítulo</label><textarea id="pp-s" rows="2" placeholder="Ej. Manejamos las redes de tiendas de tecnología y audio en Tlaxcala, Puebla, CDMX y Veracruz.">${esc(pf.subtitulo || '')}</textarea>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>WhatsApp para clientes nuevos (con 52)</label><input id="pp-wa" value="${esc(pf.whatsapp || '')}" placeholder="52…"></div>
+    <div style="flex:1"><label>Correo para clientes nuevos</label><input id="pp-co" value="${esc(pf.correo || '')}" placeholder="ventas@…"></div></div>
+    ${!pf.whatsapp && !pf.correo ? '<div class="muted" style="color:var(--orange);margin-top:4px">⚠️ Sin contacto, la página no muestra botón de "Quiero esto".</div>' : ''}
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="pp-res" style="width:auto" ${pf.mostrarResultados ? 'checked' : ''}>Mostrar resultados reales (me gusta y comentarios de Meta)</label>
+    <div class="muted">${pf.resultadosFecha ? 'Números tomados el ' + esc(new Date(pf.resultadosFecha).toLocaleString('es-MX')) : 'Todavía sin números.'} <button class="btn sec mini" id="pp-act">↻ Actualizar números</button></div></div>`);
+  c.appendChild(top);
+  const marcas = el(`<div class="card"><h3>Marcas que se muestran</h3>${S.empresas.map((e) => `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="pp-m" value="${e.id}" style="width:auto" ${selM.has(e.id) ? 'checked' : ''}> ${esc(e.nombre)}</label>`).join('')}</div>`);
+  c.appendChild(marcas);
+  const piezas = el(`<div class="card"><h3>Trabajo publicado que se muestra</h3><div class="muted" style="margin-bottom:8px">Toca para elegir. Solo publicaciones que ya salieron.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px">${pubs.map((p) => `<label style="position:relative;cursor:pointer"><img src="${esc((p.formato === 'carrusel' && (p.imagenes || [])[0]) || p.imagenUrl)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px">
+      <input type="checkbox" class="pp-p" value="${p.id}" aria-label="Mostrar en el portafolio" style="position:absolute;top:6px;left:6px;width:22px;height:22px" ${selP.has(p.id) ? 'checked' : ''}>
+      <div style="font-size:11px;line-height:1.2;margin-top:3px">${esc(nombreEmpresa(p.empresaId))} · ${esc(p.plataforma)}</div></label>`).join('') || '<div class="muted">Todavía no hay publicaciones con imagen.</div>'}</div></div>`);
+  c.appendChild(piezas);
+  const pie = el('<div class="card"><button class="btn" id="pp-go">💾 Guardar portafolio público</button></div>');
+  c.appendChild(pie);
+  const datos = () => ({
+    activo: $('#pp-on', top).checked, titulo: $('#pp-t', top).value, subtitulo: $('#pp-s', top).value,
+    whatsapp: $('#pp-wa', top).value, correo: $('#pp-co', top).value, mostrarResultados: $('#pp-res', top).checked,
+    marcas: [...marcas.querySelectorAll('.pp-m:checked')].map((x) => x.value), publicaciones: [...piezas.querySelectorAll('.pp-p:checked')].map((x) => x.value),
+  });
+  $('#pp-go', pie).onclick = async () => { try { await api('/api/portafolio', { method: 'PATCH', body: JSON.stringify(datos()) }); toast('Portafolio guardado ✅'); cargar(); } catch (e) { toast('⚠️ ' + e.message); } };
+  $('#pp-act', top).onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true; b.textContent = 'Leyendo Meta…';
+    try { await api('/api/portafolio', { method: 'PATCH', body: JSON.stringify(datos()) }); const r = await api('/api/portafolio/resultados', { method: 'POST', body: '{}' }); toast(`Números de ${r.conDatos} de ${r.elegidas} piezas` + (r.avisos.length ? ' · ' + r.avisos[0] : '')); cargar(); }
+    catch (e) { toast('⚠️ ' + e.message); b.disabled = false; b.textContent = '↻ Actualizar números'; }
+  };
+}
+
+// ---------- EQUIPO (solo dueño) ----------
+async function renderEquipo() {
+  const c = $('#tab-equipo'); c.innerHTML = '';
+  const ajuste = el(`<div class="card"><h3>Permisos de marketing</h3>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="eq-auto" style="width:auto" ${S.control && S.control.marketingSinAprobacion === false ? '' : 'checked'}>
+    <span><b>Marketing publica sin mi aprobación si el revisor aprueba</b><br><span class="muted">Sale solo si el revisor da 8 o más y no hay errores graves. Si lo apagas, todo lo de marketing espera tu aprobación.</span></span></label></div>`);
+  c.appendChild(ajuste);
+  $('#eq-auto', ajuste).onchange = async (ev) => { try { await api('/api/ajustes', { method: 'PATCH', body: JSON.stringify({ marketingSinAprobacion: ev.target.checked }) }); toast(ev.target.checked ? 'Marketing publica si el revisor aprueba' : 'Todo lo de marketing pasará por ti'); cargar(); } catch (e) { toast('⚠️ ' + e.message); } };
+
+  const lista = el(`<div class="card"><h3>Usuarios</h3><div class="muted" style="margin:4px 0 8px">Tú entras con la contraseña del panel (dueño). Cada persona del equipo entra con su usuario y su clave.</div><div id="eq-lista"></div></div>`);
+  c.appendChild(lista);
+  const box = $('#eq-lista', lista);
+  const us = S.usuarios || [];
+  if (!us.length) box.appendChild(el('<div class="muted">Todavía no hay usuarios del equipo.</div>'));
+  us.forEach((u) => {
+    const fila = el(`<div class="item"><div class="top"><div><b>${esc(u.nombre || u.usuario)}</b> <span class="muted">@${esc(u.usuario)}</span></div><span class="tag">${u.rol === 'dueno' ? 'Dueño' : 'Marketing'}${u.activo ? '' : ' · desactivado'}</span></div>
+      <div class="acciones"><button class="btn sec mini eq-clave">🔑 Cambiar clave</button><button class="btn ${u.activo ? 'danger' : 'ok'} mini eq-act">${u.activo ? 'Desactivar' : 'Reactivar'}</button></div></div>`);
+    $('.eq-clave', fila).onclick = async () => { const k = prompt('Nueva clave para ' + u.usuario + ' (mínimo 10 caracteres). Dásela en persona, no por chat.'); if (!k) return; try { await api('/api/usuarios/' + u.id, { method: 'PATCH', body: JSON.stringify({ clave: k }) }); toast('Clave cambiada'); } catch (e) { toast('⚠️ ' + e.message); } };
+    $('.eq-act', fila).onclick = async () => { try { await api('/api/usuarios/' + u.id, { method: 'PATCH', body: JSON.stringify({ activo: !u.activo }) }); toast(u.activo ? 'Desactivado: ya no puede entrar' : 'Reactivado'); cargar(); } catch (e) { toast('⚠️ ' + e.message); } };
+    box.appendChild(fila);
+  });
+
+  const nuevo = el(`<div class="card"><h3>Agregar persona</h3>
+    <label>Usuario (para entrar)</label><input id="eq-u" placeholder="ej. ana" autocomplete="off">
+    <label>Nombre</label><input id="eq-n" placeholder="Ana López">
+    <label>Rol</label><select id="eq-r"><option value="marketing">Marketing: sube, crea, programa (sale si el revisor aprueba)</option><option value="dueno">Dueño: todo</option></select>
+    <label>Clave (mínimo 10 caracteres)</label><input id="eq-c" type="password" autocomplete="new-password">
+    <button class="btn" id="eq-go" style="margin-top:10px">Crear usuario</button></div>`);
+  c.appendChild(nuevo);
+  $('#eq-go', nuevo).onclick = async () => {
+    try { await api('/api/usuarios', { method: 'POST', body: JSON.stringify({ usuario: $('#eq-u', nuevo).value, nombre: $('#eq-n', nuevo).value, rol: $('#eq-r', nuevo).value, clave: $('#eq-c', nuevo).value }) }); toast('Usuario creado ✅ Entra con su usuario y clave'); cargar(); }
+    catch (e) { toast('⚠️ ' + e.message); }
+  };
+
+  const bit = el('<div class="card"><h3>Quién hizo qué</h3><div class="muted" id="eq-bit">Cargando…</div></div>');
+  c.appendChild(bit);
+  try {
+    const r = await api('/api/bitacora');
+    $('#eq-bit', bit).innerHTML = r.bitacora.length ? r.bitacora.slice(0, 40).map((b) => `<div style="padding:4px 0">${esc(new Date(b.fecha).toLocaleString('es-MX'))} · <b>${esc(b.quien)}</b> ${esc(b.accion)} ${esc(b.detalle || '')}</div>`).join('') : 'Sin movimientos todavía.';
+  } catch (e) { $('#eq-bit', bit).textContent = e.message; }
+}
+
 // Resultado del revisor: nota, qué está mal y cómo arreglarlo
 function cajaRevision(r) {
   const color = r.aprobado ? 'var(--green)' : 'var(--orange)';
@@ -1124,7 +1345,7 @@ function tarjetaPublicacion(p) {
   const esCarrusel = formatoPub(p) === 'carrusel';
   const item = el(`<div class="item" data-pub="${p.id}">
     <div class="top">
-      <div><span class="estado e-${p.estado}">${p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado'
+      <div><span class="estado e-${p.estado}">${p.estado==='pendiente_dueno'?'pendiente del dueño':p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado'
         ? `<span class="tag">${esc(NOMBRE_FORMATO[formatoPub(p)])}</span>`
         : `<select class="p-formato" title="Tipo" aria-label="Tipo de publicación" style="width:auto;display:inline-block;padding:4px 8px;margin:0">${(p.video?['reel','historia']:['publicacion','historia','carrusel']).map(f=>`<option value="${f}" ${f===formatoPub(p)?'selected':''}>${NOMBRE_FORMATO[f]}</option>`).join('')}</select>`} ${p.estado==='publicado' || S.empresas.length < 2
         ? `<span class="muted">${esc(nombreEmpresa(p.empresaId))}</span>`
@@ -1147,6 +1368,7 @@ function tarjetaPublicacion(p) {
     ${p.ultimoError?`<div class="muted" style="margin-top:6px">⚠️ ${esc(p.ultimoError)} ${p.intentos?`(intentos: ${p.intentos})`:''}</div>`:''}
     ${p.publicadoPor==='programador'?`<div class="muted" style="margin-top:4px">🤖 Publicado automáticamente por el programador</div>`:''}
     ${p.revision?cajaRevision(p.revision):''}
+    ${(p.historial||[]).length?`<div class="muted" style="margin-top:6px;font-size:12px">🕘 ${p.historial.slice(-4).map(h=>`${esc(h.quien)} ${esc(h.accion)}`).join(' · ')}</div>`:''}
     ${p.resultadoPublicacion?`<div class="muted" style="margin-top:6px">${!p.resultadoPublicacion.ok?'🔴 ':p.resultadoPublicacion.simulado?'🟡 ':'🟢 '}${esc(p.resultadoPublicacion.nota||'Publicado')}</div>`:''}
   </div>`);
   const acc = $('.acciones', item);
@@ -1244,12 +1466,12 @@ function tarjetaPublicacion(p) {
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn warn mini">📅 '+(p.estado==='programado'?'Reprogramar':'Programar')+'</button>');
-    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); try { await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast('Programado ✅ Se publicará solo'); } catch (e) { toast('⛔ ' + e.message); } cargar(); };
+    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); try { const r = await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast(r.aviso ? '🕒 ' + r.aviso : 'Programado ✅ Se publicará solo'); } catch (e) { toast('⛔ ' + e.message); } cargar(); };
     acc.appendChild(b);
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn mini">🚀 Publicar ahora</button>');
-    b.onclick = async () => { await guardarTexto(); let r; try { r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); } catch (e) { toast('⛔ ' + e.message); return cargar(); } toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
+    b.onclick = async () => { await guardarTexto(); let r; try { r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); } catch (e) { toast('⛔ ' + e.message); return cargar(); } if (r.aviso) { toast('🕒 ' + r.aviso); return cargar(); } toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
     acc.appendChild(b);
   }
   const bDel = el('<button class="btn danger mini">Eliminar</button>');
@@ -1391,6 +1613,7 @@ async function renderAprobaciones() {
       <option value="programado">Programados</option>
       <option value="publicado">Publicados</option>
       <option value="revision">Requieren revisión</option>
+      <option value="pendiente_dueno">Pendientes del dueño</option>
       <option value="fallido">Fallidos</option>
       <option value="descartado">Descartadas</option>
     </select></div></div>`);

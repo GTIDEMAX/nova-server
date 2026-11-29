@@ -105,6 +105,8 @@ async function generarIdeas({ empresa, resumen, fotos, cantidad }) {
       `Las que mejor funcionaron: ${resumen.mejores.map((m) => `[${m.red} ${m.tipo}] ${m.texto.slice(0, 80)}`).join(' | ')}\n` +
       `Las que peor: ${resumen.peores.map((m) => `[${m.red} ${m.tipo}] ${m.texto.slice(0, 80)}`).join(' | ')}`
     : 'Todavía no hay resultados medidos: propón una mezcla variada para empezar a aprender.';
+  // Portafolio de la marca: catálogo verificado, tono y aprendizajes (única fuente de datos ciertos)
+  const pf = require('./marca').resumenParaIA(empresa);
 
   if (!hayClave) {
     return Array.from({ length: n }, (_, i) => ({
@@ -120,9 +122,11 @@ async function generarIdeas({ empresa, resumen, fotos, cantidad }) {
     `Hoy es ${new Date().toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'full' })}. ` +
     `NO inventes precios, promociones, descuentos ni envíos gratis. ` + TONO_REAL;
   const user =
-    `${datos}\n\nFotos reales disponibles (número: producto — nota):\n${listaFotos}\n\n` +
+    `${pf ? 'PORTAFOLIO DE LA MARCA:\n' + pf + '\n\n' : ''}${datos}\n\nFotos reales disponibles (número: producto — nota):\n${listaFotos}\n\n` +
     `Propón ${n} publicaciones distintas para Instagram y Facebook. Usa primero las fotos reales (pon su número en "foto"); ` +
     `si ninguna sirve, pon null y di en "porque" qué foto o video real conviene tomar (ej. prueba de sonido, unboxing, cliente en tienda). ` +
+    `Estilo humano premium: las publicaciones normales llevan foto o video REAL de la lista; nunca propongas imágenes de IA salvo una portada de promo, y como máximo 1 de cada 4 ideas. ` +
+    `Escribe como el vendedor de la tienda hablándole a un cliente: máximo 3 emojis, sin MAYÚSCULAS de grito ni frases de anuncio. ` +
     `Mezcla formatos: incluye al menos una historia (texto muy corto, se ve 24 h) y un reel (di qué video grabar). ` +
     `Aprovecha lo que funcionó y evita lo que no. En "porque" explica en una frase por qué, citando el dato real si existe.\n` +
     `Devuelve UNICAMENTE un array JSON. Cada elemento: {"plataforma": "instagram" | "facebook", "formato": "foto" | "carrusel" | "reel" | "historia", ` +
@@ -292,8 +296,10 @@ async function revisarComoEditor({ empresa, pub, formato, fotos, medidas }) {
     `1) Ortografía, acentos y gramática del texto (español de México). Cita la palabra mal escrita.\n` +
     `2) Imagen: ¿se ve borrosa o pixelada?, ¿hay texto o logo cortado o pegado a la orilla?, ¿elementos encimados que tapan el producto o el precio?, ¿se lee en miniatura?\n` +
     (historia ? `3) Es vertical de historia/reel: ¿hay texto o botones importantes en la franja de arriba (13% superior) o de abajo (18% inferior), donde la interfaz los tapa?\n` : '') +
-    `No opines de precios, teléfonos ni marcas: eso ya se revisó aparte.\n` +
-    `Responde SOLO con JSON: {"nota": 1-10 (10 = listo para publicar, 7 = aceptable), "problemas": [{"grave": true|false, "que": "qué está mal, corto", "como": "cómo arreglarlo, corto"}], "cambiaria": ["máximo 4 cambios concretos"]}. ` +
+    `4) ¿La imagen se ve hecha con IA? (piel o manos plásticas, texto o logos deformes, objetos que se derriten, escena irreal o demasiado perfecta). Un diseño gráfico con la foto real del producto NO cuenta como IA.\n` +
+    `5) ¿El texto suena a vendedor de tienda hablando con un cliente, o a anuncio robótico? Exceso de emojis o MAYÚSCULAS baja la nota.\n` +
+    `No opines de precios, teléfonos ni marcas: eso ya se revisó aparte. Solo enlista problemas reales (no pongas "no tiene faltas" como problema).\n` +
+    `Responde SOLO con JSON: {"nota": 1-10 (10 = listo para publicar, 7 = aceptable), "problemas": [{"grave": true|false, "que": "qué está mal, corto", "como": "cómo arreglarlo, corto"}], "cambiaria": ["máximo 4 cambios concretos"], "pareceIA": true|false, "porQueIA": "si parece IA, qué lo delata, corto"}. ` +
     `Marca grave solo lo que de verdad no debe salir así (falta de ortografía visible, texto cortado, imagen borrosa, zona tapada).` });
   const resp = await client.messages.create({ model: MODELO, max_tokens: 1200, messages: [{ role: 'user', content: contenido }] });
   const t = textoDe(resp);
@@ -304,6 +310,7 @@ async function revisarComoEditor({ empresa, pub, formato, fotos, medidas }) {
     nota: Math.max(1, Math.min(10, obj.nota)),
     problemas: (Array.isArray(obj.problemas) ? obj.problemas : []).filter((p) => p && p.que).map((p) => ({ grave: !!p.grave, que: String(p.que).slice(0, 200), como: String(p.como || '').slice(0, 200) })),
     cambiaria: (Array.isArray(obj.cambiaria) ? obj.cambiaria : []).map(String).slice(0, 4),
+    pareceIA: obj.pareceIA === true, porQueIA: String(obj.porQueIA || '').slice(0, 160),
   };
 }
 
