@@ -224,6 +224,8 @@ button.btn.mini, a.btn.mini { padding: 7px 13px; font-size: 13.5px; margin: 0; }
 .e-aprobado, .e-respondido { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
 .e-programado { background: color-mix(in srgb, var(--blue) 18%, transparent); color: var(--blue); }
 .e-publicado { background: color-mix(in srgb, var(--teal) 18%, transparent); color: var(--teal); }
+.e-pendiente_dueno { background: color-mix(in srgb, var(--indigo) 18%, transparent); color: var(--indigo); }
+[data-rol="marketing"] .solo-dueno { display: none !important; }
 .e-revision { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
 .e-fallido, .e-pendiente { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
 .e-descartado { background: var(--fill); color: var(--label3); }
@@ -307,6 +309,7 @@ small.hs { color: var(--teal); }
   <button class="sb-item" data-ir="web"><i style="background:var(--teal)">🌐</i>Mi web</button>
   <button class="sb-item" data-ir="reportes"><i style="background:var(--blue)">📊</i>Reportes</button>
   <button class="sb-item" data-ir="aprende"><i style="background:var(--yellow,#ffcc00)">💡</i>Qué funciona e ideas</button>
+  <button class="sb-item solo-dueno" data-ir="equipo"><i style="background:var(--indigo)">👥</i>Equipo</button>
   <div class="sb-pie"><button class="sb-item" data-ir="mas"><i style="background:#8e8e93">⚙︎</i>Estado del sistema</button></div>
 </aside>
 <div id="main">
@@ -335,7 +338,9 @@ small.hs { color: var(--teal); }
       <button class="lrow" data-ir="web"><div class="ri" style="background:var(--teal)">🌐</div><div class="rt"><b>Mi web</b><span>Feed y widget para tu página</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="reportes"><div class="ri" style="background:var(--blue)">📊</div><div class="rt"><b>Reportes</b><span>Cómo van tus publicaciones</span></div><span class="chev">›</span></button>
       <button class="lrow" data-ir="aprende"><div class="ri" style="background:var(--yellow,#ffcc00)">💡</div><div class="rt"><b>Qué funciona e ideas</b><span>Resultados reales, fotos reales y Dame ideas</span></div><span class="chev">›</span></button>
+      <button class="lrow solo-dueno" data-ir="equipo"><div class="ri" style="background:var(--indigo)">👥</div><div class="rt"><b>Equipo</b><span>Usuarios, permisos y quién hizo qué</span></div><span class="chev">›</span></button>
     </div>
+    <div class="group"><div class="lrow"><div class="ri" style="background:#8e8e93">🔑</div><div class="rt"><b>Entraste como</b><span id="yoBadge">…</span></div></div></div>
     <div id="tiendasMas"></div>
   </section>
   <section id="tab-empresas" hidden></section>
@@ -345,6 +350,7 @@ small.hs { color: var(--teal); }
   <section id="tab-web" hidden></section>
   <section id="tab-reportes" hidden></section>
   <section id="tab-aprende" hidden></section>
+  <section id="tab-equipo" hidden></section>
 </div>
 
 <nav class="tabbar" aria-label="Secciones">
@@ -408,6 +414,10 @@ async function cargar(forzar = true) {
   const firma = JSON.stringify(nuevo);
   if (!forzar && firma === firmaS) return;
   firmaS = firma; S = nuevo;
+  const yo = S.yo || { rol: 'dueno', usuario: 'dueño' };
+  document.body.dataset.rol = yo.rol;
+  const yb = $('#yoBadge'); if (yb) yb.textContent = (yo.nombre || yo.usuario) + ' · ' + (yo.rol === 'dueno' ? 'Dueño (todo)' : 'Marketing: lo que programes sale solo si el revisor da ' + (yo.umbral || 8) + ' o más');
+  if (yo.rol !== 'dueno' && tab === 'equipo') tab = 'hoy';
   const b = $('#iaBadge');
   b.textContent = S.iaActiva ? 'IA activa · '+S.modelo : 'Modo demo (sin ANTHROPIC_API_KEY)';
   b.className = 'badge ' + (S.iaActiva ? 'on' : 'off');
@@ -436,6 +446,7 @@ const VISTAS = {
   web: { t: 'Mi web', tab: 'mas', back: 'mas', k: 'Feed y widget para tu página' },
   reportes: { t: 'Reportes', tab: 'mas', back: 'mas', k: 'Cómo van tus publicaciones' },
   aprende: { t: 'Qué funciona', tab: 'mas', back: 'mas', k: 'Resultados reales, fotos reales e ideas' },
+  equipo: { t: 'Equipo', tab: 'mas', back: 'mas', k: 'Usuarios y permisos' },
 };
 let tab = 'hoy';
 let segAgenda = 'semana';
@@ -445,7 +456,7 @@ function ir(v, opts = {}) {
   if (!VISTAS[v]) v = 'hoy';
   tab = v;
   try { localStorage.setItem('as-vista', v); } catch (e) {}
-  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende'].forEach((s) => {
+  ['hoy', 'agenda', 'aprobaciones', 'atencion', 'mas', 'empresas', 'contenido', 'clientes', 'spots', 'web', 'reportes', 'aprende', 'equipo'].forEach((s) => {
     const n = $('#tab-' + s); if (n) n.hidden = !(s === v || (s === 'aprobaciones' && v === 'agenda' && segAgenda === 'lista'));
   });
   const V = VISTAS[v];
@@ -472,6 +483,7 @@ function render() {
   if (tab === 'web') renderWeb();
   if (tab === 'reportes') renderReportes();
   if (tab === 'aprende') renderAprende();
+  if (tab === 'equipo') renderEquipo();
   actualizarBadges();
 }
 function actualizarBadges() {
@@ -978,7 +990,7 @@ function renderEmpresas() {
         : '📡 Facebook/Instagram: sin conectar (publica de práctica)'}</div>
       <div class="muted" style="margin-top:6px">${e.noMencionar ? `🚫 No mencionar: <b>${esc(e.noMencionar)}</b> (si un texto las menciona, no se publica en esta página)` : '🚫 Marcas que no van en esta página: ninguna'}</div>
       <div class="muted" style="margin-top:6px">🔎 Revisor: ${e.revisor && (e.revisor.whatsapp || e.revisor.catalogoUrl || e.revisor.sucursales) ? `WhatsApp <b>${esc(e.revisor.whatsapp||'—')}</b> · catálogo ${e.revisor.catalogoUrl?'<b>conectado</b>':'—'} · sucursales <b>${esc(e.revisor.sucursales||'ninguna')}</b>` : 'sin reglas de la marca (revisa medidas, ortografía y lo general)'}</div>
-      <div class="acciones"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn sec mini b-rev">🔎 Reglas del revisor</button><button class="btn danger mini">Eliminar</button></div>
+      <div class="acciones solo-dueno"><button class="btn sec mini b-meta">📡 ${e.metaPageId?'Cambiar':'Conectar'} Facebook/Instagram</button><button class="btn sec mini b-veto">🚫 Marcas que no van</button><button class="btn sec mini b-rev">🔎 Reglas del revisor</button><button class="btn danger mini">Eliminar</button></div>
     </div>`);
     $('.b-meta', item).onclick = async () => {
       let l;
@@ -1090,6 +1102,48 @@ function destinoPublicacion(p) {
   else return '';
   return `<div class="muted" style="margin-top:6px;font-weight:600;color:${ok ? '#7ee2a8' : '#ffb35c'}">${ok ? '📍 Sale en: ' : '⚠️ '}${esc(txt)}</div>`;
 }
+// ---------- EQUIPO (solo dueño) ----------
+async function renderEquipo() {
+  const c = $('#tab-equipo'); c.innerHTML = '';
+  const ajuste = el(`<div class="card"><h3>Permisos de marketing</h3>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="eq-auto" style="width:auto" ${S.control && S.control.marketingSinAprobacion === false ? '' : 'checked'}>
+    <span><b>Marketing publica sin mi aprobación si el revisor aprueba</b><br><span class="muted">Sale solo si el revisor da 8 o más y no hay errores graves. Si lo apagas, todo lo de marketing espera tu aprobación.</span></span></label></div>`);
+  c.appendChild(ajuste);
+  $('#eq-auto', ajuste).onchange = async (ev) => { try { await api('/api/ajustes', { method: 'PATCH', body: JSON.stringify({ marketingSinAprobacion: ev.target.checked }) }); toast(ev.target.checked ? 'Marketing publica si el revisor aprueba' : 'Todo lo de marketing pasará por ti'); cargar(); } catch (e) { toast('⚠️ ' + e.message); } };
+
+  const lista = el(`<div class="card"><h3>Usuarios</h3><div class="muted" style="margin:4px 0 8px">Tú entras con la contraseña del panel (dueño). Cada persona del equipo entra con su usuario y su clave.</div><div id="eq-lista"></div></div>`);
+  c.appendChild(lista);
+  const box = $('#eq-lista', lista);
+  const us = S.usuarios || [];
+  if (!us.length) box.appendChild(el('<div class="muted">Todavía no hay usuarios del equipo.</div>'));
+  us.forEach((u) => {
+    const fila = el(`<div class="item"><div class="top"><div><b>${esc(u.nombre || u.usuario)}</b> <span class="muted">@${esc(u.usuario)}</span></div><span class="tag">${u.rol === 'dueno' ? 'Dueño' : 'Marketing'}${u.activo ? '' : ' · desactivado'}</span></div>
+      <div class="acciones"><button class="btn sec mini eq-clave">🔑 Cambiar clave</button><button class="btn ${u.activo ? 'danger' : 'ok'} mini eq-act">${u.activo ? 'Desactivar' : 'Reactivar'}</button></div></div>`);
+    $('.eq-clave', fila).onclick = async () => { const k = prompt('Nueva clave para ' + u.usuario + ' (mínimo 10 caracteres). Dásela en persona, no por chat.'); if (!k) return; try { await api('/api/usuarios/' + u.id, { method: 'PATCH', body: JSON.stringify({ clave: k }) }); toast('Clave cambiada'); } catch (e) { toast('⚠️ ' + e.message); } };
+    $('.eq-act', fila).onclick = async () => { try { await api('/api/usuarios/' + u.id, { method: 'PATCH', body: JSON.stringify({ activo: !u.activo }) }); toast(u.activo ? 'Desactivado: ya no puede entrar' : 'Reactivado'); cargar(); } catch (e) { toast('⚠️ ' + e.message); } };
+    box.appendChild(fila);
+  });
+
+  const nuevo = el(`<div class="card"><h3>Agregar persona</h3>
+    <label>Usuario (para entrar)</label><input id="eq-u" placeholder="ej. ana" autocomplete="off">
+    <label>Nombre</label><input id="eq-n" placeholder="Ana López">
+    <label>Rol</label><select id="eq-r"><option value="marketing">Marketing: sube, crea, programa (sale si el revisor aprueba)</option><option value="dueno">Dueño: todo</option></select>
+    <label>Clave (mínimo 10 caracteres)</label><input id="eq-c" type="password" autocomplete="new-password">
+    <button class="btn" id="eq-go" style="margin-top:10px">Crear usuario</button></div>`);
+  c.appendChild(nuevo);
+  $('#eq-go', nuevo).onclick = async () => {
+    try { await api('/api/usuarios', { method: 'POST', body: JSON.stringify({ usuario: $('#eq-u', nuevo).value, nombre: $('#eq-n', nuevo).value, rol: $('#eq-r', nuevo).value, clave: $('#eq-c', nuevo).value }) }); toast('Usuario creado ✅ Entra con su usuario y clave'); cargar(); }
+    catch (e) { toast('⚠️ ' + e.message); }
+  };
+
+  const bit = el('<div class="card"><h3>Quién hizo qué</h3><div class="muted" id="eq-bit">Cargando…</div></div>');
+  c.appendChild(bit);
+  try {
+    const r = await api('/api/bitacora');
+    $('#eq-bit', bit).innerHTML = r.bitacora.length ? r.bitacora.slice(0, 40).map((b) => `<div style="padding:4px 0">${esc(new Date(b.fecha).toLocaleString('es-MX'))} · <b>${esc(b.quien)}</b> ${esc(b.accion)} ${esc(b.detalle || '')}</div>`).join('') : 'Sin movimientos todavía.';
+  } catch (e) { $('#eq-bit', bit).textContent = e.message; }
+}
+
 // Resultado del revisor: nota, qué está mal y cómo arreglarlo
 function cajaRevision(r) {
   const color = r.aprobado ? 'var(--green)' : 'var(--orange)';
@@ -1105,7 +1159,7 @@ function tarjetaPublicacion(p) {
   const esCarrusel = formatoPub(p) === 'carrusel';
   const item = el(`<div class="item" data-pub="${p.id}">
     <div class="top">
-      <div><span class="estado e-${p.estado}">${p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado'
+      <div><span class="estado e-${p.estado}">${p.estado==='pendiente_dueno'?'pendiente del dueño':p.estado}</span> <span class="tag">${p.plataforma}</span> ${p.estado==='publicado'
         ? `<span class="tag">${esc(NOMBRE_FORMATO[formatoPub(p)])}</span>`
         : `<select class="p-formato" title="Tipo" aria-label="Tipo de publicación" style="width:auto;display:inline-block;padding:4px 8px;margin:0">${(p.video?['reel','historia']:['publicacion','historia','carrusel']).map(f=>`<option value="${f}" ${f===formatoPub(p)?'selected':''}>${NOMBRE_FORMATO[f]}</option>`).join('')}</select>`} ${p.estado==='publicado' || S.empresas.length < 2
         ? `<span class="muted">${esc(nombreEmpresa(p.empresaId))}</span>`
@@ -1128,6 +1182,7 @@ function tarjetaPublicacion(p) {
     ${p.ultimoError?`<div class="muted" style="margin-top:6px">⚠️ ${esc(p.ultimoError)} ${p.intentos?`(intentos: ${p.intentos})`:''}</div>`:''}
     ${p.publicadoPor==='programador'?`<div class="muted" style="margin-top:4px">🤖 Publicado automáticamente por el programador</div>`:''}
     ${p.revision?cajaRevision(p.revision):''}
+    ${(p.historial||[]).length?`<div class="muted" style="margin-top:6px;font-size:12px">🕘 ${p.historial.slice(-4).map(h=>`${esc(h.quien)} ${esc(h.accion)}`).join(' · ')}</div>`:''}
     ${p.resultadoPublicacion?`<div class="muted" style="margin-top:6px">${!p.resultadoPublicacion.ok?'🔴 ':p.resultadoPublicacion.simulado?'🟡 ':'🟢 '}${esc(p.resultadoPublicacion.nota||'Publicado')}</div>`:''}
   </div>`);
   const acc = $('.acciones', item);
@@ -1225,12 +1280,12 @@ function tarjetaPublicacion(p) {
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn warn mini">📅 '+(p.estado==='programado'?'Reprogramar':'Programar')+'</button>');
-    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); try { await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast('Programado ✅ Se publicará solo'); } catch (e) { toast('⛔ ' + e.message); } cargar(); };
+    b.onclick = async () => { const f = $('.p-fecha',item).value; if(!f) return toast('Elige fecha y hora arriba'); await guardarTexto(); try { const r = await api('/api/publicaciones/'+p.id,{method:'PATCH',body:JSON.stringify({accion:'programar',fecha:f})}); toast(r.aviso ? '🕒 ' + r.aviso : 'Programado ✅ Se publicará solo'); } catch (e) { toast('⛔ ' + e.message); } cargar(); };
     acc.appendChild(b);
   }
   if (p.estado!=='publicado') {
     const b = el('<button class="btn mini">🚀 Publicar ahora</button>');
-    b.onclick = async () => { await guardarTexto(); let r; try { r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); } catch (e) { toast('⛔ ' + e.message); return cargar(); } toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
+    b.onclick = async () => { await guardarTexto(); let r; try { r = await api('/api/publicaciones/'+p.id+'/publicar',{method:'POST'}); } catch (e) { toast('⛔ ' + e.message); return cargar(); } if (r.aviso) { toast('🕒 ' + r.aviso); return cargar(); } toast(r.resultado.ok ? (r.resultado.simulado?'⚠️ No se publicó: falta conectar la cuenta':'Publicado ✅') : ('⚠️ '+(r.resultado.nota||'Error'))); cargar(); };
     acc.appendChild(b);
   }
   const bDel = el('<button class="btn danger mini">Eliminar</button>');
@@ -1372,6 +1427,7 @@ async function renderAprobaciones() {
       <option value="programado">Programados</option>
       <option value="publicado">Publicados</option>
       <option value="revision">Requieren revisión</option>
+      <option value="pendiente_dueno">Pendientes del dueño</option>
       <option value="fallido">Fallidos</option>
       <option value="descartado">Descartadas</option>
     </select></div></div>`);
