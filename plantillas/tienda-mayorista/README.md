@@ -6,6 +6,8 @@ Estilo propio de bodega: letras altas, etiqueta de envío con código de barras,
 
 **Versión guardada: 29 nov 2026.**
 
+> **Ahora también vive en el motor de tiendas:** como tema del Agente Social, el dueño la edita solo desde «Editar todo» (sin tocar el `CONFIG`). Ver [tienda-motor](../tienda-motor/). Esta carpeta queda para publicarla suelta en otro hosting.
+
 ![Hoja de capturas](capturas/hoja.jpg)
 
 ## Qué ve el cliente

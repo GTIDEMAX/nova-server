@@ -260,3 +260,295 @@ test('tienda: las estadísticas solo suman contadores (límite por IP, sin robot
   const t2 = JSON.parse(fs.readFileSync(archivo, 'utf8')).tiendas.find((x) => x.slug === 'vtl');
   assert.equal(Object.values(t2.stats).reduce((a, d) => a + d.whatsapp, 0), 3, 'el último evento se guardó al apagar');
 });
+
+// ---------- Plantillas nuevas ("Editar todo"): temas, sitio, productos con precio, apps y seguridad ----------
+const sitioJS = require('./tiendas/sitio');
+const JPG_MIN = Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAg+Pkk+SVVVVVVVVWRdZGhoaGRkZGRoaGhwcHCDg4NwcHBoaHBwfHyDg4+Tj4eHg4eTk5ubm7q6srLZ2eD/////xABMAAEBAAAAAAAAAAAAAAAAAAAABgEBAQAAAAAAAAAAAAAAAAAABgcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAIAAgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCLAFF/f//Z', 'base64');
+
+test('sitio: valida cada campo con listas blancas (buenos y malos)', () => {
+  const ctx = { imagenes: new Set(['ti-logo1']), productos: new Set(['p1']) };
+  const base = () => sitioJS.sitioInicial('vitrina-tech', { nombre: 'Mi Tienda', whatsapp: '525500000000' });
+  const ok = (cambia) => { const s = base(); cambia(s); return sitioJS.validarSitio(s, ctx); };
+  assert.ok(ok(() => {}).sitio, 'el sitio inicial es válido');
+  // buenos
+  const r = ok((s) => {
+    s.negocio.whatsapp = '55 1234 5678'; s.negocio.logo = 'ti-logo1'; s.negocio.correo = 'Ventas@Tienda.MX';
+    s.negocio.redes.instagram = 'https://www.instagram.com/mitienda'; s.negocio.redes.facebook = 'https://facebook.com/mitienda';
+    s.negocio.sucursales = [{ nombre: 'Centro', direccion: 'Calle 1, CDMX', telefono: '55 1234 5678', mapa: 'https://maps.app.goo.gl/abc', horario: [null, { abre: '10:00', cierra: '19:00' }, null, null, null, null, null] }];
+    s.diseno.paleta = 'personalizada'; s.diseno.principal = '#2F6BFF'; s.diseno.acento = '#d4ff3a'; s.diseno.tipografia = 'elegante'; s.diseno.modo = 'claro';
+    s.portada.productoId = 'p1'; s.portada.banners = [{ imagen: 'ti-logo1', titulo: 'Buen Fin', texto: '', productoId: 'p1' }];
+    s.apps.metaPixel = { activo: true, id: '123456789012345' }; s.apps.ga4 = { activo: true, id: 'G-ABC123XYZ9' }; s.apps.tiktokPixel = { activo: true, id: 'C4ABCDEFGHIJ12345678' };
+    s.apps.mercadoLibre = { activo: true, url: 'https://www.mercadolibre.com.mx/tienda/mitienda' }; s.apps.whatsappFlotante = { activo: true, mensaje: 'Hola' };
+    s.paginas.preguntas = [{ p: '¿Envían?', r: 'Sí,\r\n\r\n\r\na todo México' }];
+  });
+  assert.ok(r.sitio, r.error);
+  assert.equal(r.sitio.negocio.whatsapp, '525512345678', '10 números → con 52');
+  assert.equal(r.sitio.negocio.correo, 'ventas@tienda.mx');
+  assert.equal(r.sitio.diseno.principal, '#2f6bff');
+  assert.equal(r.sitio.paginas.preguntas[0].r, 'Sí,\n\na todo México', 'texto plano, renglones limpios');
+  // paleta de la lista: los colores salen de la paleta, no de lo que mande el cliente
+  assert.equal(ok((s) => { s.diseno.paleta = 'navidad'; s.diseno.principal = '#000000'; }).sitio.diseno.principal, sitioJS.PALETAS.navidad[0]);
+  // malos
+  const malos = {
+    'tema': (s) => { s.tema = 'la-caja'; }, 'tema raro': (s) => { s.tema = '../../x'; },
+    'llave extra': (s) => { s.html = '<b>x</b>'; }, 'llave extra en negocio': (s) => { s.negocio.script = 'x'; },
+    'nombre vacío': (s) => { s.negocio.nombre = '  '; }, 'nombre largo': (s) => { s.negocio.nombre = 'x'.repeat(61); },
+    'whatsapp letras': (s) => { s.negocio.whatsapp = '55abc12345'; }, 'whatsapp corto': (s) => { s.negocio.whatsapp = '12345'; },
+    'logo ajeno': (s) => { s.negocio.logo = 'ti-otra'; }, 'logo ruta': (s) => { s.negocio.logo = '../data.json'; },
+    'correo': (s) => { s.negocio.correo = 'no-es-correo'; },
+    'red http': (s) => { s.negocio.redes.instagram = 'http://instagram.com/x'; }, 'red javascript': (s) => { s.negocio.redes.facebook = 'javascript:alert(1)'; },
+    'red otro host': (s) => { s.negocio.redes.facebook = 'https://facebook.com.evil.mx/x'; }, 'red con usuario': (s) => { s.negocio.redes.tiktok = 'https://a:b@tiktok.com/x'; },
+    'red de otra red': (s) => { s.negocio.redes.youtube = 'https://instagram.com/x'; },
+    'mapa ajeno': (s) => { s.negocio.sucursales = [{ direccion: 'x', mapa: 'https://evil.com/maps' }]; },
+    'sucursal sin dirección': (s) => { s.negocio.sucursales = [{ nombre: 'x', direccion: '' }]; },
+    'horario 3 días': (s) => { s.negocio.sucursales = [{ direccion: 'x', horario: [null, null, null] }]; },
+    'horario al revés': (s) => { s.negocio.sucursales = [{ direccion: 'x', horario: [null, { abre: '19:00', cierra: '10:00' }, null, null, null, null, null] }]; },
+    'hora mala': (s) => { s.negocio.sucursales = [{ direccion: 'x', horario: [null, { abre: '25:00', cierra: '26:00' }, null, null, null, null, null] }]; },
+    '7 sucursales': (s) => { s.negocio.sucursales = Array.from({ length: 7 }, () => ({ direccion: 'x' })); },
+    'paleta': (s) => { s.diseno.paleta = 'rosa'; }, 'hex malo': (s) => { s.diseno.paleta = 'personalizada'; s.diseno.principal = 'red'; s.diseno.acento = '#ffffff'; },
+    'hex con css': (s) => { s.diseno.paleta = 'personalizada'; s.diseno.principal = '#fff;background:url(x)'; s.diseno.acento = '#ffffff'; },
+    'contraste claro': (s) => { s.diseno.paleta = 'personalizada'; s.diseno.principal = '#fff59d'; s.diseno.acento = '#000000'; s.diseno.modo = 'claro'; },
+    'contraste oscuro': (s) => { s.diseno.paleta = 'personalizada'; s.diseno.principal = '#101010'; s.diseno.acento = '#ffffff'; s.diseno.modo = 'oscuro'; },
+    'tipografía': (s) => { s.diseno.tipografia = 'comic'; }, 'modo': (s) => { s.diseno.modo = 'neon'; },
+    'sección de otra plantilla': (s) => { s.diseno.secciones = [{ k: 'distribuidores', visible: true }]; }, 'sección repetida': (s) => { s.diseno.secciones = [{ k: 'catalogo', visible: true }, { k: 'catalogo', visible: false }]; },
+    'producto ajeno': (s) => { s.portada.productoId = 'p999'; }, 'banner sin imagen': (s) => { s.portada.banners = [{ titulo: 'x' }]; },
+    '6 banners': (s) => { s.portada.banners = Array.from({ length: 6 }, () => ({ imagen: 'ti-logo1' })); },
+    'precios no booleano': (s) => { s.precios.mostrar = 'si'; },
+    'pixel corto': (s) => { s.apps.metaPixel = { activo: true, id: '1234' }; }, 'pixel con código': (s) => { s.apps.metaPixel = { activo: true, id: "1');alert(1);//" }; },
+    'pixel activo sin id': (s) => { s.apps.metaPixel = { activo: true, id: '' }; }, 'pixel apagado con id malo': (s) => { s.apps.metaPixel = { activo: false, id: 'abc' }; },
+    'ga4 malo': (s) => { s.apps.ga4 = { activo: true, id: 'UA-1234-1' }; }, 'tiktok minúsculas': (s) => { s.apps.tiktokPixel = { activo: true, id: 'c4abcdefghij12345678' }; },
+    'app extra': (s) => { s.apps.codigoLibre = { activo: true, html: '<script>' }; }, 'app con html': (s) => { s.apps.ga4 = { activo: false, id: '', html: '<script>' }; },
+    'mercado libre ajeno': (s) => { s.apps.mercadoLibre = { activo: true, url: 'https://evil.com/mercadolibre' }; }, 'ml activo sin liga': (s) => { s.apps.mercadoLibre = { activo: true, url: '' }; },
+    'whatsapp flotante sin número': (s) => { s.negocio.whatsapp = ''; s.apps.whatsappFlotante = { activo: true }; },
+    'fecha estreno': (s) => { s.estrella.lanzamiento = 'mañana'; }, 'pantalla': (s) => { s.estrella.historia = [{ titulo: 'x', texto: '', pantalla: 'video' }]; },
+    'fila sin columnas': (s) => { s.estrella.comparacion = { columnas: ['A', 'B'], filas: [{ k: 'x', v: ['1'] }] }; },
+    'opinión sin nombre': (s) => { s.estrella.opiniones = [{ texto: 'Bueno', nombre: '' }]; },
+    'política larga': (s) => { s.paginas.envio = 'x'.repeat(3001); }, '21 preguntas': (s) => { s.paginas.preguntas = Array.from({ length: 21 }, () => ({ p: 'a', r: 'b' })); },
+    'visual': (s) => { s.estrella.visual = 'video'; },
+  };
+  for (const [nombre, f] of Object.entries(malos)) assert.ok(ok(f).error, 'debió rechazar: ' + nombre);
+  assert.ok(sitioJS.validarSitio('texto', ctx).error); assert.ok(sitioJS.validarSitio([], ctx).error); assert.ok(sitioJS.validarSitio(null, ctx).error);
+});
+
+test('sitio: productos (precio, oferta, variantes, existencia, specs, código, cajas, liga de pago) y categorías', () => {
+  const v = (b, p = {}) => sitioJS.validarProductoExtra(b, p);
+  const bueno = v({ descripcion: 'Linea 1\r\nLinea 2', precio: 589.5, precioAntes: 745, variantes: [{ nombre: 'Negro', color: '#111111' }, { nombre: 'Plata' }], existencia: 0,
+    etiquetas: ['masVendido', 'nuevo'], specs: [{ k: 'Batería', v: '7 días' }], sku: 'R8-PRO/2', piezasCaja: 20, minimo: 2, pagoLiga: 'https://mpago.la/1AbCdE', mercadoLibre: 'https://articulo.mercadolibre.com.mx/MLM-1' });
+  assert.ok(bueno.cambios, bueno.error);
+  assert.deepEqual(bueno.cambios.etiquetas, ['nuevo', 'masVendido']);
+  assert.equal(bueno.cambios.descripcion, 'Linea 1\nLinea 2');
+  for (const liga of ['https://link.mercadopago.com.mx/mitienda', 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=1', 'https://mpago.li/2x', 'https://buy.stripe.com/test_123', 'https://checkout.stripe.com/c/pay/cs_1'])
+    assert.ok(v({ pagoLiga: liga }).cambios, liga);
+  assert.equal(v({ pagoLiga: '' }).cambios.pagoLiga, null, 'vacía = sin liga');
+  for (const liga of ['http://mpago.la/x', 'https://mpago.la.evil.com/x', 'https://evilmercadopago.com.mx/x', 'https://stripe.com/x', 'https://paypal.me/x', 'javascript:alert(1)', 'https://buy.stripe.com:8443/x', 'https://user@buy.stripe.com/x', 'mpago.la/x'])
+    assert.ok(v({ pagoLiga: liga }).error, 'liga de pago no permitida: ' + liga);
+  const malos = [{ precio: -1 }, { precio: 0 }, { precio: '100' }, { precio: 1.234 }, { precio: 1e9 }, { precio: 100, precioAntes: 90 }, { precioAntes: 50 }, { precio: 100, precioAntes: 100 },
+    { variantes: [{ nombre: '' }] }, { variantes: [{ nombre: 'A' }, { nombre: 'a' }] }, { variantes: [{ nombre: 'A', color: 'red' }] }, { variantes: Array.from({ length: 13 }, (_, i) => ({ nombre: 'v' + i })) },
+    { existencia: -1 }, { existencia: 1.5 }, { existencia: '3' }, { etiquetas: ['oferta'] }, { etiquetas: ['nuevo', 'nuevo'] }, { specs: [{ k: '', v: 'x' }] }, { specs: [{ k: 'a', v: 'b', html: 'x' }] },
+    { sku: '<b>' }, { sku: 'x'.repeat(31) }, { piezasCaja: 0 }, { minimo: 1001 }, { mercadoLibre: 'https://amazon.com.mx/x' }, { descripcion: 'x'.repeat(601) }];
+  for (const b of malos) assert.ok(v(b).error, 'debió rechazar ' + JSON.stringify(b));
+  assert.ok(v({ precioAntes: 120 }, { precio: 100 }).cambios, 'precio antes contra el precio ya guardado');
+  // categorías
+  const t = { productos: [{ cat: 'relojes' }], categorias: [{ id: 'relojes', nombre: 'Relojes' }] };
+  assert.deepEqual(sitioJS.validarCategorias([{ id: 'relojes', nombre: 'Relojes', icono: 'reloj', minimoCajas: 2 }, { nombre: 'Audífonos Bluetooth' }], t).categorias.map((c) => c.id), ['relojes', 'audifonos-bluetooth']);
+  assert.match(sitioJS.validarCategorias([{ nombre: 'Audio' }], t).error, /Relojes.*tiene productos/);
+  for (const malo of [[{ nombre: '' }], [{ id: 'A B', nombre: 'x' }], [{ id: 'relojes', nombre: 'R' }, { id: 'relojes', nombre: 'R2' }], [{ nombre: 'x', icono: 'bomba' }], [{ nombre: 'x', minimoCajas: -1 }], 'x'])
+    assert.ok(sitioJS.validarCategorias(malo, { productos: [] }).error, JSON.stringify(malo));
+});
+
+test('sitio: el código de las apps solo sale con ID válido y app encendida; la política de seguridad va con nonce', () => {
+  const s = sitioJS.sitioInicial('mayorista', { nombre: 'X' });
+  assert.equal(sitioJS.codigoApps(s, 'n1'), '', 'todo apagado: nada');
+  s.apps.metaPixel = { activo: true, id: '123456789012345' }; s.apps.ga4 = { activo: false, id: 'G-ABC123XYZ9' };
+  let h = sitioJS.codigoApps(s, 'n1');
+  assert.match(h, /fbq\('init','123456789012345'\)/); assert.ok(!/googletagmanager/.test(h), 'GA apagado no se pone');
+  assert.ok(h.split('<script').slice(1).every((x) => x.startsWith(' nonce="n1"')), 'cada script con su nonce');
+  s.apps.metaPixel.id = "1');alert(1);//"; s.apps.tiktokPixel = { activo: true, id: 'abc' };
+  assert.equal(sitioJS.codigoApps(s, 'n1'), '', 'un ID que no cuadra (dato viejo o alterado) no se pone');
+  const csp = sitioJS.politicaCSP(s, 'n1');
+  assert.match(csp, /script-src 'self' 'nonce-n1'/); assert.match(csp, /object-src 'none'/); assert.match(csp, /frame-ancestors 'self'/);
+  assert.ok(!/unsafe-inline[^;]*script|script-src[^;]*unsafe/.test(csp), 'nunca unsafe-inline en scripts');
+});
+
+test('plantillas nuevas: crear tienda, temas, editar todo, precios ocultos, apps, pago con liga, seguridad y VTL intacta', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'temas-'));
+  dirs.push(dir);
+  const m = await arrancar(4809, { PANEL_PASSWORD: CLAVE, DATA_FILE: path.join(dir, 'data.json') });
+  const panel = (ruta, method = 'GET', body) => fetch(m + ruta, { method, headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const vtlAntes = await (await fetch(m + '/tienda/vtl')).text();
+
+  // el panel crea tiendas (solo con contraseña) y valida todo
+  assert.equal((await fetch(m + '/api/tiendas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 401);
+  for (const malo of [{ slug: 'Mala Liga', nombre: 'x', tema: 'mayorista' }, { slug: 'ok-1', nombre: 'x', tema: 'la-caja' }, { slug: 'ok-1', nombre: '', tema: 'mayorista' },
+    { slug: 'ok-1', nombre: 'x', tema: 'mayorista', whatsapp: '12' }, { slug: 'admin', nombre: 'x', tema: 'mayorista' }, { slug: 'vtl', nombre: 'x', tema: 'mayorista' }])
+    assert.ok([400, 409].includes((await panel('/api/tiendas', 'POST', malo)).status), JSON.stringify(malo));
+  const creada = await (await panel('/api/tiendas', 'POST', { slug: 'mi-vitrina', nombre: 'Mi Vitrina', tema: 'vitrina-tech', whatsapp: '5512345678' })).json();
+  assert.equal(creada.tema, 'vitrina-tech'); assert.match(creada.pin, /^\d{6}$/); assert.equal(creada.whatsapp, '525512345678');
+  const lista = await (await panel('/api/tiendas')).json();
+  assert.ok(!('tema' in lista.find((t) => t.slug === 'vtl')), 'VTL (la-caja) se ve igual en el panel');
+  const pin = creada.pin, ip = '198.51.100.' + (20 + Math.floor(Math.random() * 200));
+  const api = (ruta, { method = 'GET', body, ct, p = pin, ipx = ip } = {}) => fetch(m + '/api/tienda/mi-vitrina' + ruta, { method, body: body && !Buffer.isBuffer(body) && typeof body !== 'string' ? JSON.stringify(body) : body,
+    headers: { ...(p ? { 'x-tienda-pin': p } : {}), 'x-forwarded-for': ipx, 'content-type': ct || 'application/json' } });
+
+  // toda escritura pide el PIN (y respeta el bloqueo por intentos)
+  for (const [ruta, method, body, ct] of [['/sitio', 'PATCH', {}], ['/categorias', 'PUT', { categorias: [] }], ['/imagen?uso=logo', 'POST', JPG_MIN, 'image/jpeg'], ['/productos/x/fotos', 'POST', JPG_MIN, 'image/jpeg'], ['/productos/x/fotos/tf-x', 'DELETE'], ['/productos/x/fotos/tf-x', 'PATCH'], ['/imagen/ti-x', 'DELETE'], ['/todo', 'GET']]) {
+    const otraIp = () => '192.0.2.' + (1 + Math.floor(Math.random() * 250)); // cada intento desde su IP: aquí no se prueba el bloqueo
+    assert.equal((await api(ruta, { method, body, ct, p: null, ipx: otraIp() })).status, 401, 'sin PIN ' + method + ' ' + ruta);
+    assert.equal((await api(ruta, { method, body, ct, p: '000000' === pin ? '111111' : '000000', ipx: otraIp() })).status, 401, 'PIN malo ' + method + ' ' + ruta);
+  }
+  const ipMala = '198.51.100.251';
+  for (let i = 0; i < 8; i++) await api('/sitio', { method: 'PATCH', body: {}, p: 'x' + i, ipx: ipMala });
+  assert.equal((await api('/sitio', { method: 'PATCH', body: {}, ipx: ipMala })).status, 429, 'bloqueo también en Editar todo');
+  // La Caja no acepta "Editar todo"
+  const pinVtl = lista.find((t) => t.slug === 'vtl').pin;
+  assert.equal((await fetch(m + '/api/tienda/vtl/sitio', { method: 'PATCH', headers: { 'x-tienda-pin': pinVtl, 'x-forwarded-for': ip, 'content-type': 'application/json' }, body: '{}' })).status, 409);
+  const prodVtl = (await (await fetch(m + '/api/tienda/vtl')).json()).productos[0];
+  assert.equal((await fetch(m + '/api/tienda/vtl/productos/' + prodVtl.id, { method: 'PATCH', headers: { 'x-tienda-pin': pinVtl, 'x-forwarded-for': ip, 'content-type': 'application/json' }, body: JSON.stringify({ precio: 100 }) })).status, 400, 'VTL nunca guarda precios');
+
+  // categorías y productos con todos sus datos
+  assert.equal((await api('/productos?nombre=Reloj&cat=tablets', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).status, 400, 'las categorías de VTL no aplican aquí');
+  assert.equal((await api('/categorias', { method: 'PUT', body: { categorias: [{ id: 'relojes', nombre: 'Relojes', icono: 'reloj', minimoCajas: 2 }, { nombre: 'Audio' }] } })).status, 200);
+  const xssNombre = '<img src=x onerror=alert(1)>"\'';
+  const p = await (await api('/productos?nombre=' + encodeURIComponent(xssNombre) + '&cat=relojes', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).json();
+  assert.equal(p.nombre, xssNombre.slice(0, 80));
+  const ed = await api('/productos/' + p.id, { method: 'PATCH', body: { precio: 589, precioAntes: 745, variantes: [{ nombre: 'Negro', color: '#111111' }], existencia: 3, etiquetas: ['nuevo'], specs: [{ k: 'Batería', v: '7 días' }], sku: 'R8', piezasCaja: 10, pagoLiga: 'https://mpago.la/abc', descripcion: '</script><script>alert(2)</script>' } });
+  assert.equal(ed.status, 200);
+  const pe = await ed.json();
+  assert.equal(pe.precio, 589); assert.equal(pe.existencia, 3); assert.equal(pe.pagoLiga, 'https://mpago.la/abc');
+  assert.equal((await api('/productos/' + p.id, { method: 'PATCH', body: { pagoLiga: 'https://evil.com/pay' } })).status, 400, 'liga de pago fuera de la lista');
+  assert.equal((await api('/productos/' + p.id, { method: 'PATCH', body: { precioAntes: 500 } })).status, 400, 'precio antes menor que el precio');
+  // fotos extra: solo imágenes de verdad; hacer principal y borrar
+  assert.equal((await api('/productos/' + p.id + '/fotos', { method: 'POST', body: Buffer.from('<svg onload=alert(1)>'), ct: 'image/png' })).status, 400);
+  assert.equal((await api('/productos/' + p.id + '/fotos', { method: 'POST', body: JPG_MIN, ct: 'image/svg+xml' })).status, 415);
+  const conFoto = await (await api('/productos/' + p.id + '/fotos', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).json();
+  assert.equal(conFoto.fotos.length, 1);
+  assert.equal((await fetch(m + conFoto.fotos[0].src)).status, 200, 'la foto extra se sirve');
+  const extraId = conFoto.fotos[0].id, principalAntes = conFoto.foto;
+  const cambiada = await (await api('/productos/' + p.id + '/fotos/' + extraId, { method: 'PATCH' })).json();
+  assert.equal(cambiada.foto, '/tienda-foto/' + extraId); assert.equal(cambiada.fotos[0].src, principalAntes);
+  // logo
+  const logo = await (await api('/imagen?uso=logo', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).json();
+  assert.match(logo.id, /^ti-/);
+  assert.equal((await api('/imagen?uso=fondo', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).status, 400);
+
+  // publicar el sitio (con XSS en los textos) y deshacer
+  const todo = await (await api('/todo')).json();
+  assert.equal(todo.tema, 'vitrina-tech'); assert.ok(todo.opciones && todo.opciones.paletas.cobalto);
+  assert.ok(!JSON.stringify(todo).includes('"pin"'), 'nunca el PIN');
+  const s = todo.sitio;
+  s.negocio.logo = logo.id; s.negocio.lema = '</script><script>alert(3)</script>';
+  s.portada.titulo = 'Hola *<b>mundo</b>*'; s.portada.productoId = p.id;
+  s.apps.ga4 = { activo: true, id: 'G-ABC123XYZ9' }; s.apps.metaPixel = { activo: false, id: '123456789012345' };
+  s.precios.mostrar = false;
+  assert.equal((await api('/sitio', { method: 'PATCH', body: { ...s, apps: { ...s.apps, tiktokPixel: { activo: true, id: '<script>' } } } })).status, 400);
+  assert.equal((await api('/sitio', { method: 'PATCH', body: '{roto' })).status, 400);
+  const pub = await api('/sitio', { method: 'PATCH', body: s });
+  assert.equal(pub.status, 200, JSON.stringify(await pub.clone().json()));
+  assert.equal((await api('/imagen/' + logo.id, { method: 'DELETE' })).status, 409, 'el logo en uso no se borra');
+
+  // la página pública: tema correcto, datos inyectados inertes, precios ocultos, apps y CSP
+  const pag = await fetch(m + '/tienda/mi-vitrina');
+  const html = await pag.text();
+  assert.equal(pag.status, 200);
+  assert.match(html, /Vitrina Tech — todo sale de la tienda/, 'sirve el tema vitrina-tech');
+  assert.ok(!/const CONFIG = \{\s*negocio: "Tu Marca"/.test(html), 'sin CONFIG fijo de la plantilla');
+  const csp = pag.headers.get('content-security-policy');
+  const nonce = /'nonce-([^']+)'/.exec(csp)[1];
+  assert.ok([...html.matchAll(/<script(?![^>]*type="application\/json")([^>]*)>/g)].every((x) => x[1].includes(`nonce="${nonce}"`)), 'todo script lleva el nonce de esta respuesta');
+  assert.match(csp, /https:\/\/www\.googletagmanager\.com/); assert.ok(!/connect\.facebook\.net/.test(csp), 'Meta apagado: fuera de la política');
+  assert.match(html, /gtag\('config','G-ABC123XYZ9'\)/, 'GA4 encendido: su código oficial');
+  assert.ok(!/fbq\('init'/.test(html), 'Meta Pixel apagado: no se pone');
+  assert.ok(!html.includes('<script>alert') && !html.includes('</script><script>alert') && !html.includes('<img src=x onerror'), 'los textos del dueño nunca entran como etiquetas');
+  const cfg = cfgDe(html);
+  assert.equal(cfg.tema, 'vitrina-tech');
+  assert.equal(cfg.sitio.negocio.lema, '</script><script>alert(3)</script>', 'va como dato dentro del JSON escapado');
+  assert.equal(cfg.sitio.negocio.logo, '/tienda-foto/' + logo.id);
+  assert.ok(!('metaPixel' in cfg.sitio.apps), 'las apps apagadas no salen');
+  const pp = cfg.productos.find((x) => x.id === p.id);
+  assert.equal(pp.precio, undefined, 'precios ocultos: no salen'); assert.equal(pp.precioAntes, undefined);
+  assert.equal(pp.existencia, undefined, 'la existencia exacta nunca sale'); assert.equal(pp.agotado, undefined);
+  assert.equal(pp.pagoLiga, undefined, 'sin Mercado Pago encendido no sale la liga');
+  assert.equal((await (await fetch(m + '/api/tienda/mi-vitrina')).json()).productos[0].precio, undefined, 'la API pública tampoco');
+  // OG de la tienda nueva
+  assert.equal(meta(html, 'og:site_name'), 'Mi Vitrina'); assert.match(meta(html, 'og:image'), /\/tienda-foto\/tf-/);
+  assert.ok(!/product:price/.test(html));
+
+  // encender precios + Mercado Pago, agotado
+  s.precios.mostrar = true; s.apps.mercadoPago = { activo: true };
+  assert.equal((await api('/sitio', { method: 'PATCH', body: s })).status, 200);
+  await api('/productos/' + p.id, { method: 'PATCH', body: { existencia: 0 } });
+  const cfg2 = cfgDe(await (await fetch(m + '/tienda/mi-vitrina')).text());
+  const pp2 = cfg2.productos.find((x) => x.id === p.id);
+  assert.equal(pp2.precio, 589); assert.equal(pp2.precioAntes, 745); assert.equal(pp2.agotado, true); assert.equal(pp2.pagoLiga, 'https://mpago.la/abc');
+  const og = await (await fetch(m + '/tienda/mi-vitrina/p/' + p.id)).text();
+  assert.equal(cfgDe(og).producto, p.id); assert.equal(meta(og, 'og:type'), 'product');
+  assert.equal(meta(og, 'product:price:amount'), '589'); assert.equal(meta(og, 'product:availability'), 'out of stock');
+  assert.ok(!og.includes('<img src=x onerror'), 'el nombre va escapado en OG');
+  // Stripe apagado: una liga de Stripe no sale aunque Mercado Pago esté encendido
+  await api('/productos/' + p.id, { method: 'PATCH', body: { pagoLiga: 'https://buy.stripe.com/test_1' } });
+  assert.equal(cfgDe(await (await fetch(m + '/tienda/mi-vitrina')).text()).productos[0].pagoLiga, undefined);
+
+  // deshacer: regresa el sitio anterior (precios ocultos)
+  const des = await (await api('/sitio', { method: 'PATCH', body: { deshacer: true } })).json();
+  assert.equal(des.sitio.precios.mostrar, false);
+  assert.equal((await api('/sitio', { method: 'PATCH', body: { deshacer: true, precios: {} } })).status, 400, 'deshacer no se mezcla');
+
+  // cambiar de plantilla al publicar: se sirve la otra
+  const otro = (await (await api('/todo')).json()).sitio;
+  otro.tema = 'mayorista'; otro.diseno.secciones = [{ k: 'pedido', visible: true }];
+  assert.equal((await api('/sitio', { method: 'PATCH', body: otro })).status, 200);
+  assert.match(await (await fetch(m + '/tienda/mi-vitrina')).text(), /Mayorista — todo sale de la tienda/);
+  // vista previa: cualquier plantilla nueva, sin apps, sin indexar
+  const prev = await fetch(m + '/tienda/mi-vitrina?vista=previa&tema=producto-estrella');
+  const prevHtml = await prev.text();
+  assert.match(prevHtml, /Producto estrella — todo sale/); assert.equal(cfgDe(prevHtml).previa, true);
+  assert.equal(prev.headers.get('x-robots-tag'), 'noindex'); assert.ok(!/gtag\('config'/.test(prevHtml) && !/googletagmanager\.com\/gtag/.test(prevHtml), 'la vista previa no mide');
+  assert.match(await (await fetch(m + '/tienda/mi-vitrina?vista=previa&tema=../../server')).text(), /Mayorista — todo sale/, 'tema raro: el publicado');
+  // panel del dueño
+  const adm = await fetch(m + '/tienda/mi-vitrina/admin');
+  const admHtml = await adm.text();
+  assert.match(admHtml, /Editar todo/); assert.ok(!admHtml.includes(pin), 'el panel no trae el PIN');
+  assert.equal(meta(admHtml, 'og:title'), null);
+
+  // app instalable: manifest, sw e ícono con los datos de la tienda
+  const man = await (await fetch(m + '/tienda/mi-vitrina/manifest.webmanifest')).json();
+  assert.equal(man.short_name, 'Mi Vitrina'); assert.equal(man.start_url, '/tienda/mi-vitrina/'); assert.equal(man.scope, '/tienda/mi-vitrina/');
+  const sw = await fetch(m + '/tienda/mi-vitrina/sw.js');
+  assert.equal(sw.status, 200); assert.match(sw.headers.get('content-type'), /javascript/);
+  const swTxt = await sw.text(); assert.match(swTxt, /const RAIZ = "\/tienda\/mi-vitrina"/); assert.ok(!swTxt.includes('__VERSION__'));
+  const ico = await fetch(m + '/tienda/mi-vitrina/icono.svg');
+  assert.match(ico.headers.get('content-type'), /svg/); assert.ok(!(await ico.text()).includes('<script'));
+  for (const r of ['/tienda/vtl/manifest.webmanifest', '/tienda/vtl/sw.js', '/tienda/vtl/icono.svg']) assert.equal((await fetch(m + r)).status, 404, 'La Caja sigue sin esas rutas: ' + r);
+
+  // estadísticas en la tienda nueva
+  const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1';
+  assert.equal((await fetch(m + '/api/tienda/mi-vitrina/evento', { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA, 'x-forwarded-for': '203.0.113.150' }, body: JSON.stringify({ tipo: 'producto', productoId: p.id }) })).status, 204);
+  const est = await (await api('/estadisticas')).json();
+  assert.equal(est.dias7.productos, 1);
+
+  // dominio propio con plantilla nueva
+  assert.equal((await panel('/api/tiendas/mi-vitrina', 'PATCH', { dominio: 'vitrina-prueba.mx' })).status, 200);
+  const enDom = (ruta) => sinHost(m, ruta, { host: 'vitrina-prueba.mx', 'x-forwarded-proto': 'https' });
+  const d1 = await enDom('/');
+  assert.equal(d1.status, 200); assert.equal(cfgDe(d1.body).raiz, ''); assert.ok(!d1.body.includes('noindex'), 'en su dominio sí se indexa');
+  assert.equal(JSON.parse((await enDom('/manifest.webmanifest')).body).start_url, '/');
+  assert.equal((await enDom('/sw.js')).status, 200);
+  assert.equal((await enDom(conFoto.fotos[0].src)).status, 200, 'sus fotos extra en su dominio');
+  assert.equal((await enDom('/tienda-foto/' + prodVtl.foto.split('/').pop())).status, 404, 'las fotos de VTL no salen en este dominio');
+  assert.equal((await enDom('/p/' + p.id)).status, 200);
+
+  // borrar producto: limpia portada y sus fotos
+  const borrado = await api('/productos/' + p.id, { method: 'DELETE' });
+  assert.equal(borrado.status, 200);
+  assert.equal((await (await api('/todo')).json()).sitio.portada.productoId, null);
+  assert.equal((await fetch(m + cambiada.fotos[0].src)).status, 404);
+
+  // cambiar de plantilla desde el panel; volver a La Caja solo con categorías de VTL
+  assert.equal((await panel('/api/tiendas/mi-vitrina', 'PATCH', { tema: 'nada' })).status, 400);
+  assert.equal((await panel('/api/tiendas/mi-vitrina', 'PATCH', { tema: 'producto-estrella' })).status, 200);
+  assert.match(await (await fetch(m + '/tienda/mi-vitrina')).text(), /Producto estrella — todo sale/);
+
+  // VTL: la misma página de siempre (byte por byte salvo nada: mismo diseño, mismos datos)
+  assert.equal(await (await fetch(m + '/tienda/vtl')).text(), vtlAntes, 'VTL no cambió');
+  assert.deepEqual(Object.keys(await (await fetch(m + '/api/tienda/vtl')).json()).sort(), ['diseno', 'productos', 'tienda']);
+});

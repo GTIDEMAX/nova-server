@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Doto:wght@800&family=Fraunces:opsz,wght@9..144,700&family=Nunito:wght@800&display=swap" rel="stylesheet">
+<!-- "Editar todo": el panel del dueño para las plantillas nuevas. Entra con su PIN; todo se guarda en el servidor. -->
+<style>
+:root{
+  --bg:#f3f1ec;--card:#fffefb;--ink:#101114;--mute:#62656d;--line:#e0ddd5;--suave:#ebe8e1;
+  --p:#2f5cff;--p-ink:#fff;--ok:#119a5b;--mal:#d33a2c;--lima:#d4ff3a;
+  --r:18px;--sh:0 1px 0 rgb(0 0 0/.03),0 14px 34px -22px rgb(10 12 20/.4);
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--dot:"Doto",ui-monospace,monospace;color-scheme:light
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.dot{font-family:var(--dot);font-weight:800}
+
+/* entrada con PIN */
+.entrar{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(900px 500px at 80% -10%,#dfe6ff,transparent 60%),radial-gradient(700px 400px at -10% 110%,#efffc2,transparent 60%),var(--bg)}
+.entrar .caja{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 22px;box-shadow:var(--sh);text-align:center}
+.marca-et{display:inline-flex;align-items:center;gap:10px;font:700 12px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.marca-et i{width:10px;height:10px;border-radius:50%;background:var(--p);box-shadow:0 0 0 4px color-mix(in srgb,var(--p) 22%,transparent)}
+.entrar h1{font:800 34px/1 var(--sans);letter-spacing:-.04em;margin:16px 0 6px}
+.entrar p{color:var(--mute);margin:0 0 20px}
+.pin{width:100%;height:64px;border-radius:18px;border:1px solid var(--line);background:var(--bg);text-align:center;font:800 30px/1 var(--dot);letter-spacing:.4em;padding-left:.4em}
+.entrar .btn{width:100%;margin-top:12px}
+.err{color:var(--mal);font-weight:600;min-height:22px;margin:10px 0 0;font-size:14px}
+
+/* botones y campos */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--card);font-weight:650;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn.p{background:var(--p);border-color:var(--p);color:var(--p-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.lima{background:var(--lima);border-color:var(--lima);color:#0b0c0e}
+.btn.mal{background:transparent;color:var(--mal);border-color:color-mix(in srgb,var(--mal) 35%,transparent)}
+.btn.chico{min-height:36px;padding:0 13px;font-size:13px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn svg{width:18px;height:18px;flex:none}
+.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+label.c{display:grid;gap:6px;font-weight:600;font-size:13px}
+label.c small,.ayuda{font-weight:400;color:var(--mute);font-size:12.5px}
+.in,select.in,textarea.in{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 13px;font-size:16px;font-weight:400}
+textarea.in{min-height:96px;resize:vertical;line-height:1.45}
+.in:focus{border-color:var(--ink);outline:none}
+.in.malo{border-color:var(--mal);background:color-mix(in srgb,var(--mal) 5%,var(--card))}
+.msg-campo{font-size:12.5px;font-weight:600;min-height:0}
+.msg-campo.mal{color:var(--mal)}.msg-campo.ok{color:var(--ok)}
+.cuenta{font:500 11px/1 var(--sans);color:var(--mute);justify-self:end}
+.dos{display:grid;gap:12px}
+@media (min-width:560px){.dos{grid-template-columns:1fr 1fr}}
+.tres{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+.sw{position:relative;display:inline-flex;align-items:center;gap:12px;cursor:pointer;font-weight:600;user-select:none}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .riel{width:50px;height:30px;border-radius:99px;background:var(--suave);border:1px solid var(--line);position:relative;transition:background .2s;flex:none}
+.sw .riel::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.25);transition:transform .2s}
+.sw input:checked+.riel{background:var(--ok);border-color:var(--ok)}
+.sw input:checked+.riel::after{transform:translateX(20px)}
+.sw input:focus-visible+.riel{outline:3px solid var(--p);outline-offset:2px}
+.seg{display:inline-grid;grid-auto-flow:column;gap:4px;padding:4px;border-radius:14px;background:var(--suave)}
+.seg button{border:0;background:none;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+
+/* estructura */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ink) 96%,transparent);color:#f4f3ef;backdrop-filter:blur(12px)}
+.top .fila1{display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:58px}
+.top .nom{display:grid;min-width:0;line-height:1.15;flex:1}
+.top .nom small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.top .btn.redondo{width:38px;padding:0}.top .btn.redondo .txt{display:none}.top .estado{font-size:0;gap:0;padding:0;width:14px;height:14px;justify-content:center;background:transparent!important}.top .estado::before{width:10px;height:10px}.top .estado.cambios::before{box-shadow:0 0 0 4px rgb(212 255 58/.25)}}
+.top .nom b{font:800 17px/1.1 var(--sans);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .nom small{color:#a7a9b0;font-size:12px}
+.top .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+.top .btn.ghost{color:#f4f3ef;border-color:#3a3c42}
+.estado{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:#24262b;color:#cfd1d6;white-space:nowrap}
+.estado::before{content:"";width:8px;height:8px;border-radius:50%;background:#7c7f87}
+.estado.cambios{background:#3a3110;color:var(--lima)}.estado.cambios::before{background:var(--lima)}
+.estado.ok::before{background:#29d17f}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid #33353b;background:transparent;color:#c9cbd0;border-radius:99px;height:38px;padding:0 14px;font-weight:600;font-size:14px}
+.tabs button[aria-selected=true]{background:#f4f3ef;color:var(--ink);border-color:#f4f3ef}
+.tabs button svg{width:17px;height:17px}
+.lienzo{display:block;padding:16px 14px 120px}
+.panel{display:grid;gap:14px;max-width:760px;margin:0 auto}
+.vista{display:none}
+@media (min-width:1100px){
+  .lienzo{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:28px;padding:22px 28px 110px;max-width:1440px;margin:0 auto}
+  .panel{margin:0;width:100%;justify-self:end}
+  .vista{display:block;position:sticky;top:120px;height:calc(100dvh - 210px)}
+  .vista .marco{width:410px}
+  .vista.ancha{position:fixed;inset:110px 28px 90px;height:auto;z-index:20;background:var(--bg);border-radius:24px;box-shadow:var(--sh)}
+  .vista.ancha .marco{width:100%;height:100%}
+}
+.marco{height:100%;max-height:860px;margin:0 auto;border-radius:38px;padding:10px;background:#0b0c0e;box-shadow:0 30px 70px -30px rgb(0 0 0/.55);display:flex;flex-direction:column}
+.marco .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bfc1c7;font-size:12px;padding:4px 10px 8px}
+.marco .bar .seg{background:#1d1f24}.marco .bar .seg button{padding:5px 10px;font-size:12px;color:#9a9ca3}.marco .bar .seg button[aria-pressed=true]{background:#33363d;color:#fff;box-shadow:none}
+.marco iframe{flex:1;width:100%;border:0;border-radius:28px;background:#fff}
+.vista-cel{position:fixed;inset:0;z-index:60;background:rgb(8 9 11/.92);padding:12px 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.vista-cel .marco{width:100%;max-height:none;flex:1;border-radius:30px}
+.vista-cel .cerrar{align-self:center;margin-top:10px}
+
+.acciones{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.acciones .btn{flex:1;padding:0 12px;font-size:14px;min-width:0}
+.acciones .estado-txt{display:none}
+.acciones .btn.p{flex:1.4}
+@media (min-width:700px){.acciones .btn,.acciones .btn.p{flex:none}.acciones .btn.p{min-width:220px}}
+@media (min-width:1100px){.acciones .ver-cel{display:none}}
+
+.tarjeta{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 16px;display:grid;gap:14px;box-shadow:var(--sh)}
+.tarjeta>h2{margin:0;font:800 20px/1.1 var(--sans);letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.tarjeta>h2 .n{font:800 13px/1 var(--dot);color:var(--mute)}
+.tarjeta>p.ayuda{margin:-8px 0 0}
+.cabeza{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 2px 0}
+.cabeza h1{margin:0;font:800 clamp(28px,5vw,40px)/1 var(--sans);letter-spacing:-.045em}
+.cabeza p{margin:6px 0 0;color:var(--mute);max-width:520px}
+.aviso-caja{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--p) 8%,var(--card));border:1px solid color-mix(in srgb,var(--p) 25%,var(--line));font-size:13.5px}
+.aviso-caja.amar{background:#fff8dc;border-color:#f0dc8a}
+.aviso-caja b{font-weight:700}
+
+/* listas editables */
+.lst{display:grid;gap:10px}
+.item{border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px;background:var(--bg)}
+.item .cab{display:flex;align-items:center;gap:8px}
+.item .cab b{font-size:13px;color:var(--mute);font-weight:700;margin-right:auto}
+.mini{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:14px}
+.mini.x{color:var(--mal)}
+.linea-txt{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.agregar{border:1.5px dashed var(--line);background:transparent;border-radius:14px;min-height:46px;font-weight:600;color:var(--mute)}
+.agregar:hover{border-color:var(--ink);color:var(--ink)}
+.horario{display:grid;gap:6px}
+.horario .dia{display:grid;grid-template-columns:40px auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;font-size:13px}
+.panel,.panel>*,.tarjeta>*,.item>*,.dos>*,label.c{min-width:0}
+.in{min-width:0}
+.horario .dia input[type=time]{min-height:38px;padding:4px 8px;font-size:14px}
+.horario .dia .cerrado{grid-column:3/5;color:var(--mute);font-size:13px}
+
+/* diseño */
+.temas{display:grid;gap:10px}
+@media (min-width:600px){.temas{grid-template-columns:repeat(3,1fr)}}
+.tema{position:relative;border:2px solid var(--line);border-radius:18px;background:var(--card);padding:10px;text-align:left;display:grid;gap:8px}
+.tema[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 25%,transparent)}
+.tema[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.tema b{font-size:15px}.tema small{color:var(--mute);font-size:12.5px;line-height:1.35}
+.tema .dib{height:92px;border-radius:12px;overflow:hidden;position:relative}
+.dib.vt{background:radial-gradient(circle at 70% 45%,#fff 0 22%,transparent 23%),conic-gradient(from 20deg at 70% 45%,#2f6bff,#d4ff3a 18%,transparent 30% 70%,#2f6bff) ,#e9e7e1}
+.dib.vt::before{content:"";position:absolute;left:10px;top:18px;width:46%;height:12px;border-radius:6px;background:#0c0d10;box-shadow:0 20px 0 -2px #2f6bff,0 40px 0 -4px #c9c6be}
+.dib.my{background:#efebe1;border:2px solid #151412}
+.dib.my::before{content:"MAYOREO";position:absolute;left:8px;top:10px;font:900 26px/.9 "Geist",sans-serif;letter-spacing:-.02em;color:#151412;transform:scaleX(.7);transform-origin:left}
+.dib.my::after{content:"";position:absolute;right:10px;top:12px;width:40%;height:66px;background:repeating-linear-gradient(90deg,#151412 0 2px,transparent 2px 5px) bottom/100% 18px no-repeat,#fff;border:2px solid #151412;box-shadow:3px 3px 0 #ff5a1f}
+.dib.pe{background:radial-gradient(60% 80% at 70% 100%,#7c5cff99,transparent),#07070a}
+.dib.pe::before{content:"";position:absolute;right:22%;top:14px;width:52px;height:64px;border-radius:18px;border:6px solid #8d909a;background:radial-gradient(circle,#25d0c4 0 4px,#111 5px)}
+.dib.pe::after{content:"Hazlo tuyo";position:absolute;left:10px;bottom:12px;color:#f4f2ee;font:italic 400 20px/1 "Fraunces",serif}
+.paletas{display:flex;flex-wrap:wrap;gap:10px}
+.paleta{display:grid;justify-items:center;gap:6px;border:0;background:none;padding:0;font-size:12px;font-weight:600;color:var(--mute);width:62px}
+.paleta i{width:52px;height:52px;border-radius:50%;display:block;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.paleta[aria-pressed=true] i{box-shadow:0 0 0 3px var(--ink)}
+.paleta[aria-pressed=true]{color:var(--ink)}
+.colores{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.color{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--bg)}
+.color input[type=color]{width:46px;height:46px;border:0;padding:0;background:none;border-radius:12px;flex:none}
+.color .in{min-height:40px;font-family:var(--dot);text-transform:uppercase}
+.contraste{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid var(--line)}
+.contraste .muestra{display:flex;gap:6px}
+.contraste .muestra span{display:grid;place-items:center;width:64px;height:40px;border-radius:10px;font-weight:800;font-size:13px}
+.letras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.letra{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:12px 8px;display:grid;justify-items:center;gap:4px}
+.letra span{font-size:34px;line-height:1}
+.letra small{font-weight:600;color:var(--mute);font-size:12.5px}
+.letra[aria-pressed=true]{border-color:var(--ink)}
+.secs .item{grid-template-columns:1fr auto auto auto;align-items:center;padding:8px 10px}
+.secs .item b{font-size:14px;color:var(--ink)}
+.img-sub{display:flex;gap:12px;align-items:center}
+.img-sub .ver{width:84px;height:84px;border-radius:16px;border:1px dashed var(--line);background:var(--bg) center/contain no-repeat;display:grid;place-items:center;color:var(--mute);font-size:12px;flex:none;overflow:hidden}
+.img-sub .ver img{width:100%;height:100%;object-fit:contain}
+.img-sub.ancho .ver{width:150px;height:84px}
+.img-sub.ancho .ver img{object-fit:cover}
+
+/* productos */
+.p-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.p-barra .in{flex:1 1 200px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;height:34px;padding:0 12px;font-size:13px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.prods{display:grid;gap:8px}
+.prod{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left;width:100%}
+.prod img{width:62px;height:62px;border-radius:12px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.prod b{display:block;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.prod .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--suave);color:var(--mute)}
+.tag.precio{background:#e8f6ee;color:#0d7a47}.tag.oferta{background:var(--lima);color:#0b0c0e}.tag.agot{background:#fde8e6;color:var(--mal)}.tag.oculto{background:#2a2b30;color:#fff}
+.prod .flecha{color:var(--mute)}
+.prod.oculto img{opacity:.45}
+
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);max-width:none;max-height:none}
+dialog::backdrop{background:rgb(8 9 11/.55);backdrop-filter:blur(3px)}
+dialog.hoja{margin:auto 0 0;width:100%;max-height:94dvh;border-radius:26px 26px 0 0}
+@media (min-width:760px){dialog.hoja{margin:auto;width:min(720px,calc(100% - 40px));max-height:90dvh;border-radius:26px}}
+.hoja-in{display:flex;flex-direction:column;max-height:inherit}
+.hoja-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.hoja-cab h2{margin:0;font:800 21px/1.1 var(--sans);letter-spacing:-.02em}
+.hoja-cuerpo{overflow:auto;padding:16px;display:grid;gap:14px;overscroll-behavior:contain}
+.hoja-pie{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.hoja-pie .btn{flex:1}
+.fotos{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.foto{position:relative;flex:none;width:96px;height:96px;border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden}
+.foto img{width:100%;height:100%;object-fit:contain}
+.foto .princ{position:absolute;left:6px;bottom:6px;font-size:10.5px;font-weight:800;background:var(--ink);color:#fff;border-radius:99px;padding:3px 7px}
+.foto .acc{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:4px}
+.foto .acc button{width:28px;height:28px;border-radius:50%;border:0;background:rgb(255 255 255/.92);box-shadow:0 1px 4px rgb(0 0 0/.25);font-size:12px}
+.foto.mas{display:grid;place-items:center;border-style:dashed;background:var(--bg);color:var(--mute);font-weight:700;font-size:13px;text-align:center;padding:8px}
+.etis{display:flex;flex-wrap:wrap;gap:8px}
+.etis button{border:1px solid var(--line);background:var(--card);border-radius:99px;height:38px;padding:0 14px;font-weight:600;font-size:14px}
+.etis button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.var{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.var input[type=color]{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;padding:2px;background:var(--card)}
+.oferta{font-weight:800;color:#0b0c0e;background:var(--lima);border-radius:99px;padding:3px 9px;font-size:12px}
+
+/* apps */
+.apps{display:grid;gap:12px}
+.app{border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px;background:var(--card)}
+.app .cab{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center}
+.app .logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font:800 15px/1 var(--sans);color:#fff}
+.app .cab b{display:block;font-size:16px}
+.app .cab small{color:var(--mute);font-size:12.5px;line-height:1.35;display:block}
+.app.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 12%,transparent)}
+.app.pronto{opacity:.75;border-style:dashed}
+
+/* números */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:600px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}
+.kpi b{display:block;font:800 30px/1 var(--dot);letter-spacing:.02em}
+.kpi small{color:var(--mute);font-weight:600}
+.barras{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:10px}
+.barras i{flex:1;background:var(--p);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.top5{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.top5 li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}
+.top5 img{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);opacity:0;z-index:90;padding:12px 18px;border-radius:16px;width:max-content;max-width:min(520px,calc(100% - 24px));background:var(--ink);color:#fff;font-weight:600;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 24px);text-align:center;box-shadow:var(--sh)}
+.toast.ver{opacity:1;transform:translate(-50%,0)}
+.toast.mal{background:var(--mal)}
+.cargando{opacity:.6;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<section class="entrar" id="entrar">
+  <div class="caja">
+    <span class="marca-et"><i></i>Editar todo</span>
+    <h1 id="e-nombre">Tu tienda</h1>
+    <p>Escribe tu PIN para editar tu tienda desde aquí.</p>
+    <label class="sr" for="pin">PIN</label>
+    <input class="pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••">
+    <button class="btn p" id="btn-entrar">Entrar</button>
+    <p class="err" id="e-err" role="alert"></p>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="fila1">
+      <div class="nom"><b id="t-nombre"></b><small id="t-sub">Editar todo</small></div>
+      <div class="der">
+        <span class="estado" id="estado">Al día</span>
+        <a class="btn ghost chico redondo" id="ver-tienda" target="_blank" rel="noopener" aria-label="Ver mi tienda" title="Ver mi tienda"><svg class="ico" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span class="txt">Ver tienda</span></a>
+        <button class="btn ghost chico redondo" id="salir" aria-label="Salir" title="Salir"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span class="txt">Salir</span></button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones del panel"></nav>
+  </header>
+  <div class="lienzo">
+    <main class="panel" id="panel"></main>
+    <aside class="vista" id="vista" aria-label="Vista previa">
+      <div class="marco">
+        <div class="bar"><span>Vista previa · borrador</span><div class="seg" id="ancho"><button aria-pressed="true" data-a="cel">Celular</button><button aria-pressed="false" data-a="pc">Computadora</button></div></div>
+        <iframe id="previa" title="Vista previa de tu tienda"></iframe>
+      </div>
+    </aside>
+  </div>
+  <div class="acciones">
+    <button class="btn ghost ver-cel" id="ver-cel"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Ver</button>
+    <button class="btn ghost" id="deshacer"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Deshacer</button>
+    <button class="btn p" id="publicar"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Publicar</button>
+  </div>
+</div>
+
+<div class="vista-cel" id="vista-cel" hidden>
+  <div class="marco"><div class="bar"><span>Vista previa · así la verán tus clientes al publicar</span></div><iframe id="previa-cel" title="Vista previa de tu tienda"></iframe></div>
+  <button class="btn lima cerrar" id="cerrar-cel">Volver a editar</button>
+</div>
+
+<dialog class="hoja" id="dlg"><div class="hoja-in" id="dlg-in"></div></dialog>
+<input type="file" id="archivo" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+const CFG = (() => { try { return JSON.parse(document.getElementById("tienda-cfg").textContent) || {}; } catch { return {}; } })();
+const SLUG = CFG.slug, RAIZ = CFG.raiz || "/tienda/" + SLUG;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clon = o => JSON.parse(JSON.stringify(o));
+const ses = { get: k => { try { return sessionStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch {} } };
+const loc = { get: k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+const LL_PIN = "tienda-pin-" + SLUG, LL_BORR = "editar-todo-borrador:" + SLUG, LL_PREV = "editar-todo:" + SLUG;
+let pin = ses.get(LL_PIN);
+let D = null;            // lo que mandó el servidor (/todo)
+let B = null;            // el borrador del sitio
+let publicado = "";      // el sitio publicado (para saber si hay cambios)
+let tab = loc.get("editar-todo-tab:" + SLUG) || "negocio";
+$("#e-nombre").textContent = CFG.nombre || "Tu tienda";
+
+/* ---------- utilidades ---------- */
+let tt;
+function aviso(m, malo) { const t = $("#toast"); t.textContent = m; t.classList.toggle("mal", !!malo); t.classList.add("ver"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("ver"), malo ? 4200 : 2200); }
+async function api(ruta, op = {}) {
+  const h = Object.assign({ "X-Tienda-Pin": pin }, op.headers || {});
+  if (op.json !== undefined) { h["Content-Type"] = "application/json"; op.body = JSON.stringify(op.json); }
+  const r = await fetch(`/api/tienda/${SLUG}${ruta}`, { method: op.method || "GET", headers: h, body: op.body });
+  let j = null; try { j = await r.json(); } catch {}
+  if (r.status === 401 && ruta !== "/entrar") { salir("Tu PIN ya no es válido. Escríbelo otra vez."); throw new Error("PIN"); }
+  if (!r.ok) throw Object.assign(new Error((j && j.error) || "Algo falló (" + r.status + ")"), { status: r.status });
+  return j;
+}
+const obtener = (o, ruta) => ruta.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+function poner(o, ruta, v) { const ks = ruta.split("."); let a = o; for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
+const largo = s => [...String(s || "")].length;
+const ICO = {
+  negocio: '<path d="M3 10l9-6 9 6v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  diseno: '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/>',
+  textos: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+  productos: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+  paginas: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
+  numeros: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+};
+const TABS = [["negocio", "Negocio"], ["diseno", "Diseño"], ["textos", "Textos"], ["productos", "Productos"], ["paginas", "Páginas"], ["apps", "Apps"], ["numeros", "Números"]];
+const NOMBRE_TEMA = { "vitrina-tech": "Vitrina Tech", mayorista: "Mayorista", "producto-estrella": "Producto estrella" };
+const DESC_TEMA = { "vitrina-tech": "Catálogo moderno: buscador, filtros, comparar y carrito a WhatsApp.", mayorista: "Pedido por cajas con mínimos y precios ocultos si quieres.", "producto-estrella": "Una página de cine para lanzar un solo producto." };
+const DIB_TEMA = { "vitrina-tech": "vt", mayorista: "my", "producto-estrella": "pe" };
+const NOMBRE_SEC = { banners: "Banners", categorias: "Categorías", catalogo: "Catálogo", mayoreo: "Mayoreo", visitanos: "Sucursales", preguntas: "Preguntas frecuentes", como: "Cómo comprar", pedido: "Armar pedido", distribuidores: "Distribuidores", ubicacion: "Ubicación", historia: "Historia del producto", colores: "Colores y compra", specs: "Especificaciones", galeria: "Galería", comparar: "Comparación", opiniones: "Opiniones", final: "Cierre" };
+const NOMBRE_PAL = { cobalto: "Cobalto", naranja: "Naranja", violeta: "Violeta", jade: "Jade", coral: "Coral", grafito: "Grafito", navidad: "Navidad", personalizada: "La mía" };
+const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+/* ---------- entrar ---------- */
+async function entrar(v) {
+  $("#e-err").textContent = "";
+  pin = v;
+  try { await api("/entrar", { method: "POST" }); ses.set(LL_PIN, v); await cargar(); }
+  catch (e) { pin = ""; $("#e-err").textContent = e.status === 429 ? "Demasiados intentos. Espera 15 minutos." : e.status === 401 ? "PIN incorrecto" : e.message; }
+}
+function salir(msg) { ses.set(LL_PIN, ""); pin = ""; $("#app").hidden = true; $("#entrar").hidden = false; $("#e-err").textContent = msg || ""; }
+$("#btn-entrar").onclick = () => entrar($("#pin").value.trim());
+$("#pin").onkeydown = e => { if (e.key === "Enter") entrar($("#pin").value.trim()); };
+$("#salir").onclick = () => salir();
+
+async function cargar() {
+  D = await api("/todo");
+  if (!D.sitio) { salir("Esta tienda usa la plantilla La Caja: se edita con «Personalizar»."); return; }
+  publicado = JSON.stringify(D.sitio);
+  let b = null; try { b = JSON.parse(loc.get(LL_BORR) || "null"); } catch {}
+  B = b && b.base === publicado && b.sitio ? b.sitio : clon(D.sitio);
+  $("#entrar").hidden = true; $("#app").hidden = false;
+  $("#t-nombre").textContent = B.negocio.nombre;
+  $("#ver-tienda").href = RAIZ || "/";
+  pintarTabs(); pintar(); cambio(false); refrescar(true);
+  if (b && b.base === publicado && JSON.stringify(b.sitio) !== publicado) aviso("Recuperamos tus cambios sin publicar");
+}
+if (pin) cargar().catch(() => salir()); else setTimeout(() => $("#pin").focus(), 200);
+
+/* ---------- borrador, vista previa y publicar ---------- */
+const hayCambios = () => B && JSON.stringify(B) !== publicado;
+function cambio(guardarBorr = true) {
+  const c = hayCambios();
+  const e = $("#estado"); e.textContent = c ? "Cambios sin publicar" : "Al día"; e.className = "estado " + (c ? "cambios" : "ok");
+  $("#publicar").disabled = !c;
+  $("#deshacer").disabled = !D.sitioAnterior && !c;
+  $("#deshacer").lastChild.textContent = c ? "Descartar" : "Deshacer";
+  if (guardarBorr) loc.set(LL_BORR, c ? JSON.stringify({ base: publicado, sitio: B }) : "");
+}
+let tr;
+function refrescar(ya) { clearTimeout(tr); tr = setTimeout(recargarPrevia, ya ? 0 : 450); }
+function recargarPrevia() {
+  ses.set(LL_PREV, JSON.stringify({ sitio: B, categorias: D.categorias, productos: D.productos }));
+  const src = `${RAIZ || ""}/?vista=previa&tema=${encodeURIComponent(B.tema)}`;
+  // en el celular la vista previa se carga solo cuando el dueño la abre
+  for (const f of [matchMedia("(min-width:1100px)").matches ? $("#previa") : null, $("#vista-cel").hidden ? null : $("#previa-cel")]) {
+    if (!f) continue;
+    let y = 0; try { y = f.contentWindow.scrollY || 0; } catch {}
+    const actual = f.getAttribute("src");
+    f.onload = () => { try { f.contentWindow.scrollTo(0, y); } catch {} };
+    if (actual === src) { try { f.contentWindow.location.reload(); } catch { f.src = src; } } else f.src = src;
+  }
+}
+$("#ancho").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; $$("#ancho button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#vista").classList.toggle("ancha", b.dataset.a === "pc"); };
+$("#ver-cel").onclick = () => { $("#vista-cel").hidden = false; document.body.style.overflow = "hidden"; recargarPrevia(); };
+$("#cerrar-cel").onclick = () => { $("#vista-cel").hidden = true; document.body.style.overflow = ""; $("#previa-cel").removeAttribute("src"); };
+
+$("#publicar").onclick = async () => {
+  const malo = revisarTodo();
+  if (malo) { aviso(malo, true); return; }
+  const b = $("#publicar"); b.disabled = true; b.lastChild.textContent = "Publicando…";
+  try {
+    const r = await api("/sitio", { method: "PATCH", json: B });
+    D.sitio = r.sitio; D.sitioAnterior = r.anterior; D.tema = r.tema;
+    publicado = JSON.stringify(r.sitio); B = clon(r.sitio);
+    loc.set(LL_BORR, ""); aviso("¡Publicado! Tus clientes ya ven los cambios");
+    $("#t-nombre").textContent = B.negocio.nombre; pintar(); refrescar(true);
+  } catch (e) { if (e.message !== "PIN") aviso(e.message, true); }
+  finally { b.lastChild.textContent = "Publicar"; cambio(); }
+};
+$("#deshacer").onclick = async () => {
+  if (hayCambios()) {
+    if (!(await confirmar("¿Descartar los cambios sin publicar?", "Tu tienda se queda como está publicada.", "Descartar"))) return;
+    B = clon(D.sitio); loc.set(LL_BORR, ""); pintar(); cambio(); refrescar(true); aviso("Cambios descartados"); return;
+  }
+  if (!(await confirmar("¿Volver a lo que estaba antes?", "Tu tienda regresa a como estaba antes de la última publicación. Puedes volver a deshacer para regresar.", "Deshacer"))) return;
+  try {
+    const r = await api("/sitio", { method: "PATCH", json: { deshacer: true } });
+    D.sitio = r.sitio; D.sitioAnterior = r.anterior; publicado = JSON.stringify(r.sitio); B = clon(r.sitio);
+    pintar(); cambio(); refrescar(true); aviso("Listo: tu tienda regresó a como estaba");
+  } catch (e) { if (e.message !== "PIN") aviso(e.message, true); }
+};
+
+/* ---------- revisión antes de publicar (el servidor revisa lo mismo) ---------- */
+const reHost = (u, hosts) => { try { const x = new URL(u); if (x.protocol !== "https:" || x.username || x.password || x.port) return false; const h = x.hostname.toLowerCase(); return hosts.some(k => (k.startsWith(".") ? h.endsWith(k) && h.length > k.length : h === k)); } catch { return false; } };
+const waOk = v => !v || /^(\d{10}|521?\d{10})$/.test(String(v).replace(/[\s()+.-]/g, ""));
+function lumi(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }
+const contraste = (a, b) => { const x = lumi(a), y = lumi(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function revisarContraste(p, modo) {
+  const pr = modo === "auto" ? [["claro", 2], ["oscuro", 2]] : [[modo, 3]];
+  for (const [m, min] of pr) { const c = contraste(p, m === "claro" ? "#f5f4f0" : "#0b0c0f"); if (c < min) return { ok: false, m, c, min }; }
+  return { ok: true, c: Math.min(contraste(p, "#f5f4f0"), contraste(p, "#0b0c0f")) };
+}
+function revisarTodo() {
+  const n = B.negocio, H = D.opciones.hosts;
+  if (!n.nombre.trim()) return "Escribe el nombre de tu negocio (Negocio)";
+  if (!waOk(n.whatsapp)) return "Tu WhatsApp debe tener 10 números (Negocio)";
+  for (const [k, hosts] of [["facebook", H.facebook], ["instagram", H.instagram], ["tiktok", H.tiktok], ["youtube", H.youtube]]) if (n.redes[k] && !reHost(n.redes[k], hosts)) return `La liga de ${k} no es válida (Negocio → Redes)`;
+  for (const [i, s] of n.sucursales.entries()) { if (!s.direccion.trim()) return `Escribe la dirección de la sucursal ${i + 1}`; if (s.mapa && !reHost(s.mapa, H.mapa)) return `La liga de mapa de la sucursal ${i + 1} debe ser de Google Maps`; }
+  if (B.diseno.paleta === "personalizada") { const r = revisarContraste(B.diseno.principal, B.diseno.modo); if (!r.ok) return `Tu color principal casi no se ve en modo ${r.m} (Diseño)`; }
+  for (const [k, a] of Object.entries(B.apps)) {
+    if (k === "mercadoLibre" && a.activo && !reHost(a.url, H.mercadoLibre)) return "Mercado Libre: pega la liga de tu tienda (Apps)";
+    const f = D.opciones.appsId[k];
+    if (f && a.id && !new RegExp(f.re).test(a.id)) return `${NOMBRE_APP[k]}: el ID debe ser ${f.ejemplo} (Apps)`;
+    if (f && a.activo && !a.id) return `${NOMBRE_APP[k]}: pega tu ID para activarlo (Apps)`;
+  }
+  if (B.apps.whatsappFlotante.activo && !n.whatsapp) return "Para el botón de WhatsApp, escribe tu WhatsApp en Negocio";
+  return "";
+}
+
+/* ---------- pestañas ---------- */
+function pintarTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}"><svg class="ico" viewBox="0 0 24 24">${ICO[k]}</svg>${t}</button>`).join("");
+}
+$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; loc.set("editar-todo-tab:" + SLUG, tab); pintarTabs(); pintar(); scrollTo({ top: 0 }); };
+function pintar() {
+  $("#t-sub").textContent = `Editar todo · ${NOMBRE_TEMA[B.tema] || ""}`;
+  const f = { negocio: vNegocio, diseno: vDiseno, textos: vTextos, productos: vProductos, paginas: vPaginas, apps: vApps, numeros: vNumeros }[tab] || vNegocio;
+  $("#panel").innerHTML = f();
+  if (tab === "numeros") cargarNumeros();
+}
+
+/* ---------- piezas de formulario ---------- */
+// t: text | area | num | url | tel | email | time | date
+function campo(ruta, etiqueta, { t = "text", max, ayuda = "", ph = "", req = false, modo = "B", attrs = "" } = {}) {
+  const v = obtener(modo === "B" ? B : PE, ruta) ?? "";
+  const id = "f-" + ruta.replace(/\W/g, "-");
+  const comun = `id="${id}" class="in" data-r="${esc(ruta)}" data-m="${modo}" data-t="${t}" ${max ? `maxlength="${max}" data-max="${max}"` : ""} placeholder="${esc(ph)}" ${req ? "required" : ""} ${attrs}`;
+  const control = t === "area" ? `<textarea ${comun}>${esc(v)}</textarea>`
+    : `<input ${comun} type="${t === "num" ? "number" : t === "url" ? "url" : t === "tel" ? "tel" : t === "email" ? "email" : t === "date" ? "datetime-local" : "text"}" ${t === "num" ? 'inputmode="decimal" step="any"' : ""} value="${esc(v)}">`;
+  return `<label class="c" for="${id}"><span>${esc(etiqueta)}${req ? " *" : ""}</span>${control}${ayuda || max ? `<span style="display:flex;justify-content:space-between;gap:8px">${ayuda ? `<small>${ayuda}</small>` : "<span></span>"}${max && max > 30 ? `<span class="cuenta" data-cuenta="${esc(ruta)}">${largo(v)}/${max}</span>` : ""}</span>` : ""}<span class="msg-campo" data-msg="${esc(ruta)}"></span></label>`;
+}
+function interruptor(ruta, etiqueta, modo = "B", re = false) {
+  const v = !!obtener(modo === "B" ? B : PE, ruta);
+  return `<label class="sw"><input type="checkbox" data-r="${esc(ruta)}" data-m="${modo}" data-t="bool" ${re ? 'data-re="1"' : ""} ${v ? "checked" : ""}><span class="riel"></span><span>${etiqueta}</span></label>`;
+}
+function botonesItem(ruta, i, total, modo = "B") {
+  return `<button type="button" class="mini" data-acc="subir" data-r="${esc(ruta)}" data-i="${i}" data-m="${modo}" aria-label="Subir" ${i ? "" : "disabled"}>↑</button><button type="button" class="mini" data-acc="bajar" data-r="${esc(ruta)}" data-i="${i}" data-m="${modo}" aria-label="Bajar" ${i < total - 1 ? "" : "disabled"}>↓</button><button type="button" class="mini x" data-acc="quitar" data-r="${esc(ruta)}" data-i="${i}" data-m="${modo}" aria-label="Quitar">✕</button>`;
+}
+// lista de textos sueltos (avisos, puntos, giros…)
+function listaTextos(ruta, etiqueta, max, largoMax, ph) {
+  const l = obtener(B, ruta) || [];
+  return `<div class="c" style="display:grid;gap:8px"><span style="font-weight:600;font-size:13px">${esc(etiqueta)}</span>
+    ${l.map((x, i) => `<div class="linea-txt">${`<input class="in" data-r="${ruta}.${i}" data-m="B" data-t="text" maxlength="${largoMax}" value="${esc(x)}" placeholder="${esc(ph || "")}">`}<button type="button" class="mini x" data-acc="quitar" data-r="${ruta}" data-i="${i}" data-m="B" aria-label="Quitar">✕</button></div>`).join("")}
+    ${l.length < max ? `<button type="button" class="agregar" data-acc="agregar" data-r="${ruta}" data-nuevo="texto">＋ Agregar</button>` : `<small class="ayuda">Máximo ${max}</small>`}</div>`;
+}
+const NUEVOS = {
+  texto: () => "",
+  sucursal: () => ({ nombre: "", direccion: "", telefono: "", mapa: "", horario: [null, { abre: "10:00", cierra: "19:00" }, { abre: "10:00", cierra: "19:00" }, { abre: "10:00", cierra: "19:00" }, { abre: "10:00", cierra: "19:00" }, { abre: "10:00", cierra: "19:00" }, { abre: "10:00", cierra: "15:00" }] }),
+  condicion: () => ({ k: "", v: "" }), paso: () => ({ t: "", d: "" }), pregunta: () => ({ p: "", r: "" }),
+  capitulo: () => ({ titulo: "", texto: "", pantalla: "hora" }), opinion: () => ({ texto: "", nombre: "" }),
+  fila: () => ({ k: "", v: (B.estrella.comparacion.columnas || []).map(() => "") }),
+  spec: () => ({ k: "", v: "" }), variante: () => ({ nombre: "" }), categoria: () => ({ nombre: "", icono: "caja", minimoCajas: 0 })
+};
+
+/* ---------- edición en vivo: cualquier campo con data-r ---------- */
+let PE = null;   // producto que se edita (se guarda aparte, al momento)
+let CATS = null; // categorías que se editan (se guardan aparte)
+function valorDe(el) {
+  const t = el.dataset.t;
+  if (t === "bool") return el.checked;
+  if (t === "num") { const s = el.value.trim().replace(",", "."); return s === "" ? null : Number(s); }
+  if (t === "int") { const s = el.value.trim(); return s === "" ? null : Number(s); }
+  return el.value;
+}
+document.addEventListener("input", e => {
+  const el = e.target.closest("[data-r]"); if (!el || el.dataset.acc || el.tagName === "BUTTON") return;
+  const obj = el.dataset.m === "P" ? PE : el.dataset.m === "C" ? CATS : B;
+  if (!obj) return;
+  poner(obj, el.dataset.r, valorDe(el));
+  const c = $(`[data-cuenta="${CSS.escape(el.dataset.r)}"]`); if (c) c.textContent = `${largo(el.value)}/${el.dataset.max}`;
+  validarCampo(el);
+  if (el.dataset.m === "B") { cambio(); refrescar(); if (el.dataset.r === "negocio.nombre") $("#t-nombre").textContent = el.value; if (el.dataset.re) pintar(); }
+  if (el.dataset.m === "P") pintarOferta();
+});
+
+function msg(ruta, texto, ok) { const m = $(`[data-msg="${CSS.escape(ruta)}"]`); if (m) { m.textContent = texto; m.className = "msg-campo " + (texto ? (ok ? "ok" : "mal") : ""); } }
+function validarCampo(el) {
+  const r = el.dataset.r, v = el.value.trim(), H = D.opciones.hosts;
+  let malo = "";
+  if (r === "negocio.whatsapp") malo = v && !waOk(v) ? "Escribe 10 números (sin 52 está bien)" : "";
+  else if (/^negocio\.redes\./.test(r)) { const k = r.split(".")[2]; malo = v && !reHost(v, H[k]) ? `Pega la liga de tu perfil (https://…${H[k][0]})` : ""; }
+  else if (/\.mapa$/.test(r)) malo = v && !reHost(v, H.mapa) ? "Debe ser una liga de Google Maps" : "";
+  else if (r === "apps.mercadoLibre.url" || r === "mercadoLibre") malo = v && !reHost(v, H.mercadoLibre) ? "Debe ser una liga de mercadolibre.com.mx" : "";
+  else if (r === "pagoLiga") malo = v && !reHost(v, [...H.mercadoPago, ...H.stripe]) ? "Solo ligas de Mercado Pago (mercadopago.com.mx, mpago.la, mpago.li) o Stripe (buy.stripe.com, checkout.stripe.com)" : "";
+  else if (/^apps\.(\w+)\.id$/.test(r)) { const k = r.split(".")[1], f = D.opciones.appsId[k]; malo = v && !new RegExp(f.re).test(v) ? `El ID debe ser ${f.ejemplo}` : ""; }
+  else if (r === "negocio.correo") malo = v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "Correo no válido" : "";
+  el.classList.toggle("malo", !!malo);
+  msg(r, malo || (v && ["negocio.whatsapp", "pagoLiga"].includes(r) ? "✓ Se ve bien" : ""), !malo);
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  const obj = b.dataset.m === "P" ? PE : b.dataset.m === "C" ? CATS : B;
+  const ruta = b.dataset.r, l = obtener(obj, ruta);
+  const i = +b.dataset.i;
+  if (b.dataset.acc === "agregar") { if (!Array.isArray(l)) poner(obj, ruta, []); obtener(obj, ruta).push(NUEVOS[b.dataset.nuevo]()); }
+  else if (b.dataset.acc === "quitar") l.splice(i, 1);
+  else if (b.dataset.acc === "subir" && i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]];
+  else if (b.dataset.acc === "bajar" && i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]];
+  else return;
+  if (b.dataset.m === "B") { cambio(); refrescar(); pintar(); }
+  else if (b.dataset.m === "P") pintarEditor();
+  else if (b.dataset.m === "C") pintarCategorias();
+});
+
+/* ---------- NEGOCIO ---------- */
+function vNegocio() {
+  const n = B.negocio;
+  return `<div class="cabeza"><div><h1>Tu negocio</h1><p>Lo que tus clientes ven de ti: nombre, logo, WhatsApp, sucursales y avisos.</p></div></div>
+  <section class="tarjeta"><h2><span class="n">01</span>Datos</h2>
+    ${campo("negocio.nombre", "Nombre del negocio", { max: 60, req: true })}
+    ${campo("negocio.lema", "Lema", { max: 80, ph: "Ej. Tecnología que se nota" })}
+    <div class="c" style="display:grid;gap:8px"><span style="font-weight:600;font-size:13px">Logo</span>
+      <div class="img-sub"><div class="ver">${n.logo ? `<img src="/tienda-foto/${esc(n.logo)}" alt="Logo">` : "Sin logo"}</div>
+      <div style="display:grid;gap:8px"><button type="button" class="btn ghost chico" data-subir="logo">${n.logo ? "Cambiar logo" : "Subir logo"}</button>${n.logo ? `<button type="button" class="btn mal chico" data-quitar-logo>Quitar</button>` : ""}<small class="ayuda">PNG con fondo transparente se ve mejor. Si no hay logo, salen tus letras.</small></div></div></div>
+    ${campo("negocio.logoTexto", "Letras del logo (si no hay imagen)", { max: 3, ph: "Ej. GT" })}
+    <div class="dos">${campo("negocio.whatsapp", "WhatsApp", { t: "tel", ph: "10 números", ayuda: "Ahí llegan los pedidos. Le ponemos el 52 solos." })}${campo("negocio.correo", "Correo (opcional)", { t: "email", max: 80 })}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Precios</h2>
+    ${interruptor("precios.mostrar", "Mostrar precios en la tienda", "B", true)}
+    <p class="ayuda" style="margin:0">${B.precios.mostrar ? "Se ven los precios que pongas en cada producto. Los que no tengan precio dicen «Consultar precio»." : "Tus clientes ven «Consultar precio» y te preguntan por WhatsApp. Los precios que pongas se guardan pero no se ven."}</p>
+  </section>
+  <section class="tarjeta"><h2><span class="n">03</span>Avisos</h2>
+    ${campo("negocio.aviso", "Franja de promoción (arriba de todo)", { max: 140, ph: "Ej. Envío gratis en pedidos de 2 cajas o más" })}
+    ${listaTextos("negocio.avisos", "Cinta de avisos (se mueve)", 6, 60, "Ej. Pedidos por WhatsApp")}
+  </section>
+  <section class="tarjeta"><h2><span class="n">04</span>Sucursales</h2><p class="ayuda">Con horario, tu tienda dice sola «Abierto ahora» o «Cerrado ahora».</p>
+    <div class="lst">${n.sucursales.map((s, i) => `<div class="item"><div class="cab"><b>Sucursal ${i + 1}</b>${botonesItem("negocio.sucursales", i, n.sucursales.length)}</div>
+      <div class="dos">${campo(`negocio.sucursales.${i}.nombre`, "Nombre", { max: 60, ph: "Ej. Centro" })}${campo(`negocio.sucursales.${i}.telefono`, "Teléfono", { t: "tel" })}</div>
+      ${campo(`negocio.sucursales.${i}.direccion`, "Dirección", { max: 160, req: true })}
+      ${campo(`negocio.sucursales.${i}.mapa`, "Liga de Google Maps (opcional)", { t: "url", ph: "https://maps.app.goo.gl/…" })}
+      <div class="horario"><span style="font-weight:600;font-size:13px">Horario</span>${(s.horario.length === 7 ? "" : `<button type="button" class="btn ghost chico" data-horario="${i}">Agregar horario</button>`)}
+      ${s.horario.length === 7 ? ORDEN_DIAS.map(d => { const h = s.horario[d]; return `<div class="dia"><b>${DIAS[d]}</b><label class="sw" style="gap:0"><input type="checkbox" data-dia="${i}.${d}" ${h ? "checked" : ""}><span class="riel" style="transform:scale(.8)"></span></label>${h ? `<input class="in" type="time" data-r="negocio.sucursales.${i}.horario.${d}.abre" data-m="B" data-t="text" value="${esc(h.abre)}" aria-label="Abre ${DIAS[d]}"><input class="in" type="time" data-r="negocio.sucursales.${i}.horario.${d}.cierra" data-m="B" data-t="text" value="${esc(h.cierra)}" aria-label="Cierra ${DIAS[d]}">` : `<span class="cerrado">Cerrado</span>`}</div>`; }).join("") + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost chico" data-copiar-lunes="${i}">Copiar el lunes a todos los días abiertos</button><button type="button" class="btn ghost chico" data-sin-horario="${i}">Quitar horario</button></div>` : ""}</div>
+    </div>`).join("")}
+    ${n.sucursales.length < 6 ? `<button type="button" class="agregar" data-acc="agregar" data-r="negocio.sucursales" data-nuevo="sucursal">＋ Agregar sucursal</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">05</span>Redes</h2>
+    <div class="dos">${campo("negocio.redes.facebook", "Facebook", { t: "url", ph: "https://facebook.com/…" })}${campo("negocio.redes.instagram", "Instagram", { t: "url", ph: "https://instagram.com/…" })}</div>
+    <div class="dos">${campo("negocio.redes.tiktok", "TikTok", { t: "url", ph: "https://tiktok.com/@…" })}${campo("negocio.redes.youtube", "YouTube", { t: "url", ph: "https://youtube.com/@…" })}</div>
+  </section>`;
+}
+document.addEventListener("change", e => {
+  const d = e.target.closest("[data-dia]"); if (!d) return;
+  const [i, dia] = d.dataset.dia.split(".").map(Number), h = B.negocio.sucursales[i].horario;
+  h[dia] = d.checked ? { ...(h[1] || { abre: "10:00", cierra: "19:00" }) } : null;
+  cambio(); refrescar(); pintar();
+});
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-horario]"), c = e.target.closest("[data-copiar-lunes]"), q = e.target.closest("[data-sin-horario]");
+  if (a) B.negocio.sucursales[+a.dataset.horario].horario = NUEVOS.sucursal().horario;
+  else if (c) { const h = B.negocio.sucursales[+c.dataset.copiarLunes].horario; if (h[1]) for (let d = 0; d < 7; d++) if (h[d]) h[d] = { ...h[1] }; }
+  else if (q) B.negocio.sucursales[+q.dataset.sinHorario].horario = [];
+  else if (e.target.closest("[data-quitar-logo]")) B.negocio.logo = null;
+  else return;
+  cambio(); refrescar(); pintar();
+});
+
+/* ---------- subir imágenes (se achican en el teléfono antes de subir) ---------- */
+async function achicar(file, max, comoPng) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const cx = cv.getContext("2d");
+    if (!comoPng) { cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); }
+    cx.drawImage(img, 0, 0, cv.width, cv.height);
+    const tipo = comoPng ? "image/png" : "image/jpeg";
+    const blob = await new Promise(ok => cv.toBlob(ok, tipo, .86));
+    return { blob, tipo };
+  } finally { URL.revokeObjectURL(url); }
+}
+function elegirArchivo() { return new Promise(ok => { const f = $("#archivo"); f.value = ""; f.onchange = () => ok(f.files[0] || null); f.click(); }); }
+async function subirImagen(ruta, file, comoPng, max) {
+  const { blob, tipo } = await achicar(file, max, comoPng);
+  const r = await fetch(`/api/tienda/${SLUG}${ruta}`, { method: "POST", headers: { "X-Tienda-Pin": pin, "Content-Type": tipo }, body: blob });
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.error) || "No se pudo subir");
+  return j;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-subir]"); if (!b) return;
+  const f = await elegirArchivo(); if (!f) return;
+  b.classList.add("cargando"); b.textContent = "Subiendo…";
+  try {
+    const uso = b.dataset.subir === "logo" ? "logo" : "banner";
+    const im = await subirImagen(`/imagen?uso=${uso}`, f, uso === "logo", uso === "logo" ? 1024 : 1800);
+    D.imagenes.push(im);
+    if (uso === "logo") B.negocio.logo = im.id; else B.portada.banners[+b.dataset.i].imagen = im.id;
+    cambio(); refrescar(); aviso("Imagen subida. Publica para que la vean.");
+  } catch (err) { aviso(err.message, true); }
+  pintar();
+});
+
+/* ---------- DISEÑO ---------- */
+function vDiseno() {
+  const d = B.diseno, O = D.opciones;
+  const pals = [...Object.entries(O.paletas), ["personalizada", [d.paleta === "personalizada" ? d.principal : "#888888", d.paleta === "personalizada" ? d.acento : "#dddddd"]]];
+  const rc = revisarContraste(d.principal, d.modo);
+  const secs = d.secciones;
+  return `<div class="cabeza"><div><h1>Diseño</h1><p>Plantilla, colores, letras, secciones y portada. Ve el cambio en la vista previa y publica cuando te guste.</p></div></div>
+  <section class="tarjeta"><h2><span class="n">01</span>Plantilla</h2>
+    <div class="temas">${O.temas.map(t => `<button type="button" class="tema" data-tema="${t}" aria-pressed="${B.tema === t}"><div class="dib ${DIB_TEMA[t]}"></div><b>${NOMBRE_TEMA[t]}</b><small>${DESC_TEMA[t]}</small></button>`).join("")}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Colores</h2>
+    <div class="paletas">${pals.map(([k, [p, a]]) => `<button type="button" class="paleta" data-paleta="${k}" aria-pressed="${d.paleta === k}"><i style="background:linear-gradient(135deg,${esc(p)} 0 55%,${esc(a)} 55%)"></i>${NOMBRE_PAL[k] || k}</button>`).join("")}</div>
+    ${d.paleta === "personalizada" ? `<div class="colores">
+      <div class="color"><input type="color" value="${esc(d.principal)}" data-color="principal" aria-label="Color principal"><label class="c" style="flex:1">Principal<input class="in" value="${esc(d.principal)}" data-hex="principal" maxlength="7"></label></div>
+      <div class="color"><input type="color" value="${esc(d.acento)}" data-color="acento" aria-label="Color de acento"><label class="c" style="flex:1">Acento<input class="in" value="${esc(d.acento)}" data-hex="acento" maxlength="7"></label></div></div>
+      <div class="contraste" id="contraste">${htmlContraste(rc)}</div>` : ""}
+  </section>
+  <section class="tarjeta"><h2><span class="n">03</span>Letra y modo</h2>
+    <div class="letras">${[["moderna", "Moderna", "var(--sans)"], ["elegante", "Elegante", '"Fraunces",serif'], ["redonda", "Redonda", '"Nunito",sans-serif']].map(([k, t, f]) => `<button type="button" class="letra" data-letra="${k}" aria-pressed="${d.tipografia === k}"><span style="font-family:${f};font-weight:800">Aa</span><small>${t}</small></button>`).join("")}</div>
+    <div><div style="font-weight:600;font-size:13px;margin-bottom:8px">Modo</div><div class="seg">${[["auto", "Automático"], ["claro", "Claro"], ["oscuro", "Oscuro"]].map(([k, t]) => `<button type="button" data-modo="${k}" aria-pressed="${d.modo === k}">${t}</button>`).join("")}</div>
+    <p class="ayuda" style="margin:8px 0 0">Automático sigue lo que tenga el teléfono de tu cliente. Él siempre puede cambiarlo.</p></div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">04</span>Secciones</h2><p class="ayuda">Prende, apaga y ordena las partes de tu página.</p>
+    <div class="lst secs">${secs.map((s, i) => `<div class="item"><b>${NOMBRE_SEC[s.k] || s.k}</b><label class="sw" style="gap:0"><input type="checkbox" data-r="diseno.secciones.${i}.visible" data-m="B" data-t="bool" ${s.visible ? "checked" : ""} aria-label="Mostrar ${NOMBRE_SEC[s.k]}"><span class="riel"></span></label><button type="button" class="mini" data-acc="subir" data-r="diseno.secciones" data-i="${i}" data-m="B" ${i ? "" : "disabled"} aria-label="Subir">↑</button><button type="button" class="mini" data-acc="bajar" data-r="diseno.secciones" data-i="${i}" data-m="B" ${i < secs.length - 1 ? "" : "disabled"} aria-label="Bajar">↓</button></div>`).join("")}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">05</span>Portada</h2>
+    ${campo("portada.etiqueta", "Etiqueta chiquita (arriba del título)", { max: 40, ph: "Ej. Nuevo · Temporada navideña" })}
+    ${campo("portada.titulo", "Título grande", { max: 70, ayuda: "Lo que pongas entre *asteriscos* sale resaltado. Ej. Tecnología que *se nota*" })}
+    ${campo("portada.subtitulo", "Subtítulo", { t: "area", max: 200 })}
+    <label class="c">Producto de portada<select class="in" data-r="portada.productoId" data-m="B" data-t="text"><option value="">— El primero del catálogo —</option>${D.productos.map(p => `<option value="${esc(p.id)}" ${B.portada.productoId === p.id ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>
+  </section>
+  <section class="tarjeta"><h2><span class="n">06</span>Banners</h2><p class="ayuda">Imágenes anchas de promoción (se ven en Vitrina Tech). Hasta 5.</p>
+    <div class="lst">${B.portada.banners.map((b, i) => `<div class="item"><div class="cab"><b>Banner ${i + 1}</b>${botonesItem("portada.banners", i, B.portada.banners.length)}</div>
+      <div class="img-sub ancho"><div class="ver">${b.imagen ? `<img src="/tienda-foto/${esc(b.imagen)}" alt="">` : "Sin imagen"}</div><button type="button" class="btn ghost chico" data-subir="banner" data-i="${i}">${b.imagen ? "Cambiar imagen" : "Subir imagen"}</button></div>
+      <div class="dos">${campo(`portada.banners.${i}.titulo`, "Título", { max: 60 })}${campo(`portada.banners.${i}.texto`, "Texto", { max: 120 })}</div>
+      <label class="c">Al tocarlo abre<select class="in" data-r="portada.banners.${i}.productoId" data-m="B" data-t="text"><option value="">El catálogo</option>${D.productos.map(p => `<option value="${esc(p.id)}" ${b.productoId === p.id ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label></div>`).join("")}
+    ${B.portada.banners.length < 5 ? `<button type="button" class="agregar" data-banner-nuevo>＋ Agregar banner</button>` : ""}</div>
+  </section>`;
+}
+function htmlContraste(rc) {
+  const p = B.diseno.principal, ink = contraste(p, "#ffffff") >= contraste(p, "#0b0c0e") ? "#fff" : "#0b0c0e";
+  return `<div class="muestra"><span style="background:#f5f4f0;color:${esc(p)}">Claro</span><span style="background:#0b0c0f;color:${esc(p)}">Oscuro</span><span style="background:${esc(p)};color:${ink}">Botón</span></div>
+  <div style="font-size:13px">${rc.ok ? `<b style="color:var(--ok)">✓ Se ve bien</b><br><span class="ayuda">Contraste ${rc.c.toFixed(1)}:1</span>` : `<b style="color:var(--mal)">✗ Casi no se ve en modo ${rc.m}</b><br><span class="ayuda">Contraste ${rc.c.toFixed(1)}:1 (mínimo ${rc.min}:1). Escoge uno más ${rc.m === "claro" ? "oscuro" : "claro"} o cambia el modo.</span>`}</div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tema]"), pa = e.target.closest("[data-paleta]"), le = e.target.closest("[data-letra]"), mo = e.target.closest("[data-modo]"), bn = e.target.closest("[data-banner-nuevo]");
+  if (t) {
+    B.tema = t.dataset.tema;
+    const lista = D.opciones.secciones[B.tema], ya = B.diseno.secciones.filter(s => lista.includes(s.k));
+    B.diseno.secciones = [...ya, ...lista.filter(k => !ya.some(s => s.k === k)).map(k => ({ k, visible: true }))];
+  } else if (pa) {
+    B.diseno.paleta = pa.dataset.paleta;
+    if (pa.dataset.paleta !== "personalizada") [B.diseno.principal, B.diseno.acento] = D.opciones.paletas[pa.dataset.paleta];
+  } else if (le) B.diseno.tipografia = le.dataset.letra;
+  else if (mo) B.diseno.modo = mo.dataset.modo;
+  else if (bn) B.portada.banners.push({ imagen: null, titulo: "", texto: "", productoId: null });
+  else return;
+  cambio(); refrescar(); pintar();
+});
+document.addEventListener("input", e => {
+  const c = e.target.closest("[data-color]"), h = e.target.closest("[data-hex]");
+  if (!c && !h) return;
+  const k = (c || h).dataset.color || h.dataset.hex, v = (c || h).value.trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(v)) return;
+  B.diseno[k] = v;
+  const otro = $(c ? `[data-hex="${k}"]` : `[data-color="${k}"]`); if (otro) otro.value = v;
+  $("#contraste").innerHTML = htmlContraste(revisarContraste(B.diseno.principal, B.diseno.modo));
+  cambio(); refrescar();
+});
+
+/* ---------- TEXTOS (según la plantilla) ---------- */
+function vTextos() {
+  const V = B.venta, E = B.estrella;
+  const cab = `<div class="cabeza"><div><h1>Textos</h1><p>Las frases de tu plantilla <b>${NOMBRE_TEMA[B.tema]}</b>. Solo pon datos que sean ciertos.</p></div></div>`;
+  if (B.tema === "vitrina-tech") return cab + `
+  <section class="tarjeta"><h2><span class="n">01</span>Portada y confianza</h2>
+    ${listaTextos("venta.datosPortada", "Datos bajo el título (hasta 3)", 3, 50, "Ej. Envíos a todo México")}
+    ${listaTextos("venta.confianza", "Frases de confianza en cada producto", 4, 80, "Ej. Garantía de 30 días")}
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Mayoreo</h2>
+    ${interruptor("venta.mayoreo.activo", "Mostrar la sección de mayoreo", "B", true)}
+    ${B.venta.mayoreo.activo ? `${campo("venta.mayoreo.titulo", "Título", { max: 70 })}${campo("venta.mayoreo.texto", "Texto", { t: "area", max: 200 })}${listaTextos("venta.mayoreo.puntos", "Puntos", 5, 70)}` : ""}
+  </section>`;
+  if (B.tema === "mayorista") return cab + `
+  <section class="tarjeta"><h2><span class="n">01</span>Reglas del pedido</h2>
+    ${interruptor("venta.exigirMinimos", "No dejar enviar el pedido si falta el mínimo")}
+    <p class="ayuda" style="margin:0">El mínimo de cajas se pone en cada categoría (Productos → Categorías) y, si quieres, en cada producto.</p>
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Etiqueta de condiciones (portada)</h2>
+    <div class="lst">${V.condiciones.map((c, i) => `<div class="item"><div class="cab"><b>Condición ${i + 1}</b>${botonesItem("venta.condiciones", i, V.condiciones.length)}</div><div class="dos">${campo(`venta.condiciones.${i}.k`, "Dato", { max: 24, ph: "Ej. Entrega" })}${campo(`venta.condiciones.${i}.v`, "Valor", { max: 40, ph: "Ej. 24 a 48 h en CDMX" })}</div></div>`).join("")}
+    ${V.condiciones.length < 6 ? `<button type="button" class="agregar" data-acc="agregar" data-r="venta.condiciones" data-nuevo="condicion">＋ Agregar condición</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">03</span>Cómo comprar</h2>
+    <div class="lst">${V.pasos.map((c, i) => `<div class="item"><div class="cab"><b>Paso ${i + 1}</b>${botonesItem("venta.pasos", i, V.pasos.length)}</div>${campo(`venta.pasos.${i}.t`, "Título", { max: 30 })}${campo(`venta.pasos.${i}.d`, "Texto", { max: 140 })}</div>`).join("")}
+    ${V.pasos.length < 4 ? `<button type="button" class="agregar" data-acc="agregar" data-r="venta.pasos" data-nuevo="paso">＋ Agregar paso</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">04</span>Distribuidores</h2>
+    ${interruptor("venta.distribuidores.activo", "Mostrar «Hazte distribuidor»", "B", true)}
+    ${V.distribuidores.activo ? `${campo("venta.distribuidores.titulo", "Título", { max: 70 })}${campo("venta.distribuidores.texto", "Texto", { t: "area", max: 200 })}${listaTextos("venta.distribuidores.puntos", "Beneficios", 5, 70)}${listaTextos("venta.distribuidores.giros", "Giros (opciones del formulario)", 8, 40)}${listaTextos("venta.distribuidores.volumenes", "Compra al mes (opciones)", 6, 40)}` : ""}
+  </section>`;
+  const cols = E.comparacion.columnas;
+  return cab + `
+  <section class="tarjeta"><h2><span class="n">01</span>Tu producto estrella</h2>
+    <label class="c">Producto<select class="in" data-r="estrella.productoId" data-m="B" data-t="text"><option value="">— El primero del catálogo —</option>${D.productos.map(p => `<option value="${esc(p.id)}" ${E.productoId === p.id ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select><small>Su nombre, precio, colores (variantes), fotos y datos técnicos salen de Productos.</small></label>
+    <div><div style="font-weight:600;font-size:13px;margin-bottom:8px">Imagen de portada</div><div class="seg">${[["foto", "Foto del producto"], ["reloj", "Reloj dibujado"]].map(([k, t]) => `<button type="button" data-visual="${k}" aria-pressed="${(E.visual || "foto") === k}">${t}</button>`).join("")}</div><p class="ayuda" style="margin:8px 0 0">El reloj dibujado muestra la hora real y cambia de color (ideal para relojes).</p></div>
+    ${campo("estrella.lanzamiento", "Fecha de estreno (cuenta regresiva, opcional)", { t: "date" })}
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Historia (hasta 4 capítulos)</h2>
+    <div class="lst">${E.historia.map((h, i) => `<div class="item"><div class="cab"><b>Capítulo ${i + 1}</b>${botonesItem("estrella.historia", i, E.historia.length)}</div>${campo(`estrella.historia.${i}.titulo`, "Título", { max: 70 })}${campo(`estrella.historia.${i}.texto`, "Texto", { t: "area", max: 240 })}
+      <label class="c">Pantalla del reloj<select class="in" data-r="estrella.historia.${i}.pantalla" data-m="B" data-t="text">${D.opciones.pantallas.map(p => `<option value="${p}" ${h.pantalla === p ? "selected" : ""}>${{ hora: "Hora", ritmo: "Ritmo cardiaco", mensaje: "Mensajes", actividad: "Actividad", bateria: "Batería" }[p]}</option>`).join("")}</select></label></div>`).join("")}
+    ${E.historia.length < 4 ? `<button type="button" class="agregar" data-acc="agregar" data-r="estrella.historia" data-nuevo="capitulo">＋ Agregar capítulo</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">03</span>Comparación</h2><p class="ayuda">Contra otro modelo. Solo datos reales.</p>
+    ${listaTextos("estrella.comparacion.columnas", "Columnas (modelos)", 3, 30, "Ej. Modelo X1")}
+    ${cols.length ? `<div class="lst">${E.comparacion.filas.map((f, i) => `<div class="item"><div class="cab"><b>Fila ${i + 1}</b>${botonesItem("estrella.comparacion.filas", i, E.comparacion.filas.length)}</div>${campo(`estrella.comparacion.filas.${i}.k`, "Dato", { max: 30, ph: "Ej. Batería" })}<div class="dos">${cols.map((c, j) => campo(`estrella.comparacion.filas.${i}.v.${j}`, c || `Columna ${j + 1}`, { max: 40 })).join("")}</div></div>`).join("")}
+    ${E.comparacion.filas.length < 8 ? `<button type="button" class="agregar" data-acc="agregar" data-r="estrella.comparacion.filas" data-nuevo="fila">＋ Agregar fila</button>` : ""}</div>` : ""}
+  </section>
+  <section class="tarjeta"><h2><span class="n">04</span>Opiniones</h2>
+    <div class="aviso-caja amar"><span>⚠️</span><span><b>Solo opiniones reales</b>, con el nombre que el cliente autorice. Si no hay, la página lo dice claro y pide la suya por WhatsApp.</span></div>
+    <div class="lst">${E.opiniones.map((o, i) => `<div class="item"><div class="cab"><b>Opinión ${i + 1}</b>${botonesItem("estrella.opiniones", i, E.opiniones.length)}</div>${campo(`estrella.opiniones.${i}.texto`, "Lo que dijo", { t: "area", max: 280 })}${campo(`estrella.opiniones.${i}.nombre`, "Nombre (y ciudad)", { max: 40 })}</div>`).join("")}
+    ${E.opiniones.length < 12 ? `<button type="button" class="agregar" data-acc="agregar" data-r="estrella.opiniones" data-nuevo="opinion">＋ Agregar opinión real</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">05</span>Cierre</h2>
+    ${campo("estrella.final.etiqueta", "Etiqueta", { max: 30 })}${campo("estrella.final.titulo", "Título", { max: 60, ayuda: "Entre *asteriscos* brilla" })}${campo("estrella.final.texto", "Texto", { max: 160 })}
+  </section>`;
+}
+document.addEventListener("click", e => { const v = e.target.closest("[data-visual]"); if (!v) return; B.estrella.visual = v.dataset.visual; cambio(); refrescar(); pintar(); });
+
+/* ---------- PÁGINAS ---------- */
+function vPaginas() {
+  const P = B.paginas;
+  return `<div class="cabeza"><div><h1>Páginas</h1><p>Preguntas frecuentes y tus políticas, con tus palabras. Salen al pie de la tienda.</p></div></div>
+  <section class="tarjeta"><h2><span class="n">01</span>Preguntas frecuentes</h2>
+    <div class="lst">${P.preguntas.map((q, i) => `<div class="item"><div class="cab"><b>Pregunta ${i + 1}</b>${botonesItem("paginas.preguntas", i, P.preguntas.length)}</div>${campo(`paginas.preguntas.${i}.p`, "Pregunta", { max: 120 })}${campo(`paginas.preguntas.${i}.r`, "Respuesta", { t: "area", max: 600 })}</div>`).join("")}
+    ${P.preguntas.length < 20 ? `<button type="button" class="agregar" data-acc="agregar" data-r="paginas.preguntas" data-nuevo="pregunta">＋ Agregar pregunta</button>` : ""}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">02</span>Políticas</h2>
+    ${campo("paginas.envio", "Envíos", { t: "area", max: 3000, ph: "Cómo y a dónde envías, costos y tiempos." })}
+    ${campo("paginas.devoluciones", "Cambios y devoluciones", { t: "area", max: 3000 })}
+    ${campo("paginas.privacidad", "Aviso de privacidad", { t: "area", max: 3000, ayuda: "Si recibes datos de clientes (nombre, teléfono), conviene tener uno." })}
+  </section>`;
+}
+
+/* ---------- APPS ---------- */
+const NOMBRE_APP = { mercadoLibre: "Mercado Libre", whatsappFlotante: "Botón de WhatsApp", metaPixel: "Meta Pixel", ga4: "Google Analytics 4", tiktokPixel: "TikTok Pixel", mercadoPago: "Mercado Pago", stripe: "Stripe" };
+const APP_INFO = {
+  mercadoLibre: ["ML", "#ffe600", "#2d3277", "Botón «Ver en Mercado Libre» en tu tienda y en cada producto que tenga su liga."],
+  whatsappFlotante: ["WA", "#1fa855", "#fff", "Un botón verde que siempre está a la mano para que te escriban."],
+  metaPixel: ["f", "#1877f2", "#fff", "Mide visitas y contactos para tus anuncios de Facebook e Instagram."],
+  ga4: ["GA", "#f9ab00", "#3c2a00", "Mide cuánta gente entra y de dónde viene (Google Analytics)."],
+  tiktokPixel: ["TT", "#0b0c0e", "#fff", "Mide visitas para tus anuncios de TikTok."],
+  mercadoPago: ["MP", "#00b1ea", "#fff", "Botón «Pagar ahora» con la liga de pago que pegues en cada producto."],
+  stripe: ["S", "#635bff", "#fff", "Botón «Pagar ahora» con tu liga de Stripe (tarjeta) en cada producto."]
+};
+function vApps() {
+  const A = B.apps;
+  const caja = (k, cuerpo) => { const [l, bg, fg, d] = APP_INFO[k]; return `<div class="app ${A[k].activo ? "on" : ""}"><div class="cab"><span class="logo" style="background:${bg};color:${fg}">${l}</span><div><b>${NOMBRE_APP[k]}</b><small>${d}</small></div><label class="sw" style="gap:0"><input type="checkbox" data-r="apps.${k}.activo" data-m="B" data-t="bool" data-re="1" ${A[k].activo ? "checked" : ""} aria-label="Activar ${NOMBRE_APP[k]}"><span class="riel"></span></label></div>${cuerpo || ""}</div>`; };
+  return `<div class="cabeza"><div><h1>Apps</h1><p>Conecta tu tienda con otras herramientas. Todo está apagado hasta que tú lo prendes.</p></div></div>
+  <div class="aviso-caja"><span>🔒</span><span><b>Nunca pegues aquí claves secretas ni datos de tarjeta.</b> Solo se usan IDs públicos y ligas. Nosotros nunca te pediremos contraseñas por chat.</span></div>
+  <section class="tarjeta"><h2><span class="n">01</span>Ventas</h2><div class="apps">
+    ${caja("mercadoLibre", campo("apps.mercadoLibre.url", "Liga de tu tienda en Mercado Libre", { t: "url", ph: "https://www.mercadolibre.com.mx/tienda/…" }))}
+    ${caja("whatsappFlotante", A.whatsappFlotante.activo ? campo("apps.whatsappFlotante.mensaje", "Mensaje con el que te escriben (opcional)", { max: 120, ph: "Hola, vi su tienda y quiero información" }) : "")}
+  </div></section>
+  <section class="tarjeta"><h2><span class="n">02</span>Pagos con liga</h2>
+    <p class="ayuda">Prende tu forma de pago y pega la liga de cobro en cada producto (Productos → «Pagar con liga»). Sale el botón «Pagar ahora» junto a WhatsApp.</p>
+    <div class="apps">${caja("mercadoPago", "")}${caja("stripe", "")}
+    <div class="app pronto"><div class="cab"><span class="logo" style="background:var(--suave);color:var(--mute)">🛒</span><div><b>Cobro con carrito completo</b><small>Próximamente: tus clientes pagan todo el carrito con Mercado Pago o tarjeta y el pedido llega aquí marcado como pagado.</small></div><span class="tag">Pronto</span></div></div></div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">03</span>Medición para anuncios</h2><div class="apps">
+    ${caja("metaPixel", campo("apps.metaPixel.id", "ID del Pixel", { ph: "15 o 16 números", ayuda: "Meta Business → Administrador de eventos → tu Pixel → «ID»." }))}
+    ${caja("ga4", campo("apps.ga4.id", "ID de medición", { ph: "G-XXXXXXXXXX", ayuda: "Google Analytics → Administrar → Flujos de datos → Web → «ID de medición»." }))}
+    ${caja("tiktokPixel", campo("apps.tiktokPixel.id", "ID del Pixel", { ph: "20 letras y números", ayuda: "TikTok Ads → Herramientas → Eventos → tu Pixel → «ID del pixel»." }))}
+  </div></section>`;
+}
+
+/* ---------- PRODUCTOS (se guardan al momento) ---------- */
+let filtroCat = "", buscaP = "";
+const precioTxt = n => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 2 }).format(n);
+function vProductos() {
+  const cats = D.categorias;
+  const l = D.productos.filter(p => (!filtroCat || p.cat === filtroCat) && (!buscaP || p.nombre.toLowerCase().includes(buscaP.toLowerCase())));
+  return `<div class="cabeza"><div><h1>Productos</h1><p>Los cambios de productos se guardan al momento (no necesitas publicar).</p></div><div style="display:flex;gap:8px"><button class="btn ghost" data-categorias>Categorías</button><button class="btn p" data-nuevo-prod>＋ Producto</button></div></div>
+  ${!cats.length ? `<div class="aviso-caja amar"><span>👉</span><span>Primero crea tus <b>categorías</b> (por ejemplo «Relojes», «Audífonos»). Luego sube tus productos.</span></div>` : ""}
+  ${!B.precios.mostrar ? `<div class="aviso-caja"><span>💡</span><span>Tus precios están <b>ocultos</b>: tus clientes ven «Consultar precio». Cámbialo en Negocio → Precios.</span></div>` : ""}
+  <div class="p-barra"><input class="in" type="search" id="busca-p" placeholder="Buscar producto…" value="${esc(buscaP)}"></div>
+  <div class="chips" id="chips-cat"><button aria-pressed="${!filtroCat}" data-fcat="">Todos · ${D.productos.length}</button>${cats.map(c => `<button aria-pressed="${filtroCat === c.id}" data-fcat="${esc(c.id)}">${esc(c.nombre)} · ${D.productos.filter(p => p.cat === c.id).length}</button>`).join("")}</div>
+  <div class="prods">${l.length ? l.map(p => {
+    const d = p.precio && p.precioAntes > p.precio ? Math.round((1 - p.precio / p.precioAntes) * 100) : 0;
+    return `<button class="prod ${p.activo ? "" : "oculto"}" data-editar="${esc(p.id)}"><img src="${esc(p.foto)}" alt="" loading="lazy"><span><b>${esc(p.nombre)}</b><span class="meta">${p.precio ? `<span class="tag precio">${precioTxt(p.precio)}</span>` : `<span class="tag">Sin precio</span>`}${d ? `<span class="tag oferta">-${d}%</span>` : ""}${p.existencia === 0 ? `<span class="tag agot">Agotado</span>` : p.existencia != null ? `<span class="tag">${p.existencia} pzas</span>` : ""}${p.activo ? "" : `<span class="tag oculto">Oculto</span>`}${(p.etiquetas || []).map(t => `<span class="tag">${{ nuevo: "Nuevo", destacado: "Destacado", masVendido: "Más vendido" }[t]}</span>`).join("")}${p.pagoLiga ? `<span class="tag">💳 Liga de pago</span>` : ""}</span></span><span class="flecha">›</span></button>`;
+  }).join("") : `<p class="ayuda" style="text-align:center;padding:30px 0">${D.productos.length ? "No hay productos con ese filtro." : "Aún no tienes productos. Toca «＋ Producto»."}</p>`}</div>`;
+}
+document.addEventListener("input", e => { if (e.target.id === "busca-p") { buscaP = e.target.value; const pos = e.target.selectionStart; pintar(); const n = $("#busca-p"); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-fcat]"); if (f) { filtroCat = f.dataset.fcat; pintar(); return; }
+  const ed = e.target.closest("[data-editar]"); if (ed) { abrirEditor(ed.dataset.editar); return; }
+  if (e.target.closest("[data-nuevo-prod]")) { nuevoProducto(); return; }
+  if (e.target.closest("[data-categorias]")) { abrirCategorias(); return; }
+});
+function abrirDlg(html) { $("#dlg-in").innerHTML = html; if (!$("#dlg").open) $("#dlg").showModal(); }
+const cerrarDlg = () => $("#dlg").close();
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg" || e.target.closest("[data-cerrar]")) cerrarDlg(); });
+function confirmar(titulo, texto, si) {
+  return new Promise(ok => {
+    abrirDlg(`<div class="hoja-cab"><h2>${esc(titulo)}</h2></div><div class="hoja-cuerpo"><p style="margin:0;color:var(--mute)">${esc(texto)}</p></div><div class="hoja-pie"><button class="btn ghost" id="c-no">Cancelar</button><button class="btn p" id="c-si">${esc(si)}</button></div>`);
+    $("#c-no").onclick = () => { cerrarDlg(); ok(false); }; $("#c-si").onclick = () => { cerrarDlg(); ok(true); };
+  });
+}
+function recargarProductos(p) {
+  const i = D.productos.findIndex(x => x.id === p.id);
+  if (i >= 0) D.productos[i] = p; else D.productos.unshift(p);
+  if (tab === "productos") pintar();
+  refrescar();
+}
+
+// Producto nuevo: foto + nombre + categoría (luego se abre el editor completo)
+let nuevoArchivo = null;
+function nuevoProducto() {
+  if (!D.categorias.length) { aviso("Primero crea al menos una categoría", true); abrirCategorias(); return; }
+  nuevoArchivo = null;
+  abrirDlg(`<div class="hoja-cab"><h2>Producto nuevo</h2><button class="mini" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="hoja-cuerpo">
+    <div class="img-sub"><div class="ver" id="np-ver">Sin foto</div><button type="button" class="btn ghost" id="np-foto">Elegir foto</button></div>
+    <label class="c">Nombre *<input class="in" id="np-nombre" maxlength="80" placeholder="Ej. Reloj inteligente R8 Pro"></label>
+    <label class="c">Categoría<select class="in" id="np-cat">${D.categorias.map(c => `<option value="${esc(c.id)}" ${filtroCat === c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+    <p class="err" id="np-err"></p>
+  </div>
+  <div class="hoja-pie"><button class="btn ghost" data-cerrar>Cancelar</button><button class="btn p" id="np-subir">Subir producto</button></div>`);
+  $("#np-foto").onclick = async () => { const f = await elegirArchivo(); if (!f) return; nuevoArchivo = f; $("#np-ver").innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; };
+  $("#np-subir").onclick = async () => {
+    const nombre = $("#np-nombre").value.trim(), cat = $("#np-cat").value;
+    if (!nuevoArchivo) return ($("#np-err").textContent = "Elige la foto del producto");
+    if (!nombre) return ($("#np-err").textContent = "Escribe el nombre");
+    const b = $("#np-subir"); b.disabled = true; b.textContent = "Subiendo…";
+    try {
+      const p = await subirImagen(`/productos?nombre=${encodeURIComponent(nombre)}&cat=${encodeURIComponent(cat)}`, nuevoArchivo, false, 1400);
+      recargarProductos(p); aviso("Producto subido"); abrirEditor(p.id);
+    } catch (err) { $("#np-err").textContent = err.message; b.disabled = false; b.textContent = "Subir producto"; }
+  };
+}
+
+// Editor completo del producto
+function abrirEditor(id) {
+  const p = D.productos.find(x => x.id === id); if (!p) return;
+  PE = clon(p);
+  PE.precio = PE.precio ?? null; PE.precioAntes = PE.precioAntes ?? null; PE.variantes = PE.variantes || []; PE.etiquetas = PE.etiquetas || []; PE.specs = PE.specs || [];
+  PE.existencia = PE.existencia ?? null; PE.sku = PE.sku || ""; PE.piezasCaja = PE.piezasCaja ?? null; PE.minimo = PE.minimo ?? null; PE.pagoLiga = PE.pagoLiga || ""; PE.mercadoLibre = PE.mercadoLibre || ""; PE.descripcion = PE.descripcion || "";
+  pintarEditor();
+}
+function pintarOferta() {
+  const o = $("#oferta"); if (!o) return;
+  const d = PE.precio && PE.precioAntes > PE.precio ? Math.round((1 - PE.precio / PE.precioAntes) * 100) : 0;
+  o.innerHTML = d ? `<span class="oferta">Oferta −${d}%</span> <span class="ayuda">Así sale la etiqueta en tu tienda</span>` : PE.precioAntes ? `<span class="msg-campo mal">El precio antes debe ser mayor que el precio</span>` : "";
+}
+function pintarEditor() {
+  const p = PE, apps = B.apps;
+  const pagoOn = apps.mercadoPago.activo || apps.stripe.activo;
+  abrirDlg(`<div class="hoja-cab"><h2>Editar producto</h2><button class="mini" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="hoja-cuerpo">
+    <div class="fotos">${[{ id: null, src: p.foto }, ...p.fotos].map((f, i) => `<div class="foto"><img src="${esc(f.src)}" alt="">${i ? `<div class="acc"><button type="button" data-foto-principal="${esc(f.id)}" aria-label="Hacer principal">★</button><button type="button" data-foto-borrar="${esc(f.id)}" aria-label="Borrar foto">✕</button></div>` : `<span class="princ">Principal</span>`}</div>`).join("")}
+      ${p.fotos.length < 8 ? `<button type="button" class="foto mas" data-foto-mas>＋ Foto</button>` : ""}</div>
+    <label class="c">Nombre *<input class="in" data-r="nombre" data-m="P" data-t="text" maxlength="80" value="${esc(p.nombre)}"></label>
+    <div class="dos"><label class="c">Categoría<select class="in" data-r="cat" data-m="P" data-t="text">${D.categorias.map(c => `<option value="${esc(c.id)}" ${p.cat === c.id ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+    ${campo("sku", "Código (SKU)", { modo: "P", max: 30, ph: "Ej. R8-PRO" })}</div>
+    ${campo("descripcion", "Descripción", { modo: "P", t: "area", max: 600 })}
+    <div class="dos">${campo("precio", "Precio (MXN)", { modo: "P", t: "num", ph: "Vacío = Consultar precio" })}${campo("precioAntes", "Precio antes (para oferta)", { modo: "P", t: "num", ph: "Opcional" })}</div>
+    <div id="oferta"></div>
+    ${!B.precios.mostrar ? `<p class="ayuda" style="margin:-6px 0 0">Tus precios están ocultos en la tienda (Negocio → Precios).</p>` : ""}
+    <div class="c" style="display:grid;gap:8px"><span style="font-weight:600;font-size:13px">Variantes (colores, tallas, modelos)</span>
+      ${p.variantes.map((v, i) => `<div class="var"><input class="in" data-r="variantes.${i}.nombre" data-m="P" data-t="text" maxlength="30" value="${esc(v.nombre)}" placeholder="Ej. Negro"><input type="color" data-varcolor="${i}" value="${esc(v.color || "#888888")}" aria-label="Color" title="Color (opcional)" style="${v.color ? "" : "opacity:.4"}"><button type="button" class="mini x" data-acc="quitar" data-r="variantes" data-i="${i}" data-m="P" aria-label="Quitar">✕</button></div>`).join("")}
+      ${p.variantes.length < 12 ? `<button type="button" class="agregar" data-acc="agregar" data-r="variantes" data-m="P" data-nuevo="variante">＋ Agregar variante</button>` : ""}</div>
+    <div class="c" style="display:grid;gap:8px"><span style="font-weight:600;font-size:13px">Etiquetas (solo si es cierto)</span><div class="etis">${[["nuevo", "Nuevo"], ["destacado", "Destacado"], ["masVendido", "Más vendido"]].map(([k, t]) => `<button type="button" data-eti="${k}" aria-pressed="${p.etiquetas.includes(k)}">${t}</button>`).join("")}</div></div>
+    <div class="c" style="display:grid;gap:8px"><label class="sw"><input type="checkbox" id="lleva-exist" ${p.existencia != null ? "checked" : ""}><span class="riel"></span><span>Llevar existencia</span></label>
+      ${p.existencia != null ? `${campo("existencia", "Piezas disponibles", { modo: "P", t: "num", ayuda: "En 0 sale «Agotado». El número exacto no se muestra a tus clientes." })}` : `<small class="ayuda">Apagado: nunca sale «Agotado».</small>`}</div>
+    <div class="c" style="display:grid;gap:8px"><span style="font-weight:600;font-size:13px">Datos técnicos</span>
+      ${p.specs.map((s, i) => `<div class="var" style="grid-template-columns:1fr 1.3fr auto"><input class="in" data-r="specs.${i}.k" data-m="P" data-t="text" maxlength="30" value="${esc(s.k)}" placeholder="Ej. Batería"><input class="in" data-r="specs.${i}.v" data-m="P" data-t="text" maxlength="80" value="${esc(s.v)}" placeholder="Ej. 7 días"><button type="button" class="mini x" data-acc="quitar" data-r="specs" data-i="${i}" data-m="P" aria-label="Quitar">✕</button></div>`).join("")}
+      ${p.specs.length < 16 ? `<button type="button" class="agregar" data-acc="agregar" data-r="specs" data-m="P" data-nuevo="spec">＋ Agregar dato</button>` : ""}</div>
+    <div class="dos">${campo("piezasCaja", "Piezas por caja", { modo: "P", t: "num", ayuda: "Para la plantilla Mayorista" })}${campo("minimo", "Mínimo de cajas", { modo: "P", t: "num", ayuda: "Opcional, solo este producto" })}</div>
+    ${campo("pagoLiga", "Pagar con liga (Mercado Pago o Stripe)", { modo: "P", t: "url", ph: "https://mpago.la/…", ayuda: pagoOn ? "Pega la liga de cobro de este producto." : "Para que se vea, prende Mercado Pago o Stripe en Apps." })}
+    ${campo("mercadoLibre", "Liga de este producto en Mercado Libre (opcional)", { modo: "P", t: "url", ph: "https://articulo.mercadolibre.com.mx/…" })}
+    ${interruptor("activo", "Se ve en la tienda", "P")}
+    <p class="err" id="pe-err"></p>
+  </div>
+  <div class="hoja-pie"><button class="btn mal" id="pe-borrar">Borrar</button><button class="btn p" id="pe-guardar">Guardar producto</button></div>`);
+  pintarOferta();
+  $("#lleva-exist").onchange = e => { PE.existencia = e.target.checked ? (PE.existencia ?? 0) : null; pintarEditor(); };
+  $("#pe-guardar").onclick = guardarProducto;
+  $("#pe-borrar").onclick = borrarProducto;
+}
+document.addEventListener("click", e => {
+  const et = e.target.closest("[data-eti]"); if (et && PE) { const k = et.dataset.eti; PE.etiquetas = PE.etiquetas.includes(k) ? PE.etiquetas.filter(x => x !== k) : [...PE.etiquetas, k]; et.setAttribute("aria-pressed", PE.etiquetas.includes(k)); }
+});
+document.addEventListener("input", e => { const c = e.target.closest("[data-varcolor]"); if (c && PE) { PE.variantes[+c.dataset.varcolor].color = c.value; c.style.opacity = 1; } });
+async function guardarProducto() {
+  const p = PE, err = $("#pe-err");
+  const cuerpo = { nombre: p.nombre.trim(), cat: p.cat, activo: !!p.activo, descripcion: p.descripcion, precio: p.precio, precioAntes: p.precioAntes,
+    variantes: p.variantes.filter(v => v.nombre.trim()).map(v => (v.color ? { nombre: v.nombre.trim(), color: v.color } : { nombre: v.nombre.trim() })),
+    existencia: p.existencia == null ? null : Math.max(0, Math.round(p.existencia)), etiquetas: p.etiquetas, specs: p.specs.filter(s => s.k.trim() && s.v.trim()),
+    sku: p.sku.trim(), piezasCaja: p.piezasCaja == null ? null : Math.round(p.piezasCaja), minimo: p.minimo == null ? null : Math.round(p.minimo), pagoLiga: p.pagoLiga.trim(), mercadoLibre: p.mercadoLibre.trim() };
+  if (!cuerpo.nombre) return (err.textContent = "Escribe el nombre");
+  const b = $("#pe-guardar"); b.disabled = true; b.textContent = "Guardando…";
+  try { const r = await api(`/productos/${encodeURIComponent(p.id)}`, { method: "PATCH", json: cuerpo }); recargarProductos(r); cerrarDlg(); PE = null; aviso("Producto guardado"); }
+  catch (e2) { err.textContent = e2.message; b.disabled = false; b.textContent = "Guardar producto"; }
+}
+async function borrarProducto() {
+  const p = PE;
+  if (!(await confirmar("¿Borrar este producto?", `«${p.nombre}» se borra con sus fotos. Si solo se acabó, mejor apaga «Se ve en la tienda».`, "Borrar"))) { abrirEditor(p.id); return; }
+  try { await api(`/productos/${encodeURIComponent(p.id)}`, { method: "DELETE" }); D.productos = D.productos.filter(x => x.id !== p.id); PE = null; aviso("Producto borrado"); pintar(); refrescar(); }
+  catch (e) { aviso(e.message, true); }
+}
+document.addEventListener("click", async e => {
+  if (!PE) return;
+  const mas = e.target.closest("[data-foto-mas]"), pr = e.target.closest("[data-foto-principal]"), bo = e.target.closest("[data-foto-borrar]");
+  if (!mas && !pr && !bo) return;
+  try {
+    let r;
+    if (mas) { const f = await elegirArchivo(); if (!f) return; mas.textContent = "Subiendo…"; r = await subirImagen(`/productos/${encodeURIComponent(PE.id)}/fotos`, f, false, 1400); }
+    else if (pr) r = await api(`/productos/${encodeURIComponent(PE.id)}/fotos/${encodeURIComponent(pr.dataset.fotoPrincipal)}`, { method: "PATCH" });
+    else r = await api(`/productos/${encodeURIComponent(PE.id)}/fotos/${encodeURIComponent(bo.dataset.fotoBorrar)}`, { method: "DELETE" });
+    recargarProductos(r); PE.foto = r.foto; PE.fotos = r.fotos; pintarEditor();
+  } catch (err) { aviso(err.message, true); pintarEditor(); }
+});
+
+// Categorías (se guardan al momento)
+function abrirCategorias() { CATS = { l: clon(D.categorias) }; pintarCategorias(); }
+function pintarCategorias() {
+  const l = CATS.l, IC = D.opciones.iconos;
+  const NIC = { reloj: "Reloj", audifonos: "Audífonos", bocina: "Bocina", bateria: "Batería", cargador: "Cargador", cable: "Cable", proyector: "Proyector", lentes: "Lentes", ventilador: "Ventilador", hogar: "Hogar", caja: "Caja", tablet: "Tablet", juguete: "Juguete", luz: "Luz", celular: "Celular" };
+  abrirDlg(`<div class="hoja-cab"><h2>Categorías</h2><button class="mini" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="hoja-cuerpo"><p class="ayuda" style="margin:0">El mínimo de cajas se usa en la plantilla Mayorista (0 = sin mínimo).</p>
+    <div class="lst">${l.map((c, i) => `<div class="item"><div class="cab"><b>${esc(c.nombre) || "Categoría " + (i + 1)}</b>${botonesItem("l", i, l.length, "C")}</div>
+      <div class="dos"><label class="c">Nombre<input class="in" data-r="l.${i}.nombre" data-m="C" data-t="text" maxlength="40" value="${esc(c.nombre)}"></label>
+      <div class="dos" style="grid-template-columns:1fr 1fr"><label class="c">Ícono<select class="in" data-r="l.${i}.icono" data-m="C" data-t="text">${IC.map(k => `<option value="${k}" ${c.icono === k ? "selected" : ""}>${NIC[k] || k}</option>`).join("")}</select></label>
+      <label class="c">Mín. cajas<input class="in" data-r="l.${i}.minimoCajas" data-m="C" data-t="int" inputmode="numeric" type="number" min="0" max="1000" value="${esc(c.minimoCajas || 0)}"></label></div></div></div>`).join("")}
+    ${l.length < 30 ? `<button type="button" class="agregar" data-acc="agregar" data-r="l" data-m="C" data-nuevo="categoria">＋ Agregar categoría</button>` : ""}</div>
+    <p class="err" id="cat-err"></p></div>
+  <div class="hoja-pie"><button class="btn ghost" data-cerrar>Cancelar</button><button class="btn p" id="cat-guardar">Guardar categorías</button></div>`);
+  $("#cat-guardar").onclick = async () => {
+    try {
+      const r = await api("/categorias", { method: "PUT", json: { categorias: CATS.l.map(c => ({ ...(c.id ? { id: c.id } : {}), nombre: c.nombre, icono: c.icono, minimoCajas: c.minimoCajas || 0 })) } });
+      D.categorias = r.categorias; CATS = null; cerrarDlg(); aviso("Categorías guardadas"); pintar(); refrescar();
+    } catch (e) { $("#cat-err").textContent = e.message; }
+  };
+}
+
+/* ---------- NÚMEROS ---------- */
+function vNumeros() { return `<div class="cabeza"><div><h1>Números</h1><p>Cuánta gente ve tu tienda y te escribe. Solo contamos visitas: nunca datos personales.</p></div></div><div id="numeros"><p class="ayuda">Cargando…</p></div>`; }
+async function cargarNumeros() {
+  try {
+    const s = await api("/estadisticas"), max = Math.max(1, ...s.serie.map(x => x.visitas));
+    $("#numeros").innerHTML = `<section class="tarjeta"><h2>Últimos 7 días</h2><div class="kpis">${[["visitas", "Visitas"], ["whatsapp", "Mensajes a WhatsApp"], ["productos", "Productos vistos"], ["compartir", "Veces compartida"]].map(([k, t]) => `<div class="kpi"><b>${s.dias7[k]}</b><small>${t}</small></div>`).join("")}</div></section>
+    <section class="tarjeta"><h2>Visitas, 30 días</h2><div class="barras">${s.serie.map(x => `<i style="height:${Math.round(x.visitas / max * 100)}%" title="${esc(x.fecha)}: ${x.visitas}"></i>`).join("")}</div><p class="ayuda" style="margin:0">Total: ${s.dias30.visitas} visitas · ${s.dias30.whatsapp} mensajes</p></section>
+    <section class="tarjeta"><h2>Lo más visto (30 días)</h2>${s.top30.length ? `<ol class="top5">${s.top30.map(p => `<li><img src="${esc(p.foto)}" alt=""><span>${esc(p.nombre)}</span><b>${p.vistas}</b></li>`).join("")}</ol>` : `<p class="ayuda" style="margin:0">Aún no hay suficientes visitas.</p>`}</section>`;
+  } catch (e) { if (e.message !== "PIN") $("#numeros").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+addEventListener("beforeunload", e => { if (hayCambios()) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>

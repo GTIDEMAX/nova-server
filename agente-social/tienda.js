@@ -9,6 +9,16 @@
 //
 // - /tienda-musica/p/:archivoId  canciones que subió el dueño desde su celular (solo las de su tienda)
 //
+// PLANTILLAS ("temas") — cada tienda guarda cuál usa en t.tema. Sin tema = "la-caja" (public/tienda.html, la de VTL,
+// sin ningún cambio). Las nuevas (vitrina-tech, mayorista, producto-estrella) viven en tiendas/temas/<tema>.html y su
+// dueño edita TODO desde /tienda/:slug/admin ("Editar todo"): negocio, diseño, textos, productos, páginas y apps.
+// Las reglas de esos datos están en tiendas/sitio.js. Rutas extra de esas tiendas:
+// - /tienda/:slug/manifest.webmanifest, /tienda/:slug/sw.js, /tienda/:slug/icono.svg   se instala como app
+// - /tienda/:slug?vista=previa[&tema=x]   la vista previa del panel (sin estadísticas ni apps, el borrador lo pone el panel)
+// - /api/tienda/:slug/sitio (PATCH publicar/deshacer), /categorias (PUT), /imagen (POST, DELETE /imagen/:id),
+//   /productos/:id/fotos (POST, DELETE /productos/:id/fotos/:archivoId)
+// - el panel crea tiendas: POST /api/tiendas { slug, nombre, tema, whatsapp }
+//
 // Música: para agregar una rola, copia el .mp3 (libre de regalías) a tiendas/musica/ y agrégala a
 // tiendas/musica/musica.json: [{ "id": "cumbia-1", "nombre": "Cumbia del Centro", "archivo": "cumbia-1.mp3", "bpm": 98 }].
 // Ya aparece en Personalizar → Música. Con la lista vacía la tienda queda sin música.
@@ -23,9 +33,11 @@ const os = require('os');
 const { execFile } = require('child_process');
 const store = require('./store');
 const { estado, guardar, id } = store;
+const sitio = require('./tiendas/sitio');
 
 const PAGINA = path.join(__dirname, 'public', 'tienda.html');
 const DIR_SEMILLAS = path.join(__dirname, 'tiendas');
+const DIR_TEMAS = path.join(__dirname, 'tiendas', 'temas');
 const CATEGORIAS = ['tablets', 'infantiles', 'arcade', 'juguetes', 'luces', 'gtide'];
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FOTO = 6 * 1024 * 1024;
@@ -62,6 +74,19 @@ function productoPorArchivo(archivoId) {
   }
   return null;
 }
+// Cualquier imagen pública de una tienda: foto de producto, foto extra, logo o banner. Devuelve { tipo, tienda } o null.
+function archivoPublico(archivoId) {
+  for (const t of lista()) {
+    for (const p of t.productos || []) {
+      if (p.archivoId === archivoId) return { tipo: p.tipo, tienda: t };
+      const f = (p.fotos || []).find((x) => x.archivoId === archivoId);
+      if (f) return { tipo: f.tipo, tienda: t };
+    }
+    const im = (t.imagenes || []).find((x) => x.archivoId === archivoId);
+    if (im) return { tipo: im.tipo, tienda: t };
+  }
+  return null;
+}
 
 // Lo que ve cualquiera: nunca el PIN ni la empresa
 function vistaTienda(t) {
@@ -73,11 +98,30 @@ function vistaProducto(p, conActivo) {
   if (conActivo) v.activo = p.activo !== false;
   return v;
 }
+// En las plantillas nuevas el producto trae además precio (si se muestran), variantes, specs, etc.
+const vistaProd = (p, t, todo) => (sitio.esNuevo(t) ? sitio.vistaProductoTema(vistaProducto(p, todo), p, t, todo) : vistaProducto(p, todo));
 function catalogo(t, todo) {
   const prods = (t.productos || []).filter((p) => todo || p.activo !== false).sort((a, b) => a.orden - b.orden);
-  const r = { tienda: vistaTienda(t), productos: prods.map((p) => vistaProducto(p, todo)), diseno: t.diseno || {} };
+  const r = { tienda: vistaTienda(t), productos: prods.map((p) => vistaProd(p, t, todo)), diseno: t.diseno || {} };
   if (todo) { r.disenoAnterior = t.disenoAnterior || null; r.rolasPropias = propias(t).map(vistaPropia); }
+  if (sitio.esNuevo(t)) {
+    r.tema = sitio.temaDe(t);
+    r.categorias = t.categorias || [];
+    r.sitio = todo ? sitioDe(t) : sitio.vistaSitio(sitioDe(t));
+    if (todo) {
+      r.sitioAnterior = t.sitioAnterior || null;
+      r.imagenes = (t.imagenes || []).map((x) => ({ id: x.archivoId, src: '/tienda-foto/' + x.archivoId, uso: x.uso }));
+      r.opciones = opcionesPanel();
+    }
+  }
   return r;
+}
+// El sitio de una tienda con plantilla nueva (completo aunque venga de datos viejos)
+const sitioDe = (t) => sitio.completarSitio(t.sitio, sitio.temaDe(t), t);
+// Listas que el panel "Editar todo" necesita para validar igual que el servidor
+function opcionesPanel() {
+  return { temas: sitio.TEMAS_NUEVOS, paletas: sitio.PALETAS, tipografias: sitio.TIPOGRAFIAS, modos: sitio.MODOS, secciones: sitio.SECCIONES, iconos: sitio.ICONOS,
+    pantallas: sitio.PANTALLAS, etiquetas: sitio.ETIQUETAS, apps: sitio.APPS, appsId: Object.fromEntries(Object.entries(sitio.APPS_ID).map(([k, v]) => [k, { re: v.re.source, ejemplo: v.ejemplo }])), hosts: sitio.HOSTS };
 }
 
 // ---------- diseño: lo que el dueño elige en "Personalizar" (solo opciones de la lista) ----------
@@ -90,15 +134,8 @@ const DISENO = {
 };
 const MAX_DISENO = 32 * 1024;
 const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-// Texto plano: sin caracteres de control ni marcas de dirección; el aviso conserva sus renglones
-function textoPlano(v, multilinea) {
-  let s = String(v).normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u2028\u2029]/g, '');
-  if (multilinea) {
-    s = s.replace(/\t/g, ' ').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '');
-    s = s.split('\n').map((l) => l.replace(/ +$/, '')).join('\n').replace(/\n{3,}/g, '\n\n');
-  } else s = s.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/ {2,}/g, ' ');
-  return s.trim();
-}
+// Texto plano: sin caracteres de control ni marcas de dirección; el aviso conserva sus renglones (vive en tiendas/sitio.js)
+const { textoPlano } = sitio;
 // Devuelve { diseno } limpio o { error }. Cualquier llave o valor fuera de la lista se rechaza.
 function validarDiseno(b, t) {
   if (!esObjeto(b)) return { error: 'El diseño debe ser un objeto' };
@@ -149,7 +186,7 @@ function conConfig(html, t, enDominio, extra = {}, meta = '') {
   const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: [...propias(t).map(vistaPropia), ...rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm }))], ...extra };
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const extraHead = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + meta + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
-  return html.replace('</head>', extraHead + '</head>');
+  return html.replace('</head>', () => extraHead + '</head>');
 }
 
 // ---------- vista previa al compartir (Open Graph / Twitter): se arma en el servidor ----------
@@ -208,7 +245,24 @@ async function medidaFoto(archivoId) {
 async function metaOG(req, t, p, enDominio) {
   const base = baseDe(req), abs = (r) => (base ? base + r : r), raiz = enDominio ? '' : '/tienda/' + t.slug;
   let tipo = 'website', titulo, desc, url, foto = null, alt = '';
-  if (p) {
+  const nuevo = sitio.esNuevo(t), si = nuevo ? sitioDe(t) : null, nombreT = nuevo ? si.negocio.nombre : t.nombre;
+  const extraOG = [];
+  if (p && nuevo) {
+    tipo = 'product'; titulo = p.nombre + ' · ' + nombreT;
+    const cat = (t.categorias || []).find((c) => c.id === p.cat);
+    const precio = si.precios.mostrar && p.precio ? `$${p.precio.toLocaleString('es-MX', { maximumFractionDigits: 2 })} MXN · ` : '';
+    desc = `${precio}${p.descripcion ? String(p.descripcion).split('\n')[0].slice(0, 150) : (cat ? cat.nombre : 'Producto')}. Pide por WhatsApp.`;
+    url = abs(raiz + '/p/' + p.id); foto = p; alt = p.nombre;
+    if (precio) extraOG.push(['product:price:amount', String(p.precio)], ['product:price:currency', 'MXN']);
+    if (p.existencia === 0) extraOG.push(['product:availability', 'out of stock']);
+  } else if (nuevo) {
+    const activos = (t.productos || []).filter((x) => x.activo !== false).sort((a, b) => a.orden - b.orden);
+    const pid = si.tema === 'producto-estrella' ? si.estrella.productoId || si.portada.productoId : si.portada.productoId;
+    foto = activos.find((x) => x.id === pid) || activos[0] || null; alt = foto ? foto.nombre : '';
+    titulo = nombreT + (si.negocio.lema ? ' · ' + si.negocio.lema : '');
+    desc = si.portada.subtitulo || (si.negocio.aviso ? si.negocio.aviso : `Catálogo de ${nombreT}. Pide por WhatsApp.`);
+    url = abs(raiz || '/');
+  } else if (p) {
     tipo = 'product'; titulo = p.nombre + ' · ' + t.nombre;
     desc = `${NOMBRE_CAT[p.cat] || 'Producto'} · ${REGLAS[p.cat] || 'Pregunta por precio'}. Pide por WhatsApp.`;
     url = abs(raiz + '/p/' + p.id); foto = p; alt = p.nombre;
@@ -225,9 +279,10 @@ async function metaOG(req, t, p, enDominio) {
   }
   const md = foto ? await medidaFoto(foto.archivoId) : null;
   const img = foto ? abs('/tienda-foto/' + foto.archivoId) : '';
-  const og = [['og:type', tipo], ['og:site_name', t.nombre], ['og:locale', 'es_MX'], ['og:title', titulo], ['og:description', desc], ['og:url', url]];
+  const og = [['og:type', tipo], ['og:site_name', nombreT], ['og:locale', 'es_MX'], ['og:title', titulo], ['og:description', desc], ['og:url', url]];
   if (img) og.push(['og:image', img], ['og:image:alt', alt]);
   if (img && md) og.push(['og:image:width', md.w], ['og:image:height', md.h]);
+  og.push(...extraOG);
   const tw = [['twitter:card', img ? 'summary_large_image' : 'summary'], ['twitter:title', titulo], ['twitter:description', desc]];
   if (img) tw.push(['twitter:image', img]);
   return og.map(([k, v]) => `<meta property="${k}" content="${escAttr(v)}">\n`).join('') + tw.map(([k, v]) => `<meta name="${k}" content="${escAttr(v)}">\n`).join('');
@@ -474,11 +529,13 @@ async function atenderDominio(req, res, ruta, t) {
   if (ruta === '/' || ruta === '/admin' || ruta === '/admin/') return servirPagina(req, res, '/tienda/' + t.slug + (ruta === '/' ? '' : '/admin'), true);
   const mp = /^\/p\/([a-z0-9]{1,40})\/?$/.exec(ruta);
   if (mp) return servirPagina(req, res, '/tienda/' + t.slug + '/p/' + mp[1], true);
+  if (/^\/(manifest\.webmanifest|sw\.js|icono\.svg)$/.test(ruta)) return servirPagina(req, res, '/tienda/' + t.slug + ruta, true);
   const pre = '/api/tienda/' + t.slug;
   if (ruta === pre || ruta.startsWith(pre + '/')) return manejarAPI(req, res, ruta);
   if (ruta.startsWith('/tienda-foto/')) {
     const archivoId = ruta.slice('/tienda-foto/'.length);
-    if ((t.productos || []).some((p) => p.archivoId === archivoId)) return servirFoto(req, res, ruta);
+    const a = archivoPublico(archivoId);
+    if (a && a.tienda === t) return servirFoto(req, res, ruta);
   }
   if (ruta.startsWith('/tienda-musica/')) return servirMusica(req, res, ruta, t);
   return noEncontrado(res);
@@ -486,7 +543,8 @@ async function atenderDominio(req, res, ruta, t) {
 // Para el panel (detras de PANEL_PASSWORD)
 function vistaPanel(t) {
   return { slug: t.slug, nombre: t.nombre, completo: t.completo, pin: t.pin, empresaId: t.empresaId || null, whatsapp: t.whatsapp, direccion: t.direccion,
-    productos: (t.productos || []).length, url: '/tienda/' + t.slug, admin: '/tienda/' + t.slug + '/admin', dominio: t.dominio || null, www: t.www !== false };
+    productos: (t.productos || []).length, url: '/tienda/' + t.slug, admin: '/tienda/' + t.slug + '/admin', dominio: t.dominio || null, www: t.www !== false,
+    ...(sitio.esNuevo(t) ? { tema: sitio.temaDe(t) } : {}) };
 }
 
 const pinNuevo = () => String(crypto.randomInt(0, 1e6)).padStart(6, '0');
@@ -557,6 +615,15 @@ function direccionCorta(dir) {
   return [partes[0], ...partes.slice(1).filter((p) => !/^(piso|local|int|interior|depto)\b/i.test(p))].filter(Boolean).join(', ');
 }
 function textoProducto(t, p) {
+  if (sitio.esNuevo(t)) {
+    const si = sitioDe(t), partes = [`Nuevo en ${si.negocio.nombre}: ${p.nombre}.`];
+    const dir = si.negocio.sucursales[0] ? direccionCorta(si.negocio.sucursales[0].direccion) : '';
+    if (dir) partes.push(`Visítanos en ${dir}.`);
+    if (si.negocio.whatsapp) partes.push(`Pedidos por WhatsApp ${telefonoBonito(si.negocio.whatsapp)}.`);
+    const base = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+    if (base) partes.push(`Catálogo: ${base}/tienda/${t.slug}`);
+    return partes.join(' ');
+  }
   const venta = p.cat === 'gtide' ? 'Pregunta por tu modelo' : ['juguetes', 'luces'].includes(p.cat) ? 'Solo por caja cerrada' : 'Mayoreo y por caja';
   const partes = [`Nuevo en ${t.nombre}: ${p.nombre}.`];
   const dir = direccionCorta(t.direccion);
@@ -588,12 +655,13 @@ function borradoresProducto(t, p) {
 
 // ---------- rutas publicas: pagina y fotos ----------
 function servirPagina(req, res, ruta, enDominio) {
-  const m = /^\/tienda\/([a-z0-9-]+)(?:(\/admin)|\/p\/([a-z0-9]{1,40}))?\/?$/.exec(ruta);
+  const m = /^\/tienda\/([a-z0-9-]+)(?:(\/admin)|\/p\/([a-z0-9]{1,40})|\/(manifest\.webmanifest|sw\.js|icono\.svg))?\/?$/.exec(ruta);
   const t = m && porSlug(m[1]);
-  if (!t || !['GET', 'HEAD'].includes(req.method)) {
+  if (!t || !['GET', 'HEAD'].includes(req.method) || (m[4] && !sitio.esNuevo(t))) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('Tienda no encontrada');
   }
+  if (sitio.esNuevo(t)) return servirTema(req, res, t, m, enDominio);
   // liga de producto: abre su ficha; si ya no está (oculto o borrado), abre la tienda con un aviso
   let p = null, extra = {}, codigo = 200;
   if (m[3]) {
@@ -612,9 +680,86 @@ function servirPagina(req, res, ruta, enDominio) {
   });
 }
 
+// ---------- plantillas nuevas: página, panel "Editar todo", vista previa y archivos de app ----------
+const jsonInerte = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+const leerTema = (archivo) => new Promise((ok) => fs.readFile(path.join(DIR_TEMAS, archivo), 'utf8', (e, x) => ok(e ? null : x)));
+async function servirTema(req, res, t, m, enDominio) {
+  const si = sitioDe(t), raiz = enDominio ? '' : '/tienda/' + t.slug;
+  if (m[4] === 'manifest.webmanifest') return servirManifiesto(req, res, t, si, raiz);
+  if (m[4] === 'icono.svg') return enviarTexto(req, res, 200, 'image/svg+xml', iconoSVG(si), 'public, max-age=3600');
+  if (m[4] === 'sw.js') {
+    const plantilla = await leerTema('sw.js');
+    if (!plantilla) return noEncontrado(res);
+    // la versión cambia con cada publicación: los teléfonos bajan la tienda nueva solos
+    const version = crypto.createHash('sha256').update(JSON.stringify([si, t.tema, (t.productos || []).length])).digest('hex').slice(0, 10);
+    const js = plantilla.replace('__VERSION__', () => version).replace('__RAIZ__', () => JSON.stringify(raiz).slice(1, -1));
+    return enviarTexto(req, res, 200, 'text/javascript; charset=utf-8', js, 'no-cache', { 'Service-Worker-Allowed': raiz + '/' });
+  }
+  const q = new URLSearchParams(String(req.url || '').split('?')[1] || '');
+  const admin = !!m[2], previa = !admin && q.get('vista') === 'previa';
+  const tema = previa && sitio.TEMAS_NUEVOS.includes(q.get('tema')) ? q.get('tema') : si.tema;
+  const html = await leerTema(admin ? 'admin.html' : tema + '.html');
+  const comun = admin ? '' : await leerTema('comun.js');
+  if (html === null || comun === null) return noEncontrado(res);
+  let p = null, extra = {}, codigo = 200;
+  if (m[3]) {
+    p = (t.productos || []).find((x) => x.id === m[3] && x.activo !== false) || null;
+    if (p) extra = { producto: p.id }; else { extra = { productoNoDisponible: true }; codigo = 404; }
+  }
+  const nonce = crypto.randomBytes(16).toString('base64');
+  const esc = escAttr, nombre = si.negocio.nombre;
+  let head = '';
+  if (!enDominio || previa || admin) head += '<meta name="robots" content="noindex">\n';
+  if (admin) {
+    head += `<title>Editar todo · ${esc(nombre)}</title>\n<script id="tienda-cfg" type="application/json">${jsonInerte({ slug: t.slug, dominio: !!enDominio, raiz, tema: si.tema, nombre })}</script>\n`;
+  } else {
+    let meta = '';
+    if (!previa) { try { meta = await metaOG(req, t, p, enDominio); } catch (e) { console.error('[tienda] sin vista previa:', e.message); } }
+    const color = si.diseno.modo === 'claro' ? '#f5f4f0' : '#0b0c0f';
+    head += `<title>${esc(p ? p.nombre + ' · ' + nombre : nombre + (si.negocio.lema ? ' · ' + si.negocio.lema : ''))}</title>\n`
+      + `<meta name="description" content="${esc(si.portada.subtitulo || si.negocio.lema || 'Catálogo de ' + nombre + '. Pide por WhatsApp.')}">\n`
+      + `<meta name="theme-color" content="${color}">\n<link rel="manifest" href="${raiz}/manifest.webmanifest">\n`
+      + `<link rel="icon" href="${si.negocio.logo ? '/tienda-foto/' + si.negocio.logo : raiz + '/icono.svg'}">\n<link rel="apple-touch-icon" href="${si.negocio.logo ? '/tienda-foto/' + si.negocio.logo : raiz + '/icono.svg'}">\n`
+      + meta;
+    const prods = (t.productos || []).filter((x) => x.activo !== false).sort((a, b) => a.orden - b.orden).map((x) => vistaProd(x, t, false));
+    const cfg = { slug: t.slug, dominio: !!enDominio, raiz, tema, previa, sitio: sitio.vistaSitio(si), categorias: t.categorias || [], productos: prods, ...extra };
+    head += `<script id="tienda-cfg" type="application/json">${jsonInerte(cfg)}</script>\n<script nonce="${nonce}">\n${comun}\n</script>\n`;
+    if (!previa) head += sitio.codigoApps(si, nonce);
+  }
+  const cuerpo = html.replace(/<script>/g, () => `<script nonce="${nonce}">`).replace('</head>', () => head + '</head>');
+  const cab = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Security-Policy': sitio.politicaCSP(previa || admin ? null : si, nonce),
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
+  if (previa || admin) cab['X-Robots-Tag'] = 'noindex';
+  res.writeHead(codigo, cab);
+  res.end(req.method === 'HEAD' ? undefined : cuerpo);
+}
+function enviarTexto(req, res, codigo, tipo, cuerpo, cache, extra = {}) {
+  res.writeHead(codigo, { 'Content-Type': tipo, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', ...extra });
+  res.end(req.method === 'HEAD' ? undefined : cuerpo);
+}
+// Ícono de la app: las letras del logo sobre el color de la tienda (sin depender de programas para achicar fotos)
+function iconoSVG(si) {
+  const p = si.diseno.principal, a = si.diseno.acento, letras = escAttr(si.negocio.logoTexto || si.negocio.nombre.slice(0, 2).toUpperCase());
+  const lum = sitio.contraste(p, '#ffffff') >= 3 ? '#ffffff' : '#0b0c0e';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${p}"/><circle cx="404" cy="108" r="34" fill="${a}"/>`
+    + `<text x="256" y="256" dy=".35em" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="800" font-size="${letras.length > 2 ? 170 : 210}" fill="${lum}" letter-spacing="-8">${letras}</text></svg>`;
+}
+async function servirManifiesto(req, res, t, si, raiz) {
+  const icons = [{ src: raiz + '/icono.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+  if (si.negocio.logo) {
+    const im = (t.imagenes || []).find((x) => x.archivoId === si.negocio.logo);
+    const md = await medidaFoto(si.negocio.logo);
+    if (im && md && md.w >= 144 && Math.abs(md.w - md.h) <= md.w * 0.05) icons.unshift({ src: '/tienda-foto/' + si.negocio.logo, sizes: `${md.w}x${md.h}`, type: im.tipo, purpose: 'any' });
+  }
+  const color = si.diseno.modo === 'claro' ? '#f5f4f0' : '#0b0c0f';
+  const man = { name: si.negocio.nombre + (si.negocio.lema ? ' · ' + si.negocio.lema : ''), short_name: si.negocio.nombre.slice(0, 24), description: si.portada.subtitulo || 'Catálogo en línea. Pide por WhatsApp.',
+    lang: 'es-MX', start_url: raiz + '/', scope: raiz + '/', display: 'standalone', background_color: color, theme_color: color, icons };
+  return enviarTexto(req, res, 200, 'application/manifest+json; charset=utf-8', JSON.stringify(man), 'no-cache');
+}
+
 async function servirFoto(req, res, ruta) {
   const archivoId = ruta.slice('/tienda-foto/'.length);
-  const p = /^tf-[a-z0-9-]+$/.test(archivoId) && productoPorArchivo(archivoId);
+  const p = /^t[fi]-[a-z0-9-]+$/.test(archivoId) && archivoPublico(archivoId);
   const buf = p && (await store.leerArchivo(archivoId));
   if (!buf) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -629,15 +774,19 @@ async function manejarAPI(req, res, ruta) {
   const partes = ruta.split('/').filter(Boolean); // ['api', 'tienda', slug, ...]
   const t = porSlug(partes[2]);
   if (!t) return enviar(res, 404, { error: 'Tienda no encontrada' });
-  const [, , , accion, pid] = partes;
+  const [, , , accion, pid, sub, subId] = partes;
 
   if (!accion && req.method === 'GET') return enviar(res, 200, catalogo(t, false));
 
   // De aqui en adelante, solo el dueno con su PIN
   // Estadísticas: cualquiera manda eventos (solo suman contadores); verlas es solo para el dueño
   if (accion === 'evento' && !pid && req.method === 'POST') return registrarEvento(req, res, t);
-  if (!['entrar', 'productos', 'todo', 'diseno', 'musica', 'estadisticas'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
+  if (!['entrar', 'productos', 'todo', 'diseno', 'musica', 'estadisticas', 'sitio', 'categorias', 'imagen'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
   if (!verificarPin(req, res, t)) return;
+  if (['sitio', 'categorias', 'imagen'].includes(accion) || (accion === 'productos' && sub)) {
+    if (!sitio.esNuevo(t)) return enviar(res, 409, { error: 'Esta tienda usa la plantilla La Caja: su diseño se cambia en Personalizar' });
+    return manejarEditarTodo(req, res, t, accion, pid, sub, subId);
+  }
 
   if (accion === 'entrar' && !pid && req.method === 'POST') return enviar(res, 200, { ok: true });
   if (accion === 'todo' && !pid && req.method === 'GET') return enviar(res, 200, catalogo(t, true));
@@ -716,7 +865,7 @@ async function manejarAPI(req, res, ruta) {
     const nombre = String(q.get('nombre') || '').trim().slice(0, 80);
     const cat = String(q.get('cat') || '');
     if (!nombre) return enviar(res, 400, { error: 'Escribe el nombre del producto' });
-    if (!CATEGORIAS.includes(cat)) return enviar(res, 400, { error: 'Categoría no válida' });
+    if (!categoriasDe(t).includes(cat)) return enviar(res, 400, { error: 'Categoría no válida' });
     const tipo = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
     if (!TIPOS.includes(tipo)) return enviar(res, 415, { error: 'Sube una foto JPG, PNG o WEBP' });
     if (+req.headers['content-length'] > MAX_FOTO) return muyGrande(req, res);
@@ -732,7 +881,7 @@ async function manejarAPI(req, res, ruta) {
     guardar();
     // Que falle la publicacion para redes nunca tumba la subida del producto
     try { borradoresProducto(t, p); } catch (e) { console.error('[tienda] no se creó la publicación:', e.message); }
-    return enviar(res, 201, vistaProducto(p, true));
+    return enviar(res, 201, vistaProd(p, t, true));
   }
 
   if (accion === 'productos' && pid) {
@@ -749,9 +898,17 @@ async function manejarAPI(req, res, ruta) {
         if (!n) return enviar(res, 400, { error: 'Escribe el nombre del producto' });
         cambios.nombre = n;
       }
+      if (!esObjeto(body)) return enviar(res, 400, { error: 'Formato no válido' });
       if (body.cat !== undefined) {
-        if (!CATEGORIAS.includes(body.cat)) return enviar(res, 400, { error: 'Categoría no válida' });
+        if (!categoriasDe(t).includes(body.cat)) return enviar(res, 400, { error: 'Categoría no válida' });
         cambios.cat = body.cat;
+      }
+      const extras = sitio.CAMPOS_PRODUCTO.filter((k) => body[k] !== undefined);
+      if (extras.length) {
+        if (!sitio.esNuevo(t)) return enviar(res, 400, { error: 'Esta plantilla no usa esos datos' });
+        const v = sitio.validarProductoExtra(body, p);
+        if (v.error) return enviar(res, 400, { error: v.error });
+        Object.assign(cambios, v.cambios);
       }
       if (body.activo !== undefined) {
         if (typeof body.activo !== 'boolean') return enviar(res, 400, { error: 'activo debe ser true o false' });
@@ -763,7 +920,7 @@ async function manejarAPI(req, res, ruta) {
       }
       Object.assign(p, cambios);
       guardar();
-      return enviar(res, 200, vistaProducto(p, true));
+      return enviar(res, 200, vistaProd(p, t, true));
     }
     if (req.method === 'DELETE') {
       t.productos = t.productos.filter((x) => x.id !== p.id);
@@ -771,17 +928,154 @@ async function manejarAPI(req, res, ruta) {
       for (const pub of estado.publicaciones) {
         if (pub.productoId === p.id && pub.tiendaSlug === t.slug && pub.estado !== 'publicado') pub.estado = 'descartado';
       }
+      // si era el de la portada o el producto estrella, se quita de ahí (el resto del sitio queda igual)
+      for (const k of ['sitio', 'sitioAnterior']) {
+        const x = t[k];
+        if (!esObjeto(x)) continue;
+        if (x.portada && x.portada.productoId === p.id) x.portada.productoId = null;
+        if (x.portada && Array.isArray(x.portada.banners)) x.portada.banners.forEach((b) => { if (b.productoId === p.id) b.productoId = null; });
+        if (x.estrella && x.estrella.productoId === p.id) x.estrella.productoId = null;
+      }
       guardar();
-      await store.borrarArchivo(p.archivoId).catch((e) => console.error('[tienda] no se borró la foto:', e.message));
+      for (const a of [p.archivoId, ...(p.fotos || []).map((f) => f.archivoId)]) await store.borrarArchivo(a).catch((e) => console.error('[tienda] no se borró la foto:', e.message));
       return enviar(res, 200, { ok: true });
     }
   }
   return enviar(res, 404, { error: 'Ruta no encontrada' });
 }
 
+// Categorías válidas: las fijas de VTL (La Caja) o las que el dueño armó en su plantilla nueva
+const categoriasDe = (t) => (sitio.esNuevo(t) ? (t.categorias || []).map((c) => c.id) : CATEGORIAS);
+const MAX_IMAGENES = 40, MAX_FOTOS_PRODUCTO = 8;
+async function leerJSON(req, res, max) {
+  if (+req.headers['content-length'] > max) { enviar(res, 413, { error: 'Demasiado contenido' }); return undefined; }
+  const crudo = await leerHasta(req, max);
+  if (!crudo) { enviar(res, 413, { error: 'Demasiado contenido' }); return undefined; }
+  try { return JSON.parse(crudo.toString('utf8') || '{}'); } catch (e) { enviar(res, 400, { error: 'JSON no válido' }); return undefined; }
+}
+// Una imagen subida tal cual (JPG/PNG/WEBP), con el mismo límite y revisión de bytes que las fotos de producto
+async function recibirImagen(req, res, t) {
+  const tipo = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (!TIPOS.includes(tipo)) { enviar(res, 415, { error: 'Sube una imagen JPG, PNG o WEBP' }); return null; }
+  if (+req.headers['content-length'] > MAX_FOTO) { muyGrande(req, res); return null; }
+  if (!puedeSubir(t)) { enviar(res, 429, { error: 'Muchas subidas seguidas. Espera unos minutos.' }); return null; }
+  const buf = await leerHasta(req, MAX_FOTO);
+  if (!buf) { muyGrande(req, res); return null; }
+  if (!esImagen(buf, tipo)) { enviar(res, 400, { error: 'La imagen llegó dañada o no es una imagen' }); return null; }
+  return { buf, tipo };
+}
+const usaImagen = (x, archivoId) => esObjeto(x) && ((x.negocio && x.negocio.logo === archivoId) || (x.portada && Array.isArray(x.portada.banners) && x.portada.banners.some((b) => b.imagen === archivoId)));
+// "Editar todo": publicar el sitio, categorías, logo/banners y fotos extra (ya pasó el PIN)
+async function manejarEditarTodo(req, res, t, accion, pid, sub, subId) {
+  if (accion === 'sitio' && !pid && req.method === 'PATCH') {
+    const body = await leerJSON(req, res, sitio.MAX_SITIO);
+    if (body === undefined) return;
+    if (esObjeto(body) && Object.keys(body).length === 1 && body.deshacer === true) {
+      if (!t.sitioAnterior) return enviar(res, 400, { error: 'No hay cambios para deshacer' });
+      [t.sitio, t.sitioAnterior] = [t.sitioAnterior, sitioDe(t)];
+    } else {
+      const ctx = { imagenes: new Set((t.imagenes || []).map((x) => x.archivoId)), productos: new Set((t.productos || []).map((x) => x.id)) };
+      const v = sitio.validarSitio(body, ctx);
+      if (v.error) return enviar(res, 400, { error: v.error });
+      t.sitioAnterior = sitioDe(t);
+      t.sitio = v.sitio;
+    }
+    // la plantilla y los datos que ve el panel siguen al sitio publicado
+    t.tema = t.sitio.tema;
+    t.nombre = t.sitio.negocio.nombre;
+    if (t.sitio.negocio.whatsapp) t.whatsapp = t.sitio.negocio.whatsapp;
+    if (t.sitio.negocio.sucursales && t.sitio.negocio.sucursales[0]) t.direccion = t.sitio.negocio.sucursales[0].direccion;
+    guardar();
+    return enviar(res, 200, { sitio: sitioDe(t), anterior: t.sitioAnterior, tema: t.tema });
+  }
+  if (accion === 'categorias' && !pid && req.method === 'PUT') {
+    const body = await leerJSON(req, res, 16 * 1024);
+    if (body === undefined) return;
+    const v = sitio.validarCategorias(esObjeto(body) ? body.categorias : body, t);
+    if (v.error) return enviar(res, 400, { error: v.error });
+    t.categorias = v.categorias;
+    guardar();
+    return enviar(res, 200, { categorias: t.categorias });
+  }
+  if (accion === 'imagen' && !pid && req.method === 'POST') {
+    const uso = new URLSearchParams(req.url.split('?')[1] || '').get('uso');
+    if (!['logo', 'banner'].includes(uso)) return enviar(res, 400, { error: 'Uso de imagen no válido' });
+    if ((t.imagenes || []).length >= MAX_IMAGENES) return enviar(res, 409, { error: `Ya tienes ${MAX_IMAGENES} imágenes. Borra una para subir otra.` });
+    const im = await recibirImagen(req, res, t);
+    if (!im) return;
+    const archivoId = 'ti-' + id();
+    await store.guardarArchivo(archivoId, im.buf, im.tipo);
+    if (!Array.isArray(t.imagenes)) t.imagenes = [];
+    t.imagenes.push({ archivoId, tipo: im.tipo, uso, bytes: im.buf.length, creado: new Date().toISOString() });
+    guardar();
+    return enviar(res, 201, { id: archivoId, src: '/tienda-foto/' + archivoId, uso });
+  }
+  if (accion === 'imagen' && pid && !sub && req.method === 'DELETE') {
+    const im = (t.imagenes || []).find((x) => x.archivoId === pid);
+    if (!im) return enviar(res, 404, { error: 'Imagen no encontrada' });
+    if (usaImagen(t.sitio, pid) || usaImagen(t.sitioAnterior, pid)) return enviar(res, 409, { error: 'Esa imagen está en uso en tu tienda (o en el diseño anterior). Quítala y publica primero.' });
+    t.imagenes = t.imagenes.filter((x) => x !== im);
+    guardar();
+    await store.borrarArchivo(pid).catch((e) => console.error('[tienda] no se borró la imagen:', e.message));
+    return enviar(res, 200, { ok: true });
+  }
+  if (accion === 'productos' && pid && sub === 'fotos') {
+    const p = (t.productos || []).find((x) => x.id === pid);
+    if (!p) return enviar(res, 404, { error: 'Producto no encontrado' });
+    if (!subId && req.method === 'POST') {
+      if ((p.fotos || []).length >= MAX_FOTOS_PRODUCTO) return enviar(res, 409, { error: `Cada producto lleva hasta ${MAX_FOTOS_PRODUCTO + 1} fotos` });
+      const im = await recibirImagen(req, res, t);
+      if (!im) return;
+      const archivoId = 'tf-' + id();
+      await store.guardarArchivo(archivoId, im.buf, im.tipo);
+      if (!Array.isArray(p.fotos)) p.fotos = [];
+      p.fotos.push({ archivoId, tipo: im.tipo });
+      guardar();
+      return enviar(res, 201, vistaProd(p, t, true));
+    }
+    if (subId && req.method === 'DELETE') {
+      const f = (p.fotos || []).find((x) => x.archivoId === subId);
+      if (!f) return enviar(res, 404, { error: 'Foto no encontrada' });
+      p.fotos = p.fotos.filter((x) => x !== f);
+      guardar();
+      await store.borrarArchivo(subId).catch((e) => console.error('[tienda] no se borró la foto:', e.message));
+      return enviar(res, 200, vistaProd(p, t, true));
+    }
+    // poner una foto extra como principal (la principal pasa a extra)
+    if (subId && req.method === 'PATCH') {
+      const f = (p.fotos || []).find((x) => x.archivoId === subId);
+      if (!f) return enviar(res, 404, { error: 'Foto no encontrada' });
+      const antes = { archivoId: p.archivoId, tipo: p.tipo };
+      p.archivoId = f.archivoId; p.tipo = f.tipo;
+      p.fotos = p.fotos.map((x) => (x === f ? antes : x));
+      guardar();
+      return enviar(res, 200, vistaProd(p, t, true));
+    }
+  }
+  return enviar(res, 404, { error: 'Ruta no encontrada' });
+}
+
 // ---------- panel: /api/tiendas (ya paso por PANEL_PASSWORD) ----------
+const RE_SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 function manejarPanel(req, res, partes, body) {
   if (req.method === 'GET' && !partes[2]) return enviar(res, 200, lista().map(vistaPanel));
+  // Tienda nueva con plantilla nueva: el dueño la llena desde su "Editar todo"
+  if (req.method === 'POST' && !partes[2]) {
+    if (!esObjeto(body)) return enviar(res, 400, { error: 'Formato no válido' });
+    const slug = String(body.slug || '');
+    if (!RE_SLUG.test(slug) || ['admin', 'api', 'nueva'].includes(slug)) return enviar(res, 400, { error: 'La liga (slug) va en minúsculas, números y guiones, de 3 a 40 letras' });
+    if (porSlug(slug)) return enviar(res, 409, { error: 'Ya existe una tienda con esa liga' });
+    if (!sitio.TEMAS_NUEVOS.includes(body.tema)) return enviar(res, 400, { error: 'Plantilla no válida' });
+    const nombre = textoPlano(String(body.nombre || ''));
+    if (!nombre || [...nombre].length > 60) return enviar(res, 400, { error: 'Escribe el nombre (máximo 60 letras)' });
+    let wa = '';
+    if (body.whatsapp !== undefined && body.whatsapp !== '') { wa = sitio.whatsappValido(body.whatsapp); if (!wa) return enviar(res, 400, { error: 'WhatsApp no válido' }); }
+    const t = { slug, nombre, whatsapp: wa, direccion: '', pin: pinNuevo(), empresaId: null, tema: body.tema, categorias: [], imagenes: [], productos: [], creado: new Date().toISOString() };
+    t.sitio = sitio.sitioInicial(body.tema, t);
+    lista().push(t);
+    guardar();
+    return enviar(res, 201, vistaPanel(t));
+  }
   if (req.method === 'PATCH' && partes[2]) {
     const t = porSlug(partes[2]);
     if (!t) return enviar(res, 404, { error: 'Tienda no encontrada' });
@@ -819,7 +1113,27 @@ function manejarPanel(req, res, partes, body) {
       if (!d) return enviar(res, 400, { error: 'Escribe la dirección' });
       cambios.direccion = d;
     }
+    // Cambiar de plantilla. A La Caja solo si todos sus productos usan las categorías fijas de VTL.
+    if (body.tema !== undefined) {
+      if (!sitio.TEMAS.includes(body.tema)) return enviar(res, 400, { error: 'Plantilla no válida' });
+      if (body.tema === 'la-caja') {
+        if ((t.productos || []).some((p) => !CATEGORIAS.includes(p.cat))) return enviar(res, 400, { error: 'Para usar La Caja, todos los productos deben estar en sus categorías fijas' });
+        cambios.tema = undefined;
+      } else {
+        if (!sitio.esNuevo(t)) {
+          // viene de La Caja: sus categorías fijas pasan a ser categorías propias
+          const usadas = CATEGORIAS.filter((c) => (t.productos || []).some((p) => p.cat === c));
+          cambios.categorias = t.categorias && t.categorias.length ? t.categorias : usadas.map((c) => ({ id: c, nombre: NOMBRE_CAT[c], icono: 'caja', minimoCajas: 0 }));
+        }
+        cambios.tema = body.tema;
+        cambios.sitio = { ...sitio.completarSitio(t.sitio, body.tema, t), tema: body.tema };
+        if (!t.sitio) { cambios.sitio.negocio.whatsapp = t.whatsapp || ''; if (t.direccion) cambios.sitio.negocio.sucursales = [{ nombre: t.nombre, direccion: t.direccion, telefono: '', mapa: '', horario: [] }]; }
+      }
+    }
     Object.assign(t, cambios);
+    if ('tema' in cambios && cambios.tema === undefined) delete t.tema;
+    // en las plantillas nuevas el WhatsApp vive en el sitio publicado
+    if (cambios.whatsapp && sitio.esNuevo(t) && esObjeto(t.sitio) && esObjeto(t.sitio.negocio)) t.sitio.negocio.whatsapp = cambios.whatsapp;
     guardar();
     return enviar(res, 200, vistaPanel(t));
   }
@@ -858,4 +1172,4 @@ async function sembrarTodas() {
   }
 }
 
-module.exports = { volcarStats, dimensiones, servirPagina, servirFoto, servirMusica, rolas, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };
+module.exports = { sitio, volcarStats, dimensiones, servirPagina, servirFoto, servirMusica, rolas, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };

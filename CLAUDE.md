@@ -31,12 +31,12 @@ Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.ht
 | Carpeta | Qué es |
 |---|---|
 | `tienda-la-caja` ⭐ | Tienda premium "La Caja": caja que se abre, neón, sellos, fuego, casete de música. El dueño la personaliza (5 menús, 4 colores, textos, portada, secciones, música y canciones propias). Incluye una guía para el dueño. En vivo para VTL |
-| `tienda-vitrina-tech` | Tienda moderna para electrónica (tipo G-TiDE): buscador al instante, filtros, comparar, carrito → WhatsApp, Mercado Libre, Mayoreo, sucursales, se instala como app. Tiene demo con datos de G-TiDE (solo en capturas) |
-| `tienda-mayorista` | Tienda de mayoreo estilo bodega: pedido por cajas con mínimos por categoría, precios ocultos («Pide tu lista»), formulario de distribuidor, mapa y horario |
-| `landing-producto-estrella` | Página de lanzamiento de un producto: historia al bajar, reloj con la hora real, colores, cuenta regresiva, opiniones vacías (nunca inventadas) |
+| `tienda-vitrina-tech` | Tienda moderna para electrónica (tipo G-TiDE): buscador al instante, filtros, comparar, carrito → WhatsApp, Mercado Libre, Mayoreo, sucursales, se instala como app. Tiene demo con datos de G-TiDE (solo en capturas). **Ya es tema del motor** (`vitrina-tech`): el dueño la edita en «Editar todo» |
+| `tienda-mayorista` | Tienda de mayoreo estilo bodega: pedido por cajas con mínimos por categoría, precios ocultos («Pide tu lista»), formulario de distribuidor, mapa y horario. **Ya es tema del motor** (`mayorista`) |
+| `landing-producto-estrella` | Página de lanzamiento de un producto: historia al bajar, reloj con la hora real, colores, cuenta regresiva, opiniones vacías (nunca inventadas). **Ya es tema del motor** (`producto-estrella`) |
 | `tienda-noche-sonido` | Tienda oscura al nivel de heysong, con entrada con sonido |
 | `tienda-clara-app` | Tienda clara y sencilla tipo app |
-| `tienda-motor` | Cómo funcionan las tiendas por dentro (PIN del dueño, fotos, pedidos por WhatsApp, borradores para redes) |
+| `tienda-motor` | Cómo funcionan las tiendas por dentro. Cada tienda escoge tema (`la-caja` = VTL, o `vitrina-tech`, `mayorista`, `producto-estrella`) y en los nuevos el dueño edita TODO en «Editar todo» (`/tienda/<slug>/admin`): negocio, diseño, productos con precio/oferta/variantes/existencia, páginas y apps (pixeles, Mercado Libre, pago con liga de Mercado Pago o Stripe). Código: `tienda.js`, `tiendas/sitio.js`, `tiendas/temas/` |
 | `heysong-web` | Copia de heysongmexico.com (página de producto con sonido) |
 | `video-marca` | Videos comerciales en 5 formatos con logo 3D y QR |
 
@@ -48,3 +48,5 @@ Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.ht
 - **Tiendas:** corren gratis dentro del Agente Social, en `/tienda/<slug>`. El dueño entra en `/tienda/<slug>/admin` con el PIN que aparece en el panel → Más → Tiendas.
   - VTL: https://agente-social-2q0l.onrender.com/tienda/vtl
   - Por ahora no hay dominio propio porque no hay presupuesto. El código para dominio propio está preparado.
+  - Tiendas nuevas con tema: el panel las crea con `POST /api/tiendas` `{slug, nombre, tema, whatsapp}` (aún sin botón en `public/index.html`). Sin `tema` = La Caja (VTL intacta).
+  - Fase B pendiente: cobro con carrito (Mercado Pago Checkout Pro + Stripe Checkout) con claves de cada tienda guardadas en el servidor, webhooks y lista de pedidos.

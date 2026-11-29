@@ -4,6 +4,8 @@ Tienda en línea para negocios de **electrónica, gadgets y accesorios** (reloje
 
 **Versión guardada: 29 nov 2026.**
 
+> **Ahora también vive en el motor de tiendas:** como tema del Agente Social, el dueño la edita solo desde «Editar todo» (sin tocar el `CONFIG`). Ver [tienda-motor](../tienda-motor/). Esta carpeta queda para publicarla suelta en otro hosting.
+
 ![Hoja de capturas](capturas/hoja.jpg)
 
 **Ejemplo con datos de G-TiDE** (fotos cargadas desde celmaxxgtide.com, solo para enseñarla):
