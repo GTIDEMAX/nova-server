@@ -998,7 +998,10 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   var c = null; try { c = JSON.parse(document.getElementById('tienda-cfg').textContent); } catch (e) {}
   var d = (c && c.diseno) || {}, h = document.documentElement;
   if (d.menu && d.menu !== 'pantalla') h.setAttribute('data-menu', d.menu);
-  if (d.paleta && d.paleta !== 'fuego') h.setAttribute('data-paleta', d.paleta);
+  // Color de temporada: Navidad hasta el 6 de enero (Reyes); luego Fuego. Si el dueño escoge otro color, manda el suyo.
+  var base = window.PALETA_BASE = Date.now() < Date.UTC(2027, 0, 7, 6) ? 'navidad' : 'fuego';
+  var pal = d.paleta || base;
+  if (pal !== 'fuego') h.setAttribute('data-paleta', pal);
   // sin música (lista vacía o "ninguna"): sin casete ni palabras de sonido; si el cliente la silenció antes, tampoco
   var hay = c && Array.isArray(c.musica) && c.musica.length > 0;
   if (!hay || d.musica === 'ninguna') h.setAttribute('data-musica', 'ninguna');
@@ -1709,7 +1712,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     lima: { g0: '225,255,130', g1: '150,230,0', g2: '40,110,0', e1: '190,255,40', nucleo: '240,255,200' },
     navidad: { g0: '255,224,150', g1: '214,40,52', g2: '16,92,52', e1: '255,214,120', nucleo: '255,246,220', nieve: true },
   };
-  let PAL = PALETAS.fuego;
+  let PAL = PALETAS[document.documentElement.dataset.paleta] || PALETAS.fuego;
   // Navidad: foquitos colgando sobre el rótulo y moño de regalo en las cajas (solo se ven con la paleta navidad)
   (() => {
     const FOCOS = ['#ff3b4e', '#ffd36b', '#36c977', '#fff1d0', '#ff3b4e', '#36c977', '#ffd36b'];
@@ -2314,7 +2317,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
   function limpio(d) {
     d = d || {}; const o = {}, t = d.textos || {}, tx = {};
     if (d.menu && d.menu !== 'pantalla') o.menu = d.menu;
-    if (d.paleta && d.paleta !== 'fuego') o.paleta = d.paleta;
+    if (d.paleta && d.paleta !== (window.PALETA_BASE || 'fuego')) o.paleta = d.paleta;
     if (d.entrada && d.entrada !== 'caja') o.entrada = d.entrada;
     if (d.musica && d.musica !== DEF.musica && (d.musica === 'ninguna' || rolaDe(d.musica))) o.musica = d.musica;
     ['titulo', 'subtitulo', 'promo'].forEach((k) => { const v = String(t[k] || '').trim(); if (v) tx[k] = v; });
@@ -2366,8 +2369,9 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     const antes = raiz.dataset.menu || 'pantalla';
     if (d.menu && d.menu !== 'pantalla') raiz.dataset.menu = d.menu; else delete raiz.dataset.menu;
     if ((raiz.dataset.menu || 'pantalla') !== antes) cerrarMenus();
-    if (d.paleta && d.paleta !== 'fuego') raiz.dataset.paleta = d.paleta; else delete raiz.dataset.paleta;
-    PAL = PALETAS[d.paleta] || PALETAS.fuego;
+    const pal = d.paleta || window.PALETA_BASE || 'fuego';
+    if (pal !== 'fuego') raiz.dataset.paleta = pal; else delete raiz.dataset.paleta;
+    PAL = PALETAS[pal] || PALETAS.fuego;
     // Música: "ninguna" quita el casete y la palabra sonido; si no, la rola del dueño (salvo que el cliente ya eligió otra)
     const mus = musicaDelDueno();
     if (!mus) { raiz.dataset.musica = 'ninguna'; cerrarLista(false); if (sonando && !esMuestra) prenderRola(false); }
@@ -2475,7 +2479,7 @@ body.perso-full .dock,body.perso-full .isla{visibility:hidden}
     return `<div class="op-son propia" data-propia="${esc(v)}">${op}${oir}<span class="op-acc"><button class="acc" type="button" data-renombrar="${esc(v)}" aria-label="Cambiar el nombre de ${esc(n)}">✏️ Nombre</button><button class="acc borrar" type="button" data-borrar-rola="${esc(v)}" aria-label="Borrar ${esc(n)}">🗑 Borrar</button></span>
       <form class="ren" hidden><input maxlength="60" value="${esc(n)}" aria-label="Nombre nuevo de la canción" autocomplete="off"><button class="btn btn-fuego btn-chico" type="submit">Guardar</button><button class="btn btn-linea btn-chico" type="button" data-ren-no>Cancelar</button></form></div>`;
   }).join('');
-  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada'); const DEF = { menu: 'pantalla', paleta: 'fuego', entrada: 'caja', musica: rolaCasa() || 'ninguna' };
+  $('#opMenu').innerHTML = grupoHtml('menu'); $('#opPaleta').innerHTML = grupoHtml('paleta'); $('#opEntrada').innerHTML = grupoHtml('entrada'); const DEF = { menu: 'pantalla', paleta: window.PALETA_BASE || 'fuego', entrada: 'caja', musica: rolaCasa() || 'ninguna' };
   const MAX_PROPIAS = 10, MAX_ROLA = 12 * 1024 * 1024;
   // Música: se vuelve a pintar al subir, renombrar o borrar una canción
   function pintarMusica() {
