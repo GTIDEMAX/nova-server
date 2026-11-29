@@ -1,0 +1,16 @@
+{
+  "name": "Tu Marca · Mayoreo",
+  "short_name": "Tu Marca",
+  "description": "Arma tu pedido de mayoreo y mándalo por WhatsApp.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efebe1",
+  "theme_color": "#151412",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

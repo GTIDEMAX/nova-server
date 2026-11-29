@@ -31,6 +31,9 @@ Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.ht
 | Carpeta | Qué es |
 |---|---|
 | `tienda-la-caja` ⭐ | Tienda premium "La Caja": caja que se abre, neón, sellos, fuego, casete de música. El dueño la personaliza (5 menús, 4 colores, textos, portada, secciones, música y canciones propias). Incluye una guía para el dueño. En vivo para VTL |
+| `tienda-vitrina-tech` | Tienda moderna para electrónica (tipo G-TiDE): buscador al instante, filtros, comparar, carrito → WhatsApp, Mercado Libre, Mayoreo, sucursales, se instala como app. Tiene demo con datos de G-TiDE (solo en capturas) |
+| `tienda-mayorista` | Tienda de mayoreo estilo bodega: pedido por cajas con mínimos por categoría, precios ocultos («Pide tu lista»), formulario de distribuidor, mapa y horario |
+| `landing-producto-estrella` | Página de lanzamiento de un producto: historia al bajar, reloj con la hora real, colores, cuenta regresiva, opiniones vacías (nunca inventadas) |
 | `tienda-noche-sonido` | Tienda oscura al nivel de heysong, con entrada con sonido |
 | `tienda-clara-app` | Tienda clara y sencilla tipo app |
 | `tienda-motor` | Cómo funcionan las tiendas por dentro (PIN del dueño, fotos, pedidos por WhatsApp, borradores para redes) |

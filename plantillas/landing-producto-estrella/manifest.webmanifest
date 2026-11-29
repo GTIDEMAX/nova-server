@@ -1,0 +1,16 @@
+{
+  "name": "Modelo X1 · Tu Marca",
+  "short_name": "Modelo X1",
+  "description": "Conoce el producto estrella y pídelo por WhatsApp.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07070a",
+  "theme_color": "#07070a",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
