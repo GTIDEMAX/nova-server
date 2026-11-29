@@ -13,6 +13,10 @@
 - **Otros proyectos:** no modificar gtide-ai-os sin su aprobación. No revocar tokens de Meta.
 - **Marcas:** nunca mezclar marcas que no van juntas (heysong no va en G-TiDE).
 
+## Índice de todos sus proyectos
+- El documento **"Mis Proyectos"** reúne cada proyecto, cuenta y pendiente: https://claude.ai/artifact/96pzPh1R2ydNKBxN3x7Q7U
+- **Al terminar algo, actualízalo:** proyecto nuevo, liga nueva, pendiente resuelto. Ahí van "dónde está el acceso", nunca contraseñas.
+
 ## Plantillas (catálogo para reutilizar)
 Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.html`, y el índice en `plantillas/README.md`.
 
