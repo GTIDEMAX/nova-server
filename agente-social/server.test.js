@@ -599,11 +599,14 @@ test('tienda: el diseño solo acepta opciones de la lista y queda listo para des
   assert.deepEqual(r4.diseno, {});
   assert.equal(r4.anterior.menu, 'desplegable');
 
-  // música: sin archivos en la lista solo se puede elegir "ninguna"
+  // música: "ninguna" siempre se puede; la página recibe la lista que hay en tiendas/musica/musica.json
   const r5 = await guardarD({ musica: 'ninguna', entrada: 'sonido' });
   assert.equal(r5.status, 200);
   assert.equal((await publico()).diseno.musica, 'ninguna');
-  assert.match(await (await fetch(base + '/tienda/vtl')).text(), /"musica":\[\]/, 'sin archivos la página recibe la lista de música vacía');
+  const lista = JSON.parse(fs.readFileSync(path.join(__dirname, 'tiendas', 'musica', 'musica.json'), 'utf8')).filter((r) => fs.existsSync(path.join(__dirname, 'tiendas', 'musica', r.archivo)));
+  const paginaMusica = await (await fetch(base + '/tienda/vtl')).text();
+  assert.match(paginaMusica, lista.length ? new RegExp('"src":"/tienda-musica/' + lista[0].archivo.replace('.', '\\.')) : /"musica":\[\]/, 'la página recibe la lista de música del manifiesto');
+  assert.equal((await guardarD({ musica: 'no-existe' })).status, 400, 'una rola que no está en la lista se rechaza');
   await guardarD({});
 
   // desde el panel solo se puede reiniciar
