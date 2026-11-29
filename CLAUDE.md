@@ -6,6 +6,14 @@
 - Quiere automatización donde él solo aprueba, y diseño premium de verdad, con identidad propia: nada "de antaño" ni básico. "Similar a X" significa al nivel de X, no una copia literal.
 - **Sin inventar:** ni precios, ni existencias, ni datos que la marca o el cliente no hayan confirmado.
 
+## Regla de trabajo en nova-server (rama claude/hola-ngr9y5)
+- **Este chat de la Tienda VTL solo toca:** `agente-social/tienda.js`, `agente-social/tiendas/`, `agente-social/public/tienda.html`, `agente-social/tienda.test.js` y `plantillas/` (más esta memoria).
+- **No se modifican los archivos del Agente Social** sin pedido directo del dueño: `server.js`, `adapters.js`, `revisor.js`, `usuarios.js`, `marca.js`, `portafolio.js`, `scheduler.js`, `public/index.html`. También se evitan `store.js` y `server.test.js`, porque los comparte otro chat.
+- **Antes de cada push:**
+  1. `git pull --rebase`.
+  2. `npm test` dentro de `agente-social`.
+  3. Si algo falla, **no se sube** y se avisa al dueño.
+
 ## Reglas que no se rompen
 - **Diseños:** primero se mandan capturas para aprobar. Subir a la rama `claude/hola-ngr9y5` publica en Render (producción), así que solo se sube cuando él dice **"súbela"**.
 - **Claves y tarjetas:** nunca se piden por chat (tokens, claves, tarjetas). Van directo en Render o en el formulario seguro.
