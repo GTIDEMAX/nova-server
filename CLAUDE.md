@@ -30,7 +30,7 @@ Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.ht
 
 | Carpeta | Qué es |
 |---|---|
-| `tienda-la-caja` ⭐ | Tienda premium "La Caja": caja que se abre con sonido, neón, sellos, fuego, menú a pantalla completa. En vivo para VTL |
+| `tienda-la-caja` ⭐ | Tienda premium "La Caja": caja que se abre, neón, sellos, fuego, casete de música. El dueño la personaliza (5 menús, 4 colores, textos, portada, secciones, música y canciones propias). Incluye una guía para el dueño. En vivo para VTL |
 | `tienda-noche-sonido` | Tienda oscura al nivel de heysong, con entrada con sonido |
 | `tienda-clara-app` | Tienda clara y sencilla tipo app |
 | `tienda-motor` | Cómo funcionan las tiendas por dentro (PIN del dueño, fotos, pedidos por WhatsApp, borradores para redes) |

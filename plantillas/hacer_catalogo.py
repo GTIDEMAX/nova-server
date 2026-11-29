@@ -14,12 +14,12 @@ PLANTILLAS = [
     dict(
         carpeta="tienda-la-caja", nombre="Tienda «La Caja»", tipo="Tienda en línea",
         estrella=True, estado="En vivo · VTL (Misael)",
-        foto="capturas/hoja-celular-1.png",
-        estilo="Premium con identidad propia: caja que se abre con sonido y saca los productos, logo en letrero de neón, sellos que caen, fuego y brasas.",
+        foto="capturas/1-entrada-y-rolas.jpg",
+        estilo="Premium con identidad propia: caja que se abre y saca los productos, logo en letrero de neón, sellos que caen, fuego y casete de música.",
         ideal="Negocios de mayoreo o de caja cerrada que quieren impresionar a sus clientes.",
-        trae=["Entrada «Abrir la caja» con sonido", "Menú a pantalla completa + barra tipo app",
-              "Aviso del negocio palabra por palabra", "Buscador instantáneo", "Pedido por WhatsApp con reglas de venta",
-              "El dueño sube productos con su PIN", "Borrador automático para redes"],
+        trae=["Entrada «Abrir la caja» con música opcional", "🎨 Personalizar: 5 menús, 4 colores, textos, portada y secciones",
+              "8 rolas libres + el dueño sube sus canciones", "Aviso del negocio palabra por palabra",
+              "Pedido por WhatsApp con reglas de venta", "El dueño sube productos con su PIN", "Guía para el dueño lista para WhatsApp"],
         pedir="Usa la plantilla tienda-la-caja para <cliente>",
     ),
     dict(
