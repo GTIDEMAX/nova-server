@@ -1,1 +1,10 @@
-[]
+[
+  { "id": "guitarra-latina", "nombre": "Guitarra latina", "archivo": "guitarra-latina.mp3", "bpm": 96 },
+  { "id": "fiesta-cubana", "nombre": "Fiesta cubana", "archivo": "fiesta-cubana.mp3", "bpm": 120 },
+  { "id": "ritmo-latino", "nombre": "Ritmo latino", "archivo": "ritmo-latino.mp3" },
+  { "id": "reggaeton-suave", "nombre": "Reggaetón suave", "archivo": "reggaeton-suave.mp3" },
+  { "id": "afro-reggaeton", "nombre": "Afro reggaetón", "archivo": "afro-reggaeton.mp3" },
+  { "id": "tropical-house", "nombre": "Tropical house", "archivo": "tropical-house.mp3" },
+  { "id": "costa-tropical", "nombre": "Costa tropical", "archivo": "costa-tropical.mp3" },
+  { "id": "alegre", "nombre": "Alegre", "archivo": "alegre.mp3" }
+]
