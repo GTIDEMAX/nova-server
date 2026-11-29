@@ -4,6 +4,7 @@
 // - /tienda/:slug/admin          la misma pagina; el dueno entra con su PIN y sube productos desde el celular
 // - /api/tienda/:slug...         datos publicos y acciones del dueno (header X-Tienda-Pin)
 // - /tienda-foto/:archivoId      fotos de los productos (solo las de la tienda, nunca otros archivos)
+// - /tienda/:slug/p/:productoId  liga de un producto (abre su ficha; trae vista previa para WhatsApp/Facebook)
 // - /tienda-musica/:archivo      la música de fondo (solo los .mp3 que estén en tiendas/musica/musica.json)
 //
 // - /tienda-musica/p/:archivoId  canciones que subió el dueño desde su celular (solo las de su tienda)
@@ -82,7 +83,7 @@ function catalogo(t, todo) {
 // ---------- diseño: lo que el dueño elige en "Personalizar" (solo opciones de la lista) ----------
 const DISENO = {
   menu: ['pantalla', 'barra', 'lateral', 'desplegable', 'flotante'],
-  paleta: ['fuego', 'neon', 'oro', 'lima'],
+  paleta: ['fuego', 'neon', 'oro', 'lima', 'navidad'],
   entrada: ['caja', 'sonido', 'ninguna'],
   secciones: ['aviso', 'carrusel', 'lineas', 'catalogo', 'pasos', 'visitanos', 'banner'],
   textos: { titulo: 60, subtitulo: 120, aviso: 3000, promo: 140 },
@@ -144,11 +145,185 @@ function validarDiseno(b, t) {
 }
 // La página llega con su tienda y su diseño ya puestos (sin parpadeo). El JSON va inerte y con < > & escapados.
 // En la liga de Render se pide a los buscadores no indexarla; en el dominio propio no.
-function conConfig(html, t, enDominio) {
-  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: [...propias(t).map(vistaPropia), ...rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm }))] };
+function conConfig(html, t, enDominio, extra = {}, meta = '') {
+  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {}, musica: [...propias(t).map(vistaPropia), ...rolas().map((r) => ({ id: r.id, nombre: r.nombre, src: '/tienda-musica/' + r.archivo, bpm: r.bpm }))], ...extra };
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const extra = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
-  return html.replace('</head>', extra + '</head>');
+  const extraHead = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + meta + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
+  return html.replace('</head>', extraHead + '</head>');
+}
+
+// ---------- vista previa al compartir (Open Graph / Twitter): se arma en el servidor ----------
+const NOMBRE_CAT = { tablets: 'Tablets', infantiles: 'Infantiles', arcade: 'Arcade', juguetes: 'Juguetes', luces: 'Luces', gtide: 'G-TiDE' };
+const REGLAS = {
+  tablets: 'Por caja cerrada: de 20 a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta',
+  infantiles: 'Por caja cerrada: de 20 a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta',
+  arcade: 'Por caja cerrada: de 20 a 40 pzas · Mayoreo desde 5 pzas · No vendemos por 1 pza suelta',
+  juguetes: 'Solo por caja cerrada · No hay mayoreo por pieza en estos productos',
+  luces: 'Solo por caja cerrada · No hay mayoreo por pieza en estos productos',
+  gtide: 'Tenemos en mayoreo y por caja · Pregunta por tu modelo y te pasamos precio',
+};
+const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// https://host de la petición (respeta x-forwarded-proto del proxy de Render); si el host viene raro, la URL pública configurada
+function baseDe(req) {
+  const env = String(process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+  const host = String(req.headers.host || '').toLowerCase();
+  if (!/^[a-z0-9.-]{1,253}(:\d{1,5})?$/.test(host)) return env;
+  let proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (proto !== 'https' && proto !== 'http') proto = req.socket && req.socket.encrypted ? 'https' : 'http';
+  return proto + '://' + host;
+}
+// Medidas de una foto (JPG/PNG/WEBP) sin decodificarla; se guardan en memoria
+function dimensiones(b) {
+  if (!b || b.length < 30) return null;
+  if (b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+    return null;
+  }
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+    const t = b.toString('latin1', 12, 16);
+    if (t === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    if (t === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+    if (t === 'VP8L') { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+  }
+  return null;
+}
+const medidas = new Map();
+async function medidaFoto(archivoId) {
+  if (medidas.has(archivoId)) return medidas.get(archivoId);
+  let m = null;
+  try { m = dimensiones(await store.leerArchivo(archivoId)); } catch (e) { m = null; }
+  if (medidas.size > 2000) medidas.clear();
+  medidas.set(archivoId, m);
+  return m;
+}
+async function metaOG(req, t, p, enDominio) {
+  const base = baseDe(req), abs = (r) => (base ? base + r : r), raiz = enDominio ? '' : '/tienda/' + t.slug;
+  let tipo = 'website', titulo, desc, url, foto = null, alt = '';
+  if (p) {
+    tipo = 'product'; titulo = p.nombre + ' · ' + t.nombre;
+    desc = `${NOMBRE_CAT[p.cat] || 'Producto'} · ${REGLAS[p.cat] || 'Pregunta por precio'}. Pide por WhatsApp.`;
+    url = abs(raiz + '/p/' + p.id); foto = p; alt = p.nombre;
+  } else {
+    const activos = (t.productos || []).filter((x) => x.activo !== false).sort((a, b) => a.orden - b.orden);
+    const portada = ((t.diseno && t.diseno.portada) || []).map((id) => activos.find((x) => x.id === id)).find(Boolean);
+    foto = portada || activos[0] || null; alt = foto ? foto.nombre : '';
+    titulo = t.nombre + (t.completo ? ' · ' + t.completo : '');
+    const aviso = t.diseno && t.diseno.textos && t.diseno.textos.aviso;
+    const cabeza = aviso ? String(aviso).split('\n').map((l) => l.trim()).find(Boolean) : '';
+    const dir = direccionCorta(t.direccion);
+    desc = cabeza || `Catálogo de ${t.completo || t.nombre}${dir ? ' en ' + dir : ''}. Pide por WhatsApp.`;
+    url = abs(raiz || '/');
+  }
+  const md = foto ? await medidaFoto(foto.archivoId) : null;
+  const img = foto ? abs('/tienda-foto/' + foto.archivoId) : '';
+  const og = [['og:type', tipo], ['og:site_name', t.nombre], ['og:locale', 'es_MX'], ['og:title', titulo], ['og:description', desc], ['og:url', url]];
+  if (img) og.push(['og:image', img], ['og:image:alt', alt]);
+  if (img && md) og.push(['og:image:width', md.w], ['og:image:height', md.h]);
+  const tw = [['twitter:card', img ? 'summary_large_image' : 'summary'], ['twitter:title', titulo], ['twitter:description', desc]];
+  if (img) tw.push(['twitter:image', img]);
+  return og.map(([k, v]) => `<meta property="${k}" content="${escAttr(v)}">\n`).join('') + tw.map(([k, v]) => `<meta name="${k}" content="${escAttr(v)}">\n`).join('');
+}
+
+// ---------- estadísticas: solo contadores por día (sin IPs, sin cookies, sin datos personales) ----------
+const TIPOS_EVENTO = { visita: 'visitas', producto: null, whatsapp: 'whatsapp', compartir: 'compartir', rola: 'rola' };
+const RE_BOT = /bot\b|bot\/|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|telegram|preview|headless|lighthouse|python|curl|wget|httpclient|axios|node-fetch|undici|go-http|java\/|okhttp|scrapy|phantom|puppeteer|playwright/i;
+const DIAS_STATS = 120;
+const SAL_IP = crypto.randomBytes(16); // en memoria; la IP nunca se guarda, solo una huella pasajera para el límite
+const huella = (ip) => crypto.createHash('sha256').update(SAL_IP).update(String(ip)).digest('base64').slice(0, 18);
+const golpes = new Map(); // huella -> marcas de tiempo (máx. 60 eventos cada 10 min)
+const vistas = new Map(); // tienda|huella -> última visita contada (una cada 30 min)
+let pendiente = new Map(); // tienda -> { fecha -> contadores } (se vuelca al store cada minuto)
+function fechaMx(d = new Date()) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return d.toISOString().slice(0, 10); }
+}
+const diaVacio = () => ({ visitas: 0, whatsapp: 0, compartir: 0, rola: 0, productos: {} });
+function contar(slug, tipo, productoId) {
+  const f = fechaMx();
+  if (!pendiente.has(slug)) pendiente.set(slug, {});
+  const dias = pendiente.get(slug), d = dias[f] || (dias[f] = diaVacio());
+  if (tipo === 'producto') d.productos[productoId] = (d.productos[productoId] || 0) + 1;
+  else d[TIPOS_EVENTO[tipo]]++;
+}
+function volcarStats() {
+  if (!pendiente.size) return;
+  const lote = pendiente; pendiente = new Map();
+  const corte = fechaMx(new Date(Date.now() - DIAS_STATS * 864e5));
+  for (const [slug, dias] of lote) {
+    const t = porSlug(slug); if (!t) continue;
+    const st = t.stats && typeof t.stats === 'object' && !Array.isArray(t.stats) ? t.stats : (t.stats = {});
+    for (const [f, d] of Object.entries(dias)) {
+      const x = st[f] || (st[f] = diaVacio());
+      for (const k of ['visitas', 'whatsapp', 'compartir', 'rola']) x[k] = (x[k] || 0) + d[k];
+      x.productos = x.productos || {};
+      for (const [id, n] of Object.entries(d.productos)) x.productos[id] = (x.productos[id] || 0) + n;
+    }
+    for (const f of Object.keys(st)) if (f < corte) delete st[f];
+  }
+  guardar();
+}
+setInterval(() => { try { volcarStats(); } catch (e) { console.error('[tienda] no se guardaron las estadísticas:', e.message); } }, 60 * 1000).unref();
+// Al apagar (Render manda SIGTERM) se guardan los contadores pendientes y se apaga como siempre
+process.once('SIGTERM', () => {
+  const habia = pendiente.size > 0;
+  try { volcarStats(); } catch (e) {}
+  if (process.listenerCount('SIGTERM') === 0) setTimeout(() => process.kill(process.pid, 'SIGTERM'), habia && store.modo === 'mongo' ? 1500 : 0);
+});
+function podarMapas() {
+  if (golpes.size < 5000 && vistas.size < 20000) return;
+  const ahora = Date.now();
+  for (const [k, l] of golpes) if (!l.some((x) => ahora - x < 10 * 60 * 1000)) golpes.delete(k);
+  for (const [k, v] of vistas) if (ahora - v > 30 * 60 * 1000) vistas.delete(k);
+  if (golpes.size > 20000) golpes.clear();
+  if (vistas.size > 50000) vistas.clear();
+}
+async function registrarEvento(req, res, t) {
+  const crudo = await leerHasta(req, 1024);
+  if (!crudo) return enviar(res, 413, { error: 'Demasiado contenido' });
+  let b;
+  try { b = JSON.parse(crudo.toString('utf8') || '{}'); } catch (e) { return enviar(res, 400, { error: 'JSON no válido' }); }
+  if (!esObjeto(b) || !Object.prototype.hasOwnProperty.call(TIPOS_EVENTO, b.tipo)) return enviar(res, 400, { error: 'Evento no válido' });
+  const listo = () => { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); };
+  const ua = String(req.headers['user-agent'] || '');
+  if (!ua || RE_BOT.test(ua)) return listo(); // robots y vistas previas: no cuentan
+  const h = huella(ipDe(req)), ahora = Date.now();
+  const l = (golpes.get(h) || []).filter((x) => ahora - x < 10 * 60 * 1000);
+  if (l.length >= 60) { golpes.set(h, l); return enviar(res, 429, { error: 'Demasiados eventos' }); }
+  l.push(ahora); golpes.set(h, l); podarMapas();
+  if (b.tipo === 'visita') {
+    const k = t.slug + '|' + h;
+    if (ahora - (vistas.get(k) || 0) < 30 * 60 * 1000) return listo();
+    vistas.set(k, ahora);
+  }
+  if (b.tipo === 'producto') {
+    const id = typeof b.productoId === 'string' && /^[a-z0-9]{1,40}$/.test(b.productoId) ? b.productoId : '';
+    if (!id || !(t.productos || []).some((p) => p.id === id)) return listo();
+    contar(t.slug, 'producto', id);
+  } else contar(t.slug, b.tipo);
+  return listo();
+}
+function resumenStats(t) {
+  const st = t.stats || {};
+  const dias = [];
+  for (let i = 29; i >= 0; i--) { const f = fechaMx(new Date(Date.now() - i * 864e5)); if (!dias.includes(f)) dias.push(f); }
+  const fila = (f) => { const d = st[f] || {}; return { fecha: f, visitas: d.visitas || 0, whatsapp: d.whatsapp || 0, compartir: d.compartir || 0, rola: d.rola || 0, productos: Object.values(d.productos || {}).reduce((a, n) => a + n, 0) }; };
+  const serie = dias.map(fila);
+  const suma = (l) => l.reduce((a, x) => { for (const k of ['visitas', 'whatsapp', 'compartir', 'rola', 'productos']) a[k] += x[k]; return a; }, { visitas: 0, whatsapp: 0, compartir: 0, rola: 0, productos: 0 });
+  const top = (n) => {
+    const c = {};
+    dias.slice(-n).forEach((f) => Object.entries((st[f] || {}).productos || {}).forEach(([id, v]) => { c[id] = (c[id] || 0) + v; }));
+    return Object.entries(c).map(([id, v]) => { const p = (t.productos || []).find((x) => x.id === id); return p && { id, nombre: p.nombre, foto: '/tienda-foto/' + p.archivoId, vistas: v }; })
+      .filter(Boolean).sort((a, b) => b.vistas - a.vistas || a.nombre.localeCompare(b.nombre)).slice(0, 5);
+  };
+  return { hoy: fechaMx(), desde: Object.keys(st).sort()[0] || null, dias7: suma(serie.slice(-7)), dias30: suma(serie), serie, top7: top(7), top30: top(30) };
 }
 
 // ---------- música de fondo: archivos .mp3 de tiendas/musica/ que estén en su lista (musica.json) ----------
@@ -297,6 +472,8 @@ function noEncontrado(res) {
 // En el dominio propio solo existen: la tienda (/), el modo dueño (/admin), su API, sus fotos y su música. Todo lo demás: 404.
 async function atenderDominio(req, res, ruta, t) {
   if (ruta === '/' || ruta === '/admin' || ruta === '/admin/') return servirPagina(req, res, '/tienda/' + t.slug + (ruta === '/' ? '' : '/admin'), true);
+  const mp = /^\/p\/([a-z0-9]{1,40})\/?$/.exec(ruta);
+  if (mp) return servirPagina(req, res, '/tienda/' + t.slug + '/p/' + mp[1], true);
   const pre = '/api/tienda/' + t.slug;
   if (ruta === pre || ruta.startsWith(pre + '/')) return manejarAPI(req, res, ruta);
   if (ruta.startsWith('/tienda-foto/')) {
@@ -411,18 +588,27 @@ function borradoresProducto(t, p) {
 
 // ---------- rutas publicas: pagina y fotos ----------
 function servirPagina(req, res, ruta, enDominio) {
-  const m = /^\/tienda\/([a-z0-9-]+)(\/admin)?\/?$/.exec(ruta);
-  if (!m || !porSlug(m[1]) || !['GET', 'HEAD'].includes(req.method)) {
+  const m = /^\/tienda\/([a-z0-9-]+)(?:(\/admin)|\/p\/([a-z0-9]{1,40}))?\/?$/.exec(ruta);
+  const t = m && porSlug(m[1]);
+  if (!t || !['GET', 'HEAD'].includes(req.method)) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('Tienda no encontrada');
   }
-  fs.readFile(PAGINA, 'utf8', (err, html) => {
+  // liga de producto: abre su ficha; si ya no está (oculto o borrado), abre la tienda con un aviso
+  let p = null, extra = {}, codigo = 200;
+  if (m[3]) {
+    p = (t.productos || []).find((x) => x.id === m[3] && x.activo !== false) || null;
+    if (p) extra = { producto: p.id }; else { extra = { productoNoDisponible: true }; codigo = 404; }
+  }
+  fs.readFile(PAGINA, 'utf8', async (err, html) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('No encontrado');
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(req.method === 'HEAD' ? undefined : conConfig(html, porSlug(m[1]), enDominio));
+    let meta = '';
+    if (!m[2]) { try { meta = await metaOG(req, t, p, enDominio); } catch (e) { console.error('[tienda] sin vista previa:', e.message); } }
+    res.writeHead(codigo, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(req.method === 'HEAD' ? undefined : conConfig(html, t, enDominio, extra, meta));
   });
 }
 
@@ -448,11 +634,14 @@ async function manejarAPI(req, res, ruta) {
   if (!accion && req.method === 'GET') return enviar(res, 200, catalogo(t, false));
 
   // De aqui en adelante, solo el dueno con su PIN
-  if (!['entrar', 'productos', 'todo', 'diseno', 'musica'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
+  // Estadísticas: cualquiera manda eventos (solo suman contadores); verlas es solo para el dueño
+  if (accion === 'evento' && !pid && req.method === 'POST') return registrarEvento(req, res, t);
+  if (!['entrar', 'productos', 'todo', 'diseno', 'musica', 'estadisticas'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
   if (!verificarPin(req, res, t)) return;
 
   if (accion === 'entrar' && !pid && req.method === 'POST') return enviar(res, 200, { ok: true });
   if (accion === 'todo' && !pid && req.method === 'GET') return enviar(res, 200, catalogo(t, true));
+  if (accion === 'estadisticas' && !pid && req.method === 'GET') { volcarStats(); return enviar(res, 200, resumenStats(t)); }
 
   // Publicar el diseño (o deshacer: vuelve al que estaba publicado antes)
   if (accion === 'diseno' && !pid && req.method === 'PATCH') {
@@ -669,4 +858,4 @@ async function sembrarTodas() {
   }
 }
 
-module.exports = { servirPagina, servirFoto, servirMusica, rolas, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };
+module.exports = { volcarStats, dimensiones, servirPagina, servirFoto, servirMusica, rolas, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };
