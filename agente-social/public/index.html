@@ -825,7 +825,8 @@ function renderMas() {
 // Tiendas: catálogo público del cliente, su liga de dueño con PIN y la marca donde se anuncian sus productos nuevos
 function pintarTiendas(tiendas) {
   const c = $('#tiendasMas'); if (!c) return;
-  c.innerHTML = tiendas.length ? '<div class="sec-h"><h2>Tiendas</h2></div>' : '';
+  c.innerHTML = '<div class="sec-h"><h2>Tiendas</h2><button class="b-nueva-t">+ Nueva tienda</button></div>';
+  $('.b-nueva-t', c).onclick = () => formNuevaTienda(c);
   tiendas.forEach((t) => {
     const liga = (ruta) => `<div class="flex-b"><a class="muted" href="${esc(ruta)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(location.origin + ruta)}</a><button class="btn sec mini" data-copiar="${esc(ruta)}">Copiar</button></div>`;
     const card = el(`<div class="card">
@@ -836,12 +837,13 @@ function pintarTiendas(tiendas) {
       <label>Anunciar productos nuevos en</label>
       <select class="t-emp"><option value="">— No anunciar —</option>${S.empresas.map((e) => `<option value="${e.id}" ${e.id === t.empresaId ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
       <label>Dominio propio (opcional) — tus clientes nunca ven la liga de Render</label>
-      <div class="flex-b"><input class="t-dom" placeholder="ventasdetodoleal.com" value="${esc(t.dominio || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sec mini b-dom">Guardar</button></div>
+      <div class="flex-b"><input class="t-dom" placeholder="minegocio.com" value="${esc(t.dominio || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sec mini b-dom">Guardar</button></div>
       <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="t-www" ${t.www ? 'checked' : ''} style="width:auto"> También abre con www.</label>
       ${t.dominio ? `<div class="flex-b"><a class="muted" href="https://${esc(t.dominio)}/" target="_blank" rel="noopener" style="word-break:break-all">https://${esc(t.dominio)}/</a><button class="btn sec mini" data-copiar-abs="https://${esc(t.dominio)}/">Copiar</button></div>
       <div class="muted" style="font-size:13px">Modo dueño en tu dominio: https://${esc(t.dominio)}/admin</div>` : ''}
       <label>Diseño de la tienda</label>
-      <div class="flex-b"><span class="muted" style="font-size:13px">El dueño lo cambia en su tienda con 🎨 Personalizar.</span><button class="btn sec mini b-dis">Volver al diseño original</button></div>
+      ${t.tema ? `<div class="muted" style="font-size:13px">Plantilla <b>${esc((PLANTILLAS_T[t.tema] || {}).n || t.tema)}</b>. El dueño edita todo (negocio, diseño, productos, páginas y apps) en su liga de dueño.</div>`
+        : '<div class="flex-b"><span class="muted" style="font-size:13px">El dueño lo cambia en su tienda con 🎨 Personalizar.</span><button class="btn sec mini b-dis">Volver al diseño original</button></div>'}
     </div>`);
     card.querySelectorAll('[data-copiar],[data-copiar-abs]').forEach((b) => (b.onclick = () => {
       const txt = b.dataset.copiarAbs || location.origin + b.dataset.copiar;
@@ -866,13 +868,54 @@ function pintarTiendas(tiendas) {
     };
     $('.b-dom', card).onclick = guardarDom;
     $('.t-www', card).onchange = () => { if (t.dominio) guardarDom(); };
-    $('.b-dis', card).onclick = async () => {
+    if ($('.b-dis', card)) $('.b-dis', card).onclick = async () => {
       if (!confirm('¿Regresar la tienda de ' + t.nombre + ' a su diseño original? El dueño puede deshacerlo desde Personalizar.')) return;
       try { await api('/api/tiendas/' + t.slug, { method: 'PATCH', body: JSON.stringify({ diseno: {} }) }); toast('La tienda volvió a su diseño original'); }
       catch (err) { toast('⚠️ No se pudo: ' + err.message); }
     };
     c.appendChild(card);
   });
+}
+// Tienda nueva con plantilla: el panel la crea y el dueño la llena desde su liga con el PIN
+const PLANTILLAS_T = {
+  'vitrina-tech': { n: 'Vitrina Tech', d: 'Electrónica y gadgets: buscador, filtros, comparar y carrito a WhatsApp', i: '📱' },
+  mayorista: { n: 'Mayorista', d: 'Mayoreo por cajas, con mínimos y precios ocultos («Pide tu lista»)', i: '📦' },
+  'producto-estrella': { n: 'Producto Estrella', d: 'Lanzamiento de un solo producto, con cuenta regresiva', i: '⭐' },
+};
+const ligaDeNombre = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+function formNuevaTienda(c) {
+  const viejo = $('.nueva-t', c); if (viejo) { viejo.remove(); return; }
+  let tema = 'vitrina-tech', ligaTocada = false;
+  const f = el(`<div class="card nueva-t">
+    <div class="top flex-b"><h3>Nueva tienda</h3><button class="btn sec mini b-x">Cancelar</button></div>
+    <label>Nombre del negocio</label><input class="nt-nom" maxlength="60" placeholder="Ej. Bodega del Centro" autocomplete="off">
+    <label>Liga de la tienda</label>
+    <div class="flex-b" style="gap:6px"><span class="muted" style="font-size:13px;white-space:nowrap">/tienda/</span><input class="nt-slug" maxlength="40" placeholder="bodega-del-centro" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"></div>
+    <label>Plantilla</label>
+    <div class="nt-temas" style="display:grid;gap:8px">${Object.entries(PLANTILLAS_T).map(([k, p]) => `<button type="button" class="nt-tema" data-t="${k}" style="display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:2px solid var(--line,#ddd);background:none;color:inherit;font:inherit;cursor:pointer"><span style="font-size:24px">${p.i}</span><span><b style="display:block">${p.n}</b><span class="muted" style="font-size:13px">${p.d}</span></span></button>`).join('')}</div>
+    <label>WhatsApp del negocio (10 números; el 52 se pone solo)</label><input class="nt-wa" inputmode="tel" maxlength="16" placeholder="55 1234 5678" autocomplete="off">
+    <div class="muted" style="font-size:13px;margin:10px 0">Se crea vacía y sin publicar nada en redes. El dueño la llena desde su liga con el PIN: logo, colores, productos, precios y apps.</div>
+    <button class="btn b-crear-t" style="width:100%">Crear tienda</button>
+  </div>`);
+  const marcar = () => f.querySelectorAll('.nt-tema').forEach((b) => { const on = b.dataset.t === tema; b.style.borderColor = on ? 'var(--blue)' : 'var(--line,#ddd)'; b.setAttribute('aria-pressed', on); });
+  f.querySelectorAll('.nt-tema').forEach((b) => (b.onclick = () => { tema = b.dataset.t; marcar(); }));
+  marcar();
+  $('.nt-nom', f).oninput = (ev) => { if (!ligaTocada) $('.nt-slug', f).value = ligaDeNombre(ev.target.value); };
+  $('.nt-slug', f).oninput = (ev) => { ligaTocada = true; ev.target.value = ev.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); };
+  $('.b-x', f).onclick = () => f.remove();
+  $('.b-crear-t', f).onclick = async (ev) => {
+    const nombre = $('.nt-nom', f).value.trim(), slug = $('.nt-slug', f).value.trim(), whatsapp = $('.nt-wa', f).value.trim();
+    if (!nombre) return toast('Escribe el nombre del negocio');
+    if (slug.length < 3) return toast('La liga necesita al menos 3 letras');
+    ev.target.disabled = true; ev.target.textContent = 'Creando…';
+    try {
+      const t = await api('/api/tiendas', { method: 'POST', body: JSON.stringify({ nombre, slug, tema, whatsapp }) });
+      toast('Tienda creada. PIN del dueño: ' + t.pin);
+      renderMas();
+    } catch (err) { toast('⚠️ No se creó: ' + err.message); ev.target.disabled = false; ev.target.textContent = 'Crear tienda'; }
+  };
+  $('.sec-h', c).after(f);
+  $('.nt-nom', f).focus();
 }
 
 // ---------- CREAR (botón +) ----------

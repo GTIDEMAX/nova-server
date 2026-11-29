@@ -48,5 +48,5 @@ Todo vive en `plantillas/`. Su catálogo visual está en `plantillas/catalogo.ht
 - **Tiendas:** corren gratis dentro del Agente Social, en `/tienda/<slug>`. El dueño entra en `/tienda/<slug>/admin` con el PIN que aparece en el panel → Más → Tiendas.
   - VTL: https://agente-social-2q0l.onrender.com/tienda/vtl
   - Por ahora no hay dominio propio porque no hay presupuesto. El código para dominio propio está preparado.
-  - Tiendas nuevas con tema: el panel las crea con `POST /api/tiendas` `{slug, nombre, tema, whatsapp}` (aún sin botón en `public/index.html`). Sin `tema` = La Caja (VTL intacta).
+  - Tiendas nuevas con tema: el panel las crea con `POST /api/tiendas` `{slug, nombre, tema, whatsapp}` con el botón «+ Nueva tienda» en Más → Tiendas (pedido directo del dueño, 29 nov 2026). Sin `tema` = La Caja (VTL intacta).
   - Fase B pendiente: cobro con carrito (Mercado Pago Checkout Pro + Stripe Checkout) con claves de cada tienda guardadas en el servidor, webhooks y lista de pedidos.
