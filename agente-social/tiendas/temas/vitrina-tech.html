@@ -353,7 +353,7 @@ dialog.hoja[open]::backdrop{opacity:1}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
 
 /* ---------- Lo que agrega el motor (datos del dueño) ---------- */
-:root{--titulo:var(--sans);--franja-bg:var(--p);--franja-ink:var(--p-ink);--pol-bg:var(--card);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line)}
+:root{--titulo:var(--sans);--franja-bg:var(--p);--franja-ink:var(--p-ink);--pol-bg:var(--card);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line);--cobro-p:var(--p);--cobro-p-ink:var(--p-ink);--cobro-r:28px;--cobro-r2:16px}
 :root[data-letra]{--sans:var(--cuerpo)}
 .hero h1,.cab h2,.mayoreo h2,.ficha h1,footer .lema,.suc h3,.hoja-cab h2,.ban h3{font-family:var(--titulo)}
 :root[data-letra=elegante] .hero h1,:root[data-letra=elegante] .cab h2,:root[data-letra=elegante] .ficha h1,:root[data-letra=elegante] .mayoreo h2{letter-spacing:-.03em;font-weight:700}
@@ -388,6 +388,12 @@ dialog.hoja[open]::backdrop{opacity:1}
 .btn.t-pagar svg{width:20px;height:20px}
 .agotado-txt{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--mute);padding:10px 0}
 .legal .t-pol-links{color:var(--mute)}
+/* Pagar con tarjeta (carrito) */
+.hoja-pie .t-cobro-btn{width:100%}
+.hoja-pie .btn{width:100%}
+.metodos-pago{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:-2px 0 0;font-size:12px;color:var(--mute)}
+.metodos-pago i{font-style:normal;font-weight:700;font-size:11px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}
+.t-cobro .tc-cab h2,.t-cobro .tc-tot b{letter-spacing:-.04em}
 .vacio-tienda{grid-column:1/-1;text-align:center;padding:60px 16px;border:1px dashed var(--line);border-radius:var(--r);color:var(--mute)}
 .vacio-tienda b{display:block;font:800 26px/1.1 var(--titulo);letter-spacing:-.03em;color:var(--ink);margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){
@@ -545,6 +551,7 @@ dialog.hoja[open]::backdrop{opacity:1}
     <div class="hoja-pie">
       <div class="total"><span id="total-txt">Total</span><b id="total">$0</b></div>
       <a class="btn wa" id="enviar" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Enviar pedido por WhatsApp</a>
+      <div id="cobro-pie" hidden></div>
     </div>
   </div>
 </dialog>
@@ -762,6 +769,27 @@ function pintarCarrito() {
   $("#total").textContent = m.total ? dinero(m.total) : (carrito.length ? "Por confirmar" : dinero(0));
   $("#total-txt").textContent = m.sinPrecio && m.total ? "Total (+ por confirmar)" : "Total";
   const e = $("#enviar"); e.href = carrito.length && tel ? wa(m.texto) : "#"; e.toggleAttribute("aria-disabled", !carrito.length); e.style.opacity = carrito.length ? 1 : .5;
+  // Pagar con tarjeta: todo el carrito con precio (el servidor vuelve a calcular el total)
+  const cb = $("#cobro-pie .t-cobro-btn");
+  if (cb) {
+    cb.disabled = !carrito.length || m.sinPrecio > 0;
+    $("#cobro-ayuda").textContent = m.sinPrecio ? "Hay productos sin precio en línea: pídelos por WhatsApp." : "";
+    $("#cobro-ayuda").hidden = !m.sinPrecio;
+  }
+}
+if (T.cobro.activo) {
+  const cp = $("#cobro-pie"); cp.hidden = false; cp.style.display = "grid"; cp.style.gap = "8px";
+  cp.innerHTML = T.cobro.boton("btn p", "Pagar con tarjeta") + `<p class="t-cobro-ayuda" id="cobro-ayuda" hidden></p><p class="metodos-pago">${T.cobro.metodos.map(x => `<i>${x.id === "mercadopago" ? "Mercado Pago" : "Visa · Mastercard · Amex"}</i>`).join("")}<span>Pago seguro</span></p>`;
+  cp.querySelector("[data-cobro]").onclick = () => {
+    if (!carrito.length) return;
+    const f = new FormData($("#form-pedido"));
+    T.cobro.abrir({
+      items: carrito.map(l => ({ id: l.id, cantidad: l.qty, ...(l.color ? { variante: l.color } : {}) })),
+      lineas: carrito.map(l => { const p = prod(l.id); return { t: `${l.qty} × ${p.nombre}`, d: [l.color, p.modelo].filter(Boolean).join(" · "), s: tienePrecio(p) ? p.precio * l.qty : null }; }),
+      total: mensajePedido().total, desde: $("#dlg-carrito"),
+      cliente: { nombre: (f.get("nombre") || "").trim(), entrega: f.get("entrega") === "Recoger en tienda" ? "recoger" : "envio", direccion: (f.get("lugar") || "").trim(), nota: (f.get("nota") || "").trim() }
+    });
+  };
 }
 $("#lineas").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;

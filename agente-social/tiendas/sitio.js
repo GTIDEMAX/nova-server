@@ -174,6 +174,11 @@ function revisarContraste(principal, modo) {
   return null;
 }
 
+// Aviso de privacidad que trae una tienda nueva (el dueño lo cambia en Páginas). Solo dice lo que de verdad hace el sistema.
+const PRIVACIDAD_SUGERIDA = 'Cuando haces un pedido guardamos tu nombre, tu WhatsApp o teléfono, cómo quieres recibirlo, tu dirección (si pides envío), tu nota y lo que compraste. Los usamos solo para preparar y entregar tu pedido y para escribirte sobre él.\n'
+  + 'Si pagas con tarjeta, el pago lo hace Mercado Pago o Stripe en su propia página segura: nosotros nunca vemos ni guardamos los datos de tu tarjeta.\n'
+  + 'Los pedidos que no se pagan se borran solos a los 7 días. Si quieres ver, corregir o borrar tus datos, escríbenos por WhatsApp.';
+
 // ---------- lo que trae una tienda nueva ----------
 function sitioInicial(tema, t = {}) {
   const nombre = textoPlano(String(t.nombre || 'Mi tienda')).slice(0, 60) || 'Mi tienda';
@@ -191,7 +196,7 @@ function sitioInicial(tema, t = {}) {
       mayoreo: { activo: false, titulo: '¿Tienes negocio? Surte con nosotros', texto: 'Pide tu precio de mayoreo por WhatsApp.', puntos: [] },
       distribuidores: { activo: false, titulo: 'Hazte distribuidor', texto: 'Llena tus datos y te contactamos por WhatsApp.', puntos: [], giros: ['Tienda física', 'Venta en línea', 'Otro'], volumenes: ['Menos de 5 cajas', '5 a 20 cajas', 'Más de 20 cajas'] } },
     estrella: { productoId: null, visual: 'foto', lanzamiento: '', historia: [], comparacion: { columnas: [], filas: [] }, opiniones: [], final: { etiqueta: '¿Listo?', titulo: 'Hazlo *tuyo*', texto: 'Escríbenos y te lo apartamos.' } },
-    paginas: { preguntas: [], envio: '', devoluciones: '', privacidad: '' },
+    paginas: { preguntas: [], envio: '', devoluciones: '', privacidad: PRIVACIDAD_SUGERIDA },
     apps: { mercadoLibre: { activo: false, url: '' }, whatsappFlotante: { activo: false, mensaje: '' }, metaPixel: { activo: false, id: '' }, ga4: { activo: false, id: '' },
       tiktokPixel: { activo: false, id: '' }, mercadoPago: { activo: false }, stripe: { activo: false } },
   };
@@ -516,7 +521,7 @@ function politicaCSP(s, nonce) {
 }
 
 module.exports = {
-  TEMAS, TEMAS_NUEVOS, temaDe, esNuevo, PALETAS, TIPOGRAFIAS, MODOS, SECCIONES, ICONOS, PANTALLAS, ETIQUETAS, APPS, APPS_ID, HOSTS, CAMPOS_PRODUCTO, MAX_SITIO,
+  TEMAS, TEMAS_NUEVOS, temaDe, esNuevo, PALETAS, PRIVACIDAD_SUGERIDA, TIPOGRAFIAS, MODOS, SECCIONES, ICONOS, PANTALLAS, ETIQUETAS, APPS, APPS_ID, HOSTS, CAMPOS_PRODUCTO, MAX_SITIO,
   textoPlano, contraste, revisarContraste, sitioInicial, completarSitio, validarSitio, validarCategorias, validarProductoExtra, proveedorPago,
   vistaProductoTema, vistaSitio, codigoApps, politicaCSP, whatsappValido: (v) => { try { return whatsapp(v); } catch (e) { return null; } },
 };

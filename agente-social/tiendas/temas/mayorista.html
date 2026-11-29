@@ -261,7 +261,7 @@ dialog::backdrop{background:rgb(20 18 15/.55)}
 .toast.ver{opacity:1;transform:translate(-50%,0)}
 ::view-transition-old(lista),::view-transition-new(lista){animation-duration:.25s}
 /* ---------- Lo que agrega el motor (datos del dueño) ---------- */
-:root{--titulo:var(--sans);--franja-bg:var(--ink);--franja-ink:var(--marca);--pol-bg:var(--papel);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line)}
+:root{--titulo:var(--sans);--franja-bg:var(--ink);--franja-ink:var(--marca);--pol-bg:var(--papel);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line);--cobro-p:var(--p);--cobro-p-ink:var(--p-ink);--cobro-r:0px;--cobro-r2:0px;--cobro-borde:2px solid var(--ink);--cobro-sombra:10px 10px 0 var(--ink)}
 :root[data-letra]{--sans:var(--cuerpo)}
 .hero h1,.cab h2,.paso .num,.minimo b,.guia .t b,.cinta .pista,.logo b,.distri h2,.horario h3,footer .grande{font-family:var(--titulo)}
 :root[data-letra] .hero h1{font-size:clamp(46px,9vw,124px);line-height:.9}
@@ -277,6 +277,28 @@ dialog::backdrop{background:rgb(20 18 15/.55)}
 .vacio-tienda{padding:34px 18px;border:2px dashed var(--ink);background:var(--papel);text-align:center}
 .vacio-tienda b{display:block;font:900 30px/1 var(--titulo);font-stretch:62%;text-transform:uppercase;margin-bottom:8px}
 .legal .t-pol-links{color:var(--mute);font:700 12px/1.4 var(--mono);text-transform:uppercase}
+/* Pagar con tarjeta (pedido completo) */
+.t-cobro-btn{width:100%}
+.t-cobro-btn:not([disabled]){background:var(--p);border-color:var(--ink);color:var(--p-ink);box-shadow:4px 4px 0 var(--ink)}
+.cobro-o{display:flex;align-items:center;gap:10px;font:700 11px/1 var(--mono);text-transform:uppercase;color:var(--mute)}
+.cobro-o::before,.cobro-o::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.t-cobro .tc-cab{background:var(--ink);color:var(--bg);border-bottom:2px solid var(--ink)}
+.t-cobro .tc-cab .tc-kick{color:color-mix(in srgb,var(--bg) 70%,transparent);font-family:var(--mono);letter-spacing:.06em}
+.t-cobro .tc-cab h2{font:900 34px/.9 var(--titulo);font-stretch:62%;text-transform:uppercase;letter-spacing:0}
+.t-cobro .tc-x{border:2px solid var(--bg);border-radius:0;color:var(--bg)}
+.t-cobro .tc-res{border:2px dashed var(--ink);background:transparent}
+.t-cobro .tc-ln{border-bottom-style:dashed;font-family:var(--sans)}
+.t-cobro .tc-tot b{font:900 32px/1 var(--titulo);font-stretch:62%}
+.t-cobro .tc-f label{font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.t-cobro .tc-f input,.t-cobro .tc-f textarea{border:2px solid var(--ink);background:var(--papel);font-family:var(--sans);text-transform:none;letter-spacing:0}
+.t-cobro .tc-seg{border:2px solid var(--ink);background:transparent;padding:0;gap:0}
+.t-cobro .tc-seg span{font:800 13px/1.1 var(--sans);text-transform:uppercase}
+.t-cobro .tc-seg input:checked+span{background:var(--ink);color:var(--bg);box-shadow:none}
+.t-cobro .tc-pagar{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.t-cobro .tc-pagar:first-child{box-shadow:4px 4px 0 var(--ink)}
+.t-cobro .tc-pagar b{font:800 15px/1.1 var(--sans);text-transform:uppercase;font-stretch:88%}
+.t-cobro .tc-pagar .monto{font:900 22px/1 var(--titulo);font-stretch:62%}
+.t-cobro .tc-prueba{border-radius:0}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
@@ -411,6 +433,7 @@ dialog::backdrop{background:rgb(20 18 15/.55)}
     <span class="eti">Así llega tu mensaje</span>
     <div class="ticket" id="ticket"></div>
     <a class="btn wa" id="dlg-enviar" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    <div id="cobro-may" hidden></div>
     <button class="btn claro" id="vaciar" type="button">Vaciar pedido</button>
   </div>
 </dialog>
@@ -585,6 +608,27 @@ function pintarDialogo() {
   $("#dlg-resumen").innerHTML = falt.length ? `<div class="minimo" style="margin:0"><span>Para enviar te falta: <b style="font-size:18px">${falt.map(x => `${plural(x.falta, "caja", "cajas")} de ${esc(x.c.nombre)}`).join(", ")}</b></span></div>` : "";
   $("#ticket").textContent = t.cajas ? mensaje() : "Tu pedido está vacío.";
   const a = $("#dlg-enviar"); a.href = t.cajas && !bloquea && T.tel ? wa(mensaje()) : "#"; a.setAttribute("aria-disabled", !t.cajas || bloquea);
+  // Pagar con tarjeta: solo con todo el pedido con precio y los mínimos completos (el servidor revisa lo mismo)
+  const cb = $("#cobro-may .t-cobro-btn");
+  if (cb) {
+    cb.disabled = !t.cajas || bloquea || !t.conPrecio;
+    const ay = $("#cobro-ayuda"); ay.textContent = !t.cajas ? "" : bloquea ? "Completa los mínimos para pagar en línea." : !t.conPrecio ? "Hay productos sin precio en línea: pídelos por WhatsApp." : ""; ay.hidden = !ay.textContent;
+  }
+}
+if (T.cobro.activo) {
+  const cm = $("#cobro-may"); cm.hidden = false; cm.style.display = "grid"; cm.style.gap = "10px";
+  cm.innerHTML = `<span class="cobro-o">o paga en línea</span>${T.cobro.boton("btn", "Pagar con tarjeta")}<p class="t-cobro-ayuda" id="cobro-ayuda" hidden></p>`;
+  cm.querySelector("[data-cobro]").onclick = () => {
+    const t = totales(); if (!t.cajas) return;
+    const f = new FormData($("#form-ped")), v = k => (f.get(k) || "").trim();
+    const lista = Object.entries(pedido).filter(([id, n]) => prod(id) && n > 0);
+    T.cobro.abrir({
+      items: lista.map(([id, n]) => ({ id, cantidad: n })),
+      lineas: lista.map(([id, n]) => { const p = prod(id); return { t: `${plural(n, "caja", "cajas")} × ${p.nombre}`, d: `${plural(n * (p.piezasPorCaja || 1), "pieza", "piezas")}${p.codigo ? " · " + p.codigo : ""}`, s: verPrecios(p) ? n * p.piezasPorCaja * p.precioPieza : null }; }),
+      total: t.dinero, desde: $("#dlg-pedido"),
+      cliente: { nombre: v("nombre"), entrega: f.get("entrega") === "Recojo en bodega" ? "recoger" : "envio", direccion: v("ciudad"), nota: [v("negocio") && "Negocio: " + v("negocio"), v("rfc") && "RFC: " + v("rfc").toUpperCase()].filter(Boolean).join(" · ") }
+    });
+  };
 }
 $("#form-ped").oninput = pintarDialogo;
 const abrir = () => { pintarDialogo(); $("#dlg-pedido").showModal(); };
@@ -593,11 +637,14 @@ $("#vaciar").onclick = () => { pedido = {}; guardar(LLAVE + ":pedido", pedido); 
 
 /* distribuidores */
 const D = C.distribuidores || {};
+// apagado: la sección se quita (y ya no se llena: antes tronaba aquí y no salía el catálogo)
 if (!D.activo) $("#distribuidores").remove();
-$("#t-dis").textContent = D.titulo; $("#dis-texto").textContent = D.texto;
-$("#dis-puntos").innerHTML = (D.puntos || []).map(x => `<li>${esc(x)}</li>`).join("");
-$("#giros").innerHTML = (D.giros || []).map(x => `<option>${esc(x)}</option>`).join("");
-$("#volumenes").innerHTML = (D.volumenes || []).map(x => `<option>${esc(x)}</option>`).join("");
+else {
+  $("#t-dis").textContent = D.titulo; $("#dis-texto").textContent = D.texto;
+  $("#dis-puntos").innerHTML = (D.puntos || []).map(x => `<li>${esc(x)}</li>`).join("");
+  $("#giros").innerHTML = (D.giros || []).map(x => `<option>${esc(x)}</option>`).join("");
+  $("#volumenes").innerHTML = (D.volumenes || []).map(x => `<option>${esc(x)}</option>`).join("");
+}
 if (D.activo) $("#form-dis").onsubmit = e => {
   e.preventDefault(); const f = new FormData(e.target), v = k => (f.get(k) || "").trim();
   const datos = [`Nombre: ${v("nombre")}`, v("telefono") && `Teléfono: ${v("telefono")}`, `Negocio: ${v("negocio")}`, `Giro: ${v("giro")}`, `Ciudad: ${v("ciudad")}`, `Compra al mes: ${v("volumen")}`, `¿Tiene local?: ${v("local")}`, v("comentarios") && `Comentarios: ${v("comentarios")}`].filter(Boolean);

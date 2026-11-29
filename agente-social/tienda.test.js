@@ -552,3 +552,318 @@ test('plantillas nuevas: crear tienda, temas, editar todo, precios ocultos, apps
   assert.equal(await (await fetch(m + '/tienda/vtl')).text(), vtlAntes, 'VTL no cambió');
   assert.deepEqual(Object.keys(await (await fetch(m + '/api/tienda/vtl')).json()).sort(), ['diseno', 'productos', 'tienda']);
 });
+
+// ---------- Fase B: cobro con tarjeta del carrito (Mercado Pago / Stripe) y pedidos ----------
+// Los proveedores se imitan con un servidor falso en esta máquina (TIENDAS_MP_API / TIENDAS_STRIPE_API): nunca hay red real.
+const cobroJS = require('./tiendas/cobro');
+function proveedorFalso() {
+  const st = { tokens: { mp: new Set(), stripe: new Set() }, pagos: {}, sesiones: {}, preferencias: [], sesionesCreadas: [], llamadas: [] };
+  const srv = http.createServer((req, res) => {
+    const trozos = []; req.on('data', (c) => trozos.push(c));
+    req.on('end', () => {
+      const cuerpo = Buffer.concat(trozos).toString('utf8'), u = new URL(req.url, 'http://x');
+      const tok = String(req.headers.authorization || '').replace(/^Bearer /, '');
+      st.llamadas.push({ metodo: req.method, ruta: u.pathname, tok, headers: req.headers });
+      const json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      const esStripe = u.pathname.startsWith('/v1/') && !u.pathname.startsWith('/v1/payments');
+      if (!(esStripe ? st.tokens.stripe : st.tokens.mp).has(tok)) return json(401, { message: 'invalid access token' });
+      if (u.pathname === '/users/me') return json(200, { id: 1, nickname: 'TIENDAPRUEBA', site_id: 'MLM' });
+      if (u.pathname === '/checkout/preferences' && req.method === 'POST') {
+        const b = JSON.parse(cuerpo); const id = 'pref-' + st.preferencias.length;
+        st.preferencias.push({ b, headers: req.headers, tok });
+        return json(201, { id, init_point: 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=' + id, sandbox_init_point: 'https://sandbox.mercadopago.com.mx/checkout/v1/redirect?pref_id=' + id });
+      }
+      if (u.pathname === '/v1/payments/search') return json(200, { results: Object.values(st.pagos).filter((p) => p.tok === tok && p.external_reference === u.searchParams.get('external_reference')).map(({ tok: _t, ...p }) => p) });
+      const mp = /^\/v1\/payments\/(\d+)$/.exec(u.pathname);
+      if (mp) { const p = st.pagos[mp[1]]; if (!p || p.tok !== tok) return json(404, { message: 'not found' }); const { tok: _t, ...x } = p; return json(200, x); }
+      if (u.pathname === '/v1/balance') return json(200, { object: 'balance', livemode: false });
+      if (u.pathname === '/v1/checkout/sessions' && req.method === 'POST') {
+        const f = new URLSearchParams(cuerpo); const id = 'cs_test_' + crypto.randomBytes(10).toString('hex');
+        let total = 0; for (let i = 0; f.has(`line_items[${i}][quantity]`); i++) total += +f.get(`line_items[${i}][quantity]`) * +f.get(`line_items[${i}][price_data][unit_amount]`);
+        const s = { id, object: 'checkout.session', status: 'open', payment_status: 'unpaid', currency: 'mxn', amount_total: total, metadata: { pedido: f.get('metadata[pedido]'), tienda: f.get('metadata[tienda]') }, payment_intent: 'pi_' + id.slice(8), url: 'https://checkout.stripe.com/c/pay/' + id, tok };
+        st.sesiones[id] = s; st.sesionesCreadas.push({ f, headers: req.headers });
+        const { tok: _t, ...x } = s; return json(200, x);
+      }
+      const ms = /^\/v1\/checkout\/sessions\/(cs_\w+)$/.exec(u.pathname);
+      if (ms) { const s = st.sesiones[ms[1]]; if (!s || s.tok !== tok) return json(404, { error: { message: 'No such checkout.session' } }); const { tok: _t, ...x } = s; return json(200, x); }
+      json(404, { message: 'ruta falsa desconocida' });
+    });
+  });
+  return new Promise((ok) => srv.listen(0, '127.0.0.1', () => { procesos.push({ kill: () => srv.close() }); ok({ st, url: 'http://127.0.0.1:' + srv.address().port }); }));
+}
+
+test('cobro: claves cifradas (AES-256-GCM, atadas a su tienda) y sin TIENDAS_SECRETO no hay cifrado', () => {
+  const antes = process.env.TIENDAS_SECRETO;
+  try {
+    delete process.env.TIENDAS_SECRETO;
+    assert.equal(cobroJS.secretoListo(), false);
+    assert.throws(() => cobroJS.cifrar('x', 'a'));
+    process.env.TIENDAS_SECRETO = 'corto';
+    assert.equal(cobroJS.secretoListo(), false, 'menos de 32 letras no sirve');
+    process.env.TIENDAS_SECRETO = crypto.randomBytes(36).toString('base64');
+    const c = cobroJS.cifrar('APP_USR-123456789-secreta-0000-1234', 'tienda-a:mercadopago:clave');
+    assert.ok(!JSON.stringify(c).includes('secreta'));
+    assert.equal(cobroJS.descifrar(c, 'tienda-a:mercadopago:clave'), 'APP_USR-123456789-secreta-0000-1234');
+    assert.equal(cobroJS.descifrar(c, 'tienda-b:mercadopago:clave'), null, 'copiada a otra tienda no se lee');
+    assert.equal(cobroJS.descifrar({ ...c, tag: Buffer.alloc(16).toString('base64') }, 'tienda-a:mercadopago:clave'), null, 'alterada no se lee');
+    process.env.TIENDAS_SECRETO = crypto.randomBytes(36).toString('base64');
+    assert.equal(cobroJS.descifrar(c, 'tienda-a:mercadopago:clave'), null, 'con otro TIENDAS_SECRETO no se lee');
+  } finally { if (antes === undefined) delete process.env.TIENDAS_SECRETO; else process.env.TIENDAS_SECRETO = antes; }
+});
+
+test('cobro: el total sale de lo guardado (precio, variantes, existencia, cajas y mínimos), nunca del navegador', () => {
+  const t = { categorias: [{ id: 'relojes', nombre: 'Relojes', minimoCajas: 3 }, { id: 'audio', nombre: 'Audio', minimoCajas: 0 }], productos: [
+    { id: 'a1', nombre: 'Reloj', cat: 'relojes', precio: 500, precioAntes: 600, variantes: [{ nombre: 'Negro' }, { nombre: 'Azul' }], existencia: 5, piezasCaja: 10 },
+    { id: 'b2', nombre: 'Bocina', cat: 'audio', precio: 120.5 },
+    { id: 'c3', nombre: 'Agotado', cat: 'audio', precio: 99, existencia: 0 },
+    { id: 'd4', nombre: 'Sin precio', cat: 'audio' },
+    { id: 'e5', nombre: 'Oculto', cat: 'audio', precio: 10, activo: false },
+    { id: 'f6', nombre: 'Mínimo', cat: 'audio', precio: 10, minimo: 4, piezasCaja: 2 }] };
+  const vt = { tema: 'vitrina-tech', precios: { mostrar: true }, venta: {} }, may = { tema: 'mayorista', precios: { mostrar: true }, venta: { exigirMinimos: true } };
+  const r = cobroJS.armarPedido(t, vt, [{ id: 'a1', cantidad: 2, variante: 'Azul' }, { id: 'b2', cantidad: 1 }, { id: 'a1', cantidad: 1, variante: 'Azul' }]);
+  assert.equal(r.totalCent, 3 * 50000 + 12050, 'precio de oferta (no el de antes), líneas iguales se juntan');
+  assert.deepEqual(r.items.map((i) => [i.id, i.variante, i.cantidad, i.precioCent]), [['a1', 'Azul', 3, 50000], ['b2', '', 1, 12050]]);
+  assert.equal(cobroJS.armarPedido(t, vt, [{ id: 'a1', cantidad: 1 }]).items[0].variante, 'Negro', 'sin opción: la primera');
+  for (const [items, cod] of [[[{ id: 'a1', cantidad: 1, precio: 1 }], 400], [[{ id: 'a1', cantidad: 0 }], 400], [[{ id: 'a1', cantidad: 1.5 }], 400], [[{ id: 'a1', cantidad: 1, variante: 'Rojo' }], 409],
+    [[{ id: 'c3', cantidad: 1 }], 409], [[{ id: 'd4', cantidad: 1 }], 400], [[{ id: 'e5', cantidad: 1 }], 409], [[{ id: 'zz', cantidad: 1 }], 409], [[{ id: 'a1', cantidad: 6 }], 409],
+    [[{ id: 'a1', cantidad: 3, variante: 'Negro' }, { id: 'a1', cantidad: 3, variante: 'Azul' }], 409], [[], 400], ['x', 400], [Array(51).fill({ id: 'b2', cantidad: 1 }), 400]])
+    assert.equal(cobroJS.armarPedido(t, vt, items).codigo, cod, JSON.stringify(items).slice(0, 80));
+  assert.match(cobroJS.armarPedido(t, vt, [{ id: 'a1', cantidad: 6 }]).error, /suficientes/); assert.ok(!/5/.test(cobroJS.armarPedido(t, vt, [{ id: 'a1', cantidad: 6 }]).error), 'nunca dice cuántos quedan');
+  assert.equal(cobroJS.armarPedido(t, { ...vt, precios: { mostrar: false } }, [{ id: 'b2', cantidad: 1 }]).codigo, 400, 'precios ocultos: sin cobro');
+  // mayorista: el precio es por pieza y se vende por caja; mínimos por categoría y por producto
+  assert.match(cobroJS.armarPedido(t, may, [{ id: 'a1', cantidad: 2 }]).error, /1 caja de Relojes/);
+  const m3 = cobroJS.armarPedido(t, may, [{ id: 'a1', cantidad: 3 }]);
+  assert.equal(m3.totalCent, 3 * 10 * 50000); assert.equal(m3.items[0].unidad, 'caja'); assert.equal(m3.items[0].piezas, 10);
+  assert.match(cobroJS.armarPedido(t, may, [{ id: 'f6', cantidad: 2 }]).error, /desde 4 cajas/);
+  assert.equal(cobroJS.armarPedido(t, { ...may, venta: { exigirMinimos: false } }, [{ id: 'f6', cantidad: 2 }]).totalCent, 2 * 2 * 1000, 'sin exigir mínimos');
+  // datos del cliente
+  const c = (x) => cobroJS.validarCliente(x);
+  assert.deepEqual(c({ nombre: ' Ana  López ', telefono: '55 1234 5678', entrega: 'recoger', direccion: 'no se guarda' }).cliente, { nombre: 'Ana López', telefono: '5512345678', entrega: 'recoger', direccion: '', nota: '' });
+  for (const malo of [{ nombre: 'A', telefono: '5512345678', entrega: 'recoger' }, { nombre: 'Ana', telefono: '123', entrega: 'recoger' }, { nombre: 'Ana', telefono: '5512345678', entrega: 'envio' },
+    { nombre: 'Ana', telefono: '5512345678', entrega: 'dron' }, { nombre: 'Ana', telefono: '5512345678', entrega: 'recoger', extra: 1 }, { nombre: 'Ana', telefono: '5512345678', entrega: 'recoger', nota: 'x'.repeat(301) }, null])
+    assert.ok(c(malo).error, JSON.stringify(malo));
+});
+
+test('cobro: carrito con Mercado Pago y Stripe, avisos verificados con el proveedor, pedidos del dueño y VTL intacta', async () => {
+  const falso = await proveedorFalso();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cobro-'));
+  dirs.push(dir);
+  const SECRETO = crypto.randomBytes(36).toString('base64');
+  const m = await arrancar(4810, { PANEL_PASSWORD: CLAVE, DATA_FILE: path.join(dir, 'data.json'), TIENDAS_SECRETO: SECRETO, TIENDAS_MP_API: falso.url, TIENDAS_STRIPE_API: falso.url, PUBLIC_BASE_URL: 'https://tienda.prueba' });
+  const panel = (ruta, method = 'GET', body) => fetch(m + ruta, { method, headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const vtlAntes = await (await fetch(m + '/tienda/vtl')).text();
+  let nIp = 0; const ipNueva = () => '203.0.113.' + (1 + (nIp++ % 250));
+  const tienda = async (slug) => {
+    const t = await (await panel('/api/tiendas', 'POST', { slug, nombre: 'Tienda ' + slug, tema: 'vitrina-tech', whatsapp: '5512345678' })).json();
+    const ip = '198.51.100.' + (30 + Math.floor(Math.random() * 200));
+    const api = (ruta, { method = 'GET', body, ct, p = t.pin } = {}) => fetch(m + '/api/tienda/' + slug + ruta, { method, body: body && !Buffer.isBuffer(body) && typeof body !== 'string' ? JSON.stringify(body) : body,
+      headers: { ...(p ? { 'x-tienda-pin': p } : {}), 'x-forwarded-for': ip, 'content-type': ct || 'application/json' } });
+    await api('/categorias', { method: 'PUT', body: { categorias: [{ id: 'relojes', nombre: 'Relojes' }] } });
+    const prod = async (nombre, datos) => { const p = await (await api('/productos?nombre=' + encodeURIComponent(nombre) + '&cat=relojes', { method: 'POST', body: JPG_MIN, ct: 'image/jpeg' })).json(); assert.equal((await api('/productos/' + p.id, { method: 'PATCH', body: datos })).status, 200); return p.id; };
+    const publicar = async (cambia) => { const s = (await (await api('/todo')).json()).sitio; cambia(s); const r = await api('/sitio', { method: 'PATCH', body: s }); assert.equal(r.status, 200); };
+    return { ...t, api, prod, publicar };
+  };
+  const pedir = (slug, body, ip = ipNueva()) => fetch(m + '/api/tienda/' + slug + '/pedido', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const aviso = (slug, prov, body, q = '') => fetch(m + '/api/tienda/' + slug + '/webhook/' + prov + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const estadoDe = (slug, id, k, extra = '') => fetch(m + `/api/tienda/${slug}/pedido/${id}?k=${encodeURIComponent(k)}${extra}`, { headers: { 'x-forwarded-for': ipNueva() } });
+  const kDe = (url) => new URL(url).searchParams.get('k');
+  const cliente = { nombre: 'Ana López', telefono: '55 8765 4321', entrega: 'envio', direccion: 'Av. Siempre Viva 742, CDMX', nota: 'Tocar fuerte' };
+
+  const A = await tienda('mi-cobro');
+  const reloj = await A.prod('Reloj R8', { precio: 500, precioAntes: 600, variantes: [{ nombre: 'Negro' }, { nombre: 'Azul' }], existencia: 5 });
+  const bocina = await A.prod('Bocina', { precio: 120 });
+  const agotado = await A.prod('Agotado', { precio: 99, existencia: 0 });
+  const barato = await A.prod('Llavero', { precio: 5 });
+  const MP = 'TEST-1234567890123456-112233-abcdef0123456789abcdef0123456789-424242', ST = 'sk_test_51AbCdEfGhIjKlMnOpQrStUvWxYz0123456789zzzz9876';
+  falso.st.tokens.mp.add(MP); falso.st.tokens.stripe.add(ST);
+
+  // configuración del dueño: con PIN, formato revisado, se guarda cifrada y nunca vuelve completa
+  assert.equal((await A.api('/cobro', { p: null })).status, 401);
+  assert.equal((await A.api('/pedidos', { p: null })).status, 401);
+  const c0 = await (await A.api('/cobro')).json();
+  assert.equal(c0.listo, true); assert.equal(c0.preciosVisibles, false); assert.equal(c0.mercadopago.guardada, false);
+  assert.equal(c0.avisos.stripe, 'https://tienda.prueba/api/tienda/mi-cobro/webhook/stripe');
+  assert.equal((await A.api('/cobro/mercadopago', { method: 'PUT', body: { clave: 'sk_test_noesdemp' } })).status, 400);
+  assert.equal((await A.api('/cobro/stripe', { method: 'PUT', body: { clave: 'pk_test_publica123456' } })).status, 400, 'la clave pública no sirve');
+  assert.equal((await A.api('/cobro/paypal', { method: 'PUT', body: { clave: 'x' } })).status, 404);
+  assert.equal((await A.api('/cobro/mercadopago', { method: 'PUT', body: { clave: MP, raro: 1 } })).status, 400);
+  const c1 = await (await A.api('/cobro/mercadopago', { method: 'PUT', body: { clave: MP } })).json();
+  assert.deepEqual([c1.mercadopago.guardada, c1.mercadopago.termina, c1.mercadopago.prueba, c1.mercadopago.mostrar], [true, '4242', true, true]);
+  assert.deepEqual(await (await A.api('/cobro/mercadopago/probar', { method: 'POST' })).json(), { ok: true, mensaje: 'Conectado a Mercado Pago · TIENDAPRUEBA', prueba: true });
+  assert.equal(falso.st.llamadas.at(-1).tok, MP, 'la prueba usa la clave guardada');
+  // precios ocultos: no sale ningún pago con tarjeta
+  let cfg = cfgDe(await (await fetch(m + '/tienda/mi-cobro')).text());
+  assert.deepEqual(cfg.cobro.metodos, []);
+  const pr0 = await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente, metodo: 'mercadopago' });
+  assert.equal(pr0.status, 400); assert.match((await pr0.json()).error, /no muestra precios/);
+  await A.publicar((s) => { s.precios.mostrar = true; });
+  cfg = cfgDe(await (await fetch(m + '/tienda/mi-cobro')).text());
+  assert.deepEqual(cfg.cobro.metodos, [{ id: 'mercadopago', prueba: true }]);
+
+  // la clave nunca sale: ni en las API, ni en la página, ni en el panel; en el archivo de datos va cifrada
+  const vistas = [await (await A.api('/cobro')).text(), await (await A.api('/todo')).text(), await (await fetch(m + '/tienda/mi-cobro')).text(), await (await fetch(m + '/tienda/mi-cobro/admin')).text(),
+    await (await fetch(m + '/api/tienda/mi-cobro')).text(), await (await panel('/api/tiendas')).text(), await (await A.api('/pedidos')).text()];
+  const datos = fs.readFileSync(path.join(dir, 'data.json'), 'utf8');
+  const cifrada = JSON.parse(datos).tiendas.find((t) => t.slug === 'mi-cobro').cobro.mercadopago;
+  for (const v of vistas) { assert.ok(!v.includes(MP) && !v.includes(MP.slice(5, 30)), 'sin la clave'); assert.ok(!v.includes(cifrada.c) && !v.includes(cifrada.tag), 'ni cifrada'); }
+  assert.ok(!datos.includes(MP) && !datos.includes(MP.slice(5, 30)), 'en el archivo no va en claro'); assert.ok(cifrada.c && cifrada.iv && cifrada.tag);
+
+  // crear pedido: el navegador no pone precios; todo se revisa con lo guardado
+  for (const [items, cod] of [[[{ id: reloj, cantidad: 1, precio: 1 }], 400], [[{ id: agotado, cantidad: 1 }], 409], [[{ id: reloj, cantidad: 6 }], 409], [[{ id: reloj, cantidad: 1, variante: 'Morado' }], 409]]) {
+    const r = await pedir('mi-cobro', { items, cliente, metodo: 'mercadopago' }); assert.equal(r.status, cod, JSON.stringify(items));
+  }
+  assert.equal((await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente, metodo: 'stripe' })).status, 400, 'Stripe sin clave: no está activo');
+  assert.equal((await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente: { ...cliente, telefono: '12' }, metodo: 'mercadopago' })).status, 400);
+  assert.equal((await pedir('mi-cobro', '{roto')).status, 400);
+  const ipLimite = '192.0.2.77';
+  for (let i = 0; i < 8; i++) await pedir('mi-cobro', { items: [], cliente, metodo: 'mercadopago' }, ipLimite);
+  assert.equal((await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente, metodo: 'mercadopago' }, ipLimite)).status, 429, 'límite por IP');
+  const r1 = await pedir('mi-cobro', { items: [{ id: reloj, cantidad: 2, variante: 'Azul' }, { id: bocina, cantidad: 1 }], cliente, metodo: 'mercadopago' });
+  assert.equal(r1.status, 201);
+  const p1 = await r1.json();
+  assert.match(p1.id, cobroJS.RE_PEDIDO); assert.equal(p1.total, 1120);
+  assert.match(p1.url, /^https:\/\/sandbox\.mercadopago\.com\.mx\//, 'clave de prueba: la liga de prueba');
+  const pref = falso.st.preferencias.at(-1);
+  assert.deepEqual(pref.b.items.map((i) => [i.unit_price, i.quantity, i.currency_id]), [[500, 2, 'MXN'], [120, 1, 'MXN']]);
+  assert.match(pref.b.items[0].title, /Reloj R8 · Azul/);
+  assert.equal(pref.b.external_reference, p1.id); assert.equal(pref.b.auto_return, 'approved'); assert.equal(pref.tok, MP);
+  assert.equal(pref.b.notification_url, 'https://tienda.prueba/api/tienda/mi-cobro/webhook/mercadopago');
+  assert.ok(pref.b.back_urls.success.startsWith(`https://tienda.prueba/tienda/mi-cobro/pedido/${p1.id}?k=`));
+  assert.match(pref.b.expiration_date_to, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}-06:00$/);
+  assert.ok(pref.headers['x-idempotency-key']);
+  assert.ok(!JSON.stringify(pref.b).includes('5587654321'), 'el teléfono del cliente no va al proveedor');
+  const k1 = kDe(pref.b.back_urls.success);
+  assert.ok(k1.length >= 22);
+
+  // página de regreso y estado: solo con la liga secreta; sin datos de entrega
+  assert.equal((await fetch(m + '/tienda/mi-cobro/pedido/' + p1.id)).status, 404);
+  assert.equal((await fetch(m + '/tienda/mi-cobro/pedido/' + p1.id + '?k=' + 'A'.repeat(24))).status, 404);
+  const pag = await fetch(m + '/tienda/mi-cobro/pedido/' + p1.id + '?k=' + k1);
+  const pagHtml = await pag.text();
+  assert.equal(pag.status, 200); assert.equal(pag.headers.get('referrer-policy'), 'no-referrer'); assert.match(pag.headers.get('cache-control'), /no-store/);
+  const nonce = /'nonce-([^']+)'/.exec(pag.headers.get('content-security-policy'))[1];
+  assert.ok([...pagHtml.matchAll(/<script(?![^>]*type="application\/json")([^>]*)>/g)].every((x) => x[1].includes(`nonce="${nonce}"`)));
+  assert.ok(!pagHtml.includes('Siempre Viva') && !pagHtml.includes('5587654321') && !pagHtml.includes(k1), 'la página no trae datos del cliente');
+  assert.equal((await estadoDe('mi-cobro', p1.id, 'B'.repeat(24))).status, 404);
+  let e1 = await (await estadoDe('mi-cobro', p1.id, k1)).json();
+  assert.equal(e1.estado, 'pendiente'); assert.equal(e1.total, 1120); assert.ok(!JSON.stringify(e1).includes('Siempre Viva') && !JSON.stringify(e1).includes('5587654321'));
+
+  // avisos de Mercado Pago: solo cuenta lo que confirma la API (aprobado, MXN, su pedido y el total exacto)
+  const pago = (id, x) => { falso.st.pagos[id] = { id: +id, status: 'approved', currency_id: 'MXN', external_reference: p1.id, transaction_amount: 1120, tok: MP, ...x }; };
+  pago('9001', { status: 'in_process' }); pago('9002', { transaction_amount: 1 }); pago('9003', { currency_id: 'USD' }); pago('9006', { external_reference: 'P-ZZZZZ' });
+  for (const id of ['9001', '9002', '9003', '9006', '9999']) assert.equal((await aviso('mi-cobro', 'mercadopago', { type: 'payment', data: { id } })).status, 200);
+  assert.equal((await aviso('mi-cobro', 'mercadopago', { type: 'payment', data: { id: '9004' }, status: 'approved', transaction_amount: 1120 })).status, 200, 'lo que dice el aviso no cuenta');
+  e1 = await (await estadoDe('mi-cobro', p1.id, k1)).json();
+  assert.equal(e1.estado, 'pendiente'); assert.equal(e1.pagoEstado, 'en_proceso');
+  assert.equal((await aviso('no-existe', 'mercadopago', { type: 'payment', data: { id: '1' } })).status, 404);
+  assert.equal((await aviso('mi-cobro', 'paypal', {})).status, 404);
+  assert.equal((await aviso('mi-cobro', 'mercadopago', '{roto')).status, 400);
+  assert.equal((await aviso('mi-cobro', 'mercadopago', { type: 'merchant_order', data: { id: '5' } })).status, 200);
+  const precioReloj = async () => (await (await A.api('/todo')).json()).productos.find((p) => p.id === reloj).existencia;
+  assert.equal(await precioReloj(), 5);
+  pago('9004');
+  assert.equal((await aviso('mi-cobro', 'mercadopago', {}, '?id=9004&topic=payment')).status, 200);
+  e1 = await (await estadoDe('mi-cobro', p1.id, k1)).json();
+  assert.equal(e1.estado, 'pagado'); assert.ok(e1.fechaPago);
+  assert.equal(await precioReloj(), 3, 'la existencia baja al pagar');
+  pago('9005');
+  for (const id of ['9004', '9004', '9005']) await aviso('mi-cobro', 'mercadopago', { type: 'payment', data: { id } });
+  assert.equal(await precioReloj(), 3, 'repetir el aviso no vuelve a bajar la existencia');
+
+  // otra tienda: no ve ni marca pedidos ajenos
+  const B = await tienda('otra-cobro');
+  await B.prod('Taza', { precio: 80 });
+  const MP2 = 'APP_USR-9999999999999999-112233-ffffffffffffffffffffffffffffffff-777777';
+  falso.st.tokens.mp.add(MP2);
+  await B.api('/cobro/mercadopago', { method: 'PUT', body: { clave: MP2 } });
+  await B.publicar((s) => { s.precios.mostrar = true; });
+  assert.equal((await estadoDe('otra-cobro', p1.id, k1)).status, 404, 'el pedido de otra tienda no existe aquí');
+  const r2 = await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 2 }], cliente, metodo: 'mercadopago' });
+  const p2 = await r2.json(), k2 = kDe(falso.st.preferencias.at(-1).b.back_urls.success);
+  falso.st.pagos['9100'] = { id: 9100, status: 'approved', currency_id: 'MXN', external_reference: p2.id, transaction_amount: 240, tok: MP2 };
+  assert.equal((await aviso('otra-cobro', 'mercadopago', { type: 'payment', data: { id: '9100' } })).status, 200);
+  assert.equal((await aviso('mi-cobro', 'mercadopago', { type: 'payment', data: { id: '9100' } })).status, 200, 'el pago es de otra cuenta: con la clave de esta tienda no existe');
+  assert.equal((await (await estadoDe('mi-cobro', p2.id, k2)).json()).estado, 'pendiente');
+  // la página de regreso revisa sola aunque nunca llegue el aviso
+  falso.st.pagos['9101'] = { id: 9101, status: 'approved', currency_id: 'MXN', external_reference: p2.id, transaction_amount: 240, tok: MP };
+  assert.equal((await (await estadoDe('mi-cobro', p2.id, k2, '&pago=9101')).json()).estado, 'pagado');
+
+  // Stripe: sesión en centavos, aviso verificado, mínimo de $10
+  assert.equal((await A.api('/cobro/stripe', { method: 'PUT', body: { clave: ST, mostrar: false } })).status, 200);
+  assert.deepEqual(cfgDe(await (await fetch(m + '/tienda/mi-cobro')).text()).cobro.metodos.map((x) => x.id), ['mercadopago'], 'apagado: no se muestra');
+  const c2 = await (await A.api('/cobro/stripe', { method: 'PUT', body: { mostrar: true } })).json();
+  assert.deepEqual(c2.publicos, ['mercadopago', 'stripe']); assert.equal(c2.stripe.termina, '9876');
+  assert.equal((await A.api('/cobro/stripe/probar', { method: 'POST' })).status, 200);
+  assert.equal((await pedir('mi-cobro', { items: [{ id: barato, cantidad: 1 }], cliente, metodo: 'stripe' })).status, 400, 'Stripe desde $10');
+  const r3 = await pedir('mi-cobro', { items: [{ id: reloj, cantidad: 1, variante: 'Negro' }], cliente: { ...cliente, entrega: 'recoger' }, metodo: 'stripe' });
+  assert.equal(r3.status, 201);
+  const p3 = await r3.json(), ses = falso.st.sesionesCreadas.at(-1);
+  assert.match(p3.url, /^https:\/\/checkout\.stripe\.com\//);
+  assert.equal(ses.f.get('line_items[0][price_data][unit_amount]'), '50000'); assert.equal(ses.f.get('line_items[0][price_data][currency]'), 'mxn');
+  assert.equal(ses.f.get('metadata[pedido]'), p3.id); assert.equal(ses.f.get('mode'), 'payment'); assert.ok(ses.headers['idempotency-key']);
+  assert.ok(ses.f.get('success_url').includes('{CHECKOUT_SESSION_ID}')); assert.ok(ses.f.get('success_url').startsWith(`https://tienda.prueba/tienda/mi-cobro/pedido/${p3.id}?k=`));
+  const k3 = kDe(ses.f.get('success_url').replace('{CHECKOUT_SESSION_ID}', 'x'));
+  const sesion = Object.values(falso.st.sesiones).find((s) => s.metadata.pedido === p3.id);
+  const avisoSt = (id, type = 'checkout.session.completed') => aviso('mi-cobro', 'stripe', { type, data: { object: { id, payment_status: 'paid', amount_total: 50000 } } });
+  assert.equal((await avisoSt('cs_test_' + 'f'.repeat(20))).status, 200);
+  await avisoSt(sesion.id);
+  assert.equal((await (await estadoDe('mi-cobro', p3.id, k3)).json()).estado, 'pendiente', 'sin pagar en Stripe no cuenta lo que diga el aviso');
+  Object.assign(sesion, { payment_status: 'paid', status: 'complete', amount_total: 100 });
+  await avisoSt(sesion.id);
+  assert.equal((await (await estadoDe('mi-cobro', p3.id, k3)).json()).estado, 'pendiente', 'total distinto: no cuenta');
+  sesion.amount_total = 50000;
+  await avisoSt(sesion.id, 'payment_intent.created');
+  assert.equal((await (await A.api('/pedidos')).json()).pedidos.find((o) => o.id === p3.id).estado, 'pendiente', 'otro tipo de aviso: se ignora');
+  await avisoSt(sesion.id); await avisoSt(sesion.id, 'checkout.session.async_payment_succeeded');
+  assert.equal((await (await estadoDe('mi-cobro', p3.id, k3)).json()).estado, 'pagado');
+  assert.equal(await precioReloj(), 2, 'Stripe: la existencia baja una sola vez');
+
+  // pedidos del dueño: los más nuevos primero, con datos de entrega (solo con PIN), solo avanzan
+  const lp = await (await A.api('/pedidos')).json();
+  assert.deepEqual(lp.pedidos.slice(0, 3).map((o) => o.id), [p3.id, p2.id, p1.id]);
+  assert.equal(lp.nuevos, 3); assert.equal(lp.cuenta.pagado, 3);
+  const d1 = lp.pedidos.find((o) => o.id === p1.id);
+  assert.equal(d1.cliente.telefono, '5587654321'); assert.equal(d1.cliente.direccion, 'Av. Siempre Viva 742, CDMX'); assert.equal(d1.pago.id, '9004'); assert.equal(d1.metodo, 'mercadopago');
+  assert.ok(!JSON.stringify(lp).includes(k1) && !JSON.stringify(lp).includes('"k"'), 'ni el dueño ve la liga secreta');
+  assert.equal((await A.api('/todo').then((r) => r.json())).pedidosNuevos, 3);
+  const cambia = (id, body) => A.api('/pedidos/' + id, { method: 'PATCH', body });
+  assert.equal((await cambia(p1.id, { estado: 'pendiente' })).status, 400);
+  assert.equal((await cambia(p1.id, { estado: 'cancelado' })).status, 400, 'un pedido pagado no se cancela aquí');
+  assert.equal((await cambia(p1.id, { estado: 'enviado' })).status, 200);
+  assert.equal((await cambia(p1.id, { estado: 'pagado' })).status, 400, 'no se regresa');
+  assert.equal((await (await cambia(p1.id, { estado: 'entregado' })).json()).pedido.historial.map((h) => h.estado).join(), 'pendiente,pagado,enviado,entregado');
+  assert.equal((await (await cambia(p2.id, { visto: true })).json()).nuevos, 1);
+  const r4 = await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente, metodo: 'mercadopago' });
+  const p4 = await r4.json();
+  assert.equal((await cambia(p4.id, { estado: 'pagado' })).status, 400, 'pagado solo lo marca el banco');
+  assert.equal((await cambia(p4.id, { estado: 'cancelado' })).status, 200);
+  assert.equal((await A.api('/pedidos/P-ZZZZZ', { method: 'PATCH', body: { estado: 'enviado' } })).status, 404);
+  assert.equal((await A.api('/pedidos?estado=cancelado').then((r) => r.json())).pedidos.length, 1);
+  assert.equal((await A.api('/pedidos/' + p4.id + '/revisar', { method: 'POST' })).status, 200);
+
+  // precios ocultos otra vez: se apaga el cobro; quitar la clave
+  await A.publicar((s) => { s.precios.mostrar = false; });
+  assert.deepEqual(cfgDe(await (await fetch(m + '/tienda/mi-cobro')).text()).cobro.metodos, []);
+  assert.equal((await pedir('mi-cobro', { items: [{ id: bocina, cantidad: 1 }], cliente, metodo: 'mercadopago' })).status, 400);
+  assert.equal((await (await A.api('/cobro/mercadopago', { method: 'DELETE' })).json()).mercadopago.guardada, false);
+
+  // VTL: sin cobro ni pedidos, la misma página
+  const pinVtl = (await (await panel('/api/tiendas')).json()).find((t) => t.slug === 'vtl').pin;
+  for (const [ruta, method] of [['/pedido', 'POST'], ['/pedido/' + p1.id + '?k=' + k1, 'GET'], ['/webhook/mercadopago', 'POST'], ['/cobro', 'GET'], ['/pedidos', 'GET']])
+    assert.equal((await fetch(m + '/api/tienda/vtl' + ruta, { method, headers: { 'x-tienda-pin': pinVtl, 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined })).status, 404, 'VTL ' + ruta);
+  assert.equal((await fetch(m + '/tienda/vtl/pedido/' + p1.id + '?k=' + k1)).status, 404);
+  assert.equal(await (await fetch(m + '/tienda/vtl')).text(), vtlAntes, 'VTL no cambió');
+  assert.deepEqual(Object.keys(await (await fetch(m + '/api/tienda/vtl')).json()).sort(), ['diseno', 'productos', 'tienda']);
+  assert.ok(!('cobro' in JSON.parse(fs.readFileSync(path.join(dir, 'data.json'), 'utf8')).tiendas.find((t) => t.slug === 'vtl')));
+
+  // sin TIENDAS_SECRETO (o corto): no se guardan claves y el panel lo dice claro; las que había ya no se usan
+  fs.copyFileSync(path.join(dir, 'data.json'), path.join(dir, 'data2.json'));
+  const m2 = await arrancar(4811, { PANEL_PASSWORD: CLAVE, DATA_FILE: path.join(dir, 'data2.json'), TIENDAS_SECRETO: 'corto', TIENDAS_MP_API: falso.url, TIENDAS_STRIPE_API: falso.url });
+  const h2 = { 'x-tienda-pin': A.pin, 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.9' };
+  const g2 = await (await fetch(m2 + '/api/tienda/mi-cobro/cobro', { headers: h2 })).json();
+  assert.equal(g2.listo, false); assert.equal(g2.aviso, cobroJS.FALTA_SECRETO); assert.match(g2.aviso, /TIENDAS_SECRETO.*Generate/);
+  const s2 = await fetch(m2 + '/api/tienda/mi-cobro/cobro/mercadopago', { method: 'PUT', headers: h2, body: JSON.stringify({ clave: MP }) });
+  assert.equal(s2.status, 409); assert.equal((await s2.json()).error, cobroJS.FALTA_SECRETO);
+  assert.equal(g2.stripe.guardada, true); assert.equal(g2.stripe.legible, false);
+  assert.deepEqual(cfgDe(await (await fetch(m2 + '/tienda/otra-cobro')).text()).cobro.metodos, [], 'sin llave no hay cobro');
+});

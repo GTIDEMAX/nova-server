@@ -18,6 +18,9 @@
 // - /api/tienda/:slug/sitio (PATCH publicar/deshacer), /categorias (PUT), /imagen (POST, DELETE /imagen/:id),
 //   /productos/:id/fotos (POST, DELETE /productos/:id/fotos/:archivoId)
 // - el panel crea tiendas: POST /api/tiendas { slug, nombre, tema, whatsapp }
+// - cobro con tarjeta del carrito (Mercado Pago / Stripe) y pedidos: tiendas/cobro.js
+//   /api/tienda/:slug/pedido, /pedido/:id, /webhook/:proveedor (públicos) · /cobro, /pedidos (dueño)
+//   /tienda/:slug/pedido/:id?k=…   página de regreso del pago (tiendas/temas/pedido.html)
 //
 // Música: para agregar una rola, copia el .mp3 (libre de regalías) a tiendas/musica/ y agrégala a
 // tiendas/musica/musica.json: [{ "id": "cumbia-1", "nombre": "Cumbia del Centro", "archivo": "cumbia-1.mp3", "bpm": 98 }].
@@ -112,6 +115,7 @@ function catalogo(t, todo) {
       r.sitioAnterior = t.sitioAnterior || null;
       r.imagenes = (t.imagenes || []).map((x) => ({ id: x.archivoId, src: '/tienda-foto/' + x.archivoId, uso: x.uso }));
       r.opciones = opcionesPanel();
+      r.pedidosNuevos = cobro.nuevos(t);
     }
   }
   return r;
@@ -121,7 +125,8 @@ const sitioDe = (t) => sitio.completarSitio(t.sitio, sitio.temaDe(t), t);
 // Listas que el panel "Editar todo" necesita para validar igual que el servidor
 function opcionesPanel() {
   return { temas: sitio.TEMAS_NUEVOS, paletas: sitio.PALETAS, tipografias: sitio.TIPOGRAFIAS, modos: sitio.MODOS, secciones: sitio.SECCIONES, iconos: sitio.ICONOS,
-    pantallas: sitio.PANTALLAS, etiquetas: sitio.ETIQUETAS, apps: sitio.APPS, appsId: Object.fromEntries(Object.entries(sitio.APPS_ID).map(([k, v]) => [k, { re: v.re.source, ejemplo: v.ejemplo }])), hosts: sitio.HOSTS };
+    pantallas: sitio.PANTALLAS, etiquetas: sitio.ETIQUETAS, apps: sitio.APPS, appsId: Object.fromEntries(Object.entries(sitio.APPS_ID).map(([k, v]) => [k, { re: v.re.source, ejemplo: v.ejemplo }])), hosts: sitio.HOSTS,
+    privacidadSugerida: sitio.PRIVACIDAD_SUGERIDA };
 }
 
 // ---------- diseño: lo que el dueño elige en "Personalizar" (solo opciones de la lista) ----------
@@ -530,6 +535,8 @@ async function atenderDominio(req, res, ruta, t) {
   const mp = /^\/p\/([a-z0-9]{1,40})\/?$/.exec(ruta);
   if (mp) return servirPagina(req, res, '/tienda/' + t.slug + '/p/' + mp[1], true);
   if (/^\/(manifest\.webmanifest|sw\.js|icono\.svg)$/.test(ruta)) return servirPagina(req, res, '/tienda/' + t.slug + ruta, true);
+  const mpe = /^\/pedido\/([A-Z0-9-]{1,12})\/?$/.exec(ruta);
+  if (mpe) return servirPagina(req, res, '/tienda/' + t.slug + '/pedido/' + mpe[1], true);
   const pre = '/api/tienda/' + t.slug;
   if (ruta === pre || ruta.startsWith(pre + '/')) return manejarAPI(req, res, ruta);
   if (ruta.startsWith('/tienda-foto/')) {
@@ -655,12 +662,13 @@ function borradoresProducto(t, p) {
 
 // ---------- rutas publicas: pagina y fotos ----------
 function servirPagina(req, res, ruta, enDominio) {
-  const m = /^\/tienda\/([a-z0-9-]+)(?:(\/admin)|\/p\/([a-z0-9]{1,40})|\/(manifest\.webmanifest|sw\.js|icono\.svg))?\/?$/.exec(ruta);
+  const m = /^\/tienda\/([a-z0-9-]+)(?:(\/admin)|\/p\/([a-z0-9]{1,40})|\/(manifest\.webmanifest|sw\.js|icono\.svg)|\/pedido\/([A-Z0-9-]{1,12}))?\/?$/.exec(ruta);
   const t = m && porSlug(m[1]);
-  if (!t || !['GET', 'HEAD'].includes(req.method) || (m[4] && !sitio.esNuevo(t))) {
+  if (!t || !['GET', 'HEAD'].includes(req.method) || ((m[4] || m[5]) && !sitio.esNuevo(t))) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('Tienda no encontrada');
   }
+  if (m[5]) return servirPedido(req, res, t, m[5], enDominio);
   if (sitio.esNuevo(t)) return servirTema(req, res, t, m, enDominio);
   // liga de producto: abre su ficha; si ya no está (oculto o borrado), abre la tienda con un aviso
   let p = null, extra = {}, codigo = 200;
@@ -722,7 +730,7 @@ async function servirTema(req, res, t, m, enDominio) {
       + `<link rel="icon" href="${si.negocio.logo ? '/tienda-foto/' + si.negocio.logo : raiz + '/icono.svg'}">\n<link rel="apple-touch-icon" href="${si.negocio.logo ? '/tienda-foto/' + si.negocio.logo : raiz + '/icono.svg'}">\n`
       + meta;
     const prods = (t.productos || []).filter((x) => x.activo !== false).sort((a, b) => a.orden - b.orden).map((x) => vistaProd(x, t, false));
-    const cfg = { slug: t.slug, dominio: !!enDominio, raiz, tema, previa, sitio: sitio.vistaSitio(si), categorias: t.categorias || [], productos: prods, ...extra };
+    const cfg = { slug: t.slug, dominio: !!enDominio, raiz, tema, previa, sitio: sitio.vistaSitio(si), categorias: t.categorias || [], productos: prods, cobro: cobro.publicoCfg(t, si), ...extra };
     head += `<script id="tienda-cfg" type="application/json">${jsonInerte(cfg)}</script>\n<script nonce="${nonce}">\n${comun}\n</script>\n`;
     if (!previa) head += sitio.codigoApps(si, nonce);
   }
@@ -731,6 +739,27 @@ async function servirTema(req, res, t, m, enDominio) {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
   if (previa || admin) cab['X-Robots-Tag'] = 'noindex';
   res.writeHead(codigo, cab);
+  res.end(req.method === 'HEAD' ? undefined : cuerpo);
+}
+// Página de regreso del pago: solo con la liga secreta del cliente (?k=). No trae datos del pedido en el HTML:
+// la página los pide a la API, que de paso vuelve a preguntar al proveedor (sirve aunque el aviso automático no llegue).
+async function servirPedido(req, res, t, idPedido, enDominio) {
+  const q = new URLSearchParams(String(req.url || '').split('?')[1] || '');
+  const cab = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+  const o = cobro.buscarConLlave(t, idPedido, q.get('k'));
+  const html = o && (await leerTema('pedido.html'));
+  if (!html) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...cab });
+    return res.end('Esta liga de pedido no es válida. Revisa que esté completa o escríbele a la tienda.');
+  }
+  const si = sitioDe(t), raiz = enDominio ? '' : '/tienda/' + t.slug, nonce = crypto.randomBytes(16).toString('base64');
+  const cfg = { slug: t.slug, raiz, tema: si.tema, id: o.id,
+    negocio: { nombre: si.negocio.nombre, logo: si.negocio.logo ? '/tienda-foto/' + si.negocio.logo : '', logoTexto: si.negocio.logoTexto, whatsapp: si.negocio.whatsapp },
+    diseno: { principal: si.diseno.principal, acento: si.diseno.acento, modo: si.diseno.modo, tipografia: si.diseno.tipografia } };
+  const head = `<meta name="robots" content="noindex">\n<title>Tu pedido ${escAttr(o.id)} · ${escAttr(si.negocio.nombre)}</title>\n<meta name="theme-color" content="${si.diseno.modo === 'claro' ? '#f5f4f0' : '#0b0c0f'}">\n`
+    + `<script id="tienda-cfg" type="application/json">${jsonInerte(cfg)}</script>\n`;
+  const cuerpo = html.replace(/<script>/g, () => `<script nonce="${nonce}">`).replace('</head>', () => head + '</head>');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': sitio.politicaCSP(null, nonce), ...cab });
   res.end(req.method === 'HEAD' ? undefined : cuerpo);
 }
 function enviarTexto(req, res, codigo, tipo, cuerpo, cache, extra = {}) {
@@ -781,6 +810,13 @@ async function manejarAPI(req, res, ruta) {
   // De aqui en adelante, solo el dueno con su PIN
   // Estadísticas: cualquiera manda eventos (solo suman contadores); verlas es solo para el dueño
   if (accion === 'evento' && !pid && req.method === 'POST') return registrarEvento(req, res, t);
+  // Cobro con tarjeta y pedidos (solo plantillas nuevas; en La Caja estas rutas no existen, como siempre)
+  if (['pedido', 'webhook', 'cobro', 'pedidos'].includes(accion)) {
+    if (!sitio.esNuevo(t)) return enviar(res, 404, { error: 'Ruta no encontrada' });
+    if (accion === 'pedido' || accion === 'webhook') return cobro.publico(req, res, t, accion, pid, sub);
+    if (!verificarPin(req, res, t)) return;
+    return cobro.dueno(req, res, t, accion, pid, sub);
+  }
   if (!['entrar', 'productos', 'todo', 'diseno', 'musica', 'estadisticas', 'sitio', 'categorias', 'imagen'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
   if (!verificarPin(req, res, t)) return;
   if (['sitio', 'categorias', 'imagen'].includes(accion) || (accion === 'productos' && sub)) {
@@ -953,6 +989,8 @@ async function leerJSON(req, res, max) {
   if (!crudo) { enviar(res, 413, { error: 'Demasiado contenido' }); return undefined; }
   try { return JSON.parse(crudo.toString('utf8') || '{}'); } catch (e) { enviar(res, 400, { error: 'JSON no válido' }); return undefined; }
 }
+// Cobro con tarjeta y pedidos (tiendas/cobro.js) con las utilidades de aquí
+const cobro = require('./tiendas/cobro').crear({ enviar, leerJSON, guardar, ipDe, baseDe, sitioDe, huella });
 // Una imagen subida tal cual (JPG/PNG/WEBP), con el mismo límite y revisión de bytes que las fotos de producto
 async function recibirImagen(req, res, t) {
   const tipo = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();

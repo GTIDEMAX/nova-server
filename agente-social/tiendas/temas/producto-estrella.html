@@ -230,7 +230,7 @@ footer .redes svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-wi
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
 /* ---------- Lo que agrega el motor (datos del dueño) ---------- */
-:root{--titulo:var(--sans);--franja-bg:var(--tono);--franja-ink:var(--tono-ink,#fff);--pol-bg:var(--bg2);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line)}
+:root{--titulo:var(--sans);--franja-bg:var(--tono);--franja-ink:var(--tono-ink,#fff);--pol-bg:var(--bg2);--pol-ink:var(--ink);--pol-mute:var(--mute);--pol-line:var(--line);--cobro-p:var(--tono);--cobro-p-ink:var(--tono-ink,#fff);--cobro-r:32px;--cobro-r2:18px}
 :root[data-letra]{--sans:var(--cuerpo)}
 .hero h1,.cap h2,.cab h2,.final h2{font-family:var(--titulo)}
 :root[data-letra=elegante] em,:root[data-letra=elegante] .serif{font-family:var(--titulo);font-style:italic;font-weight:600}
@@ -244,6 +244,16 @@ img.reloj{border-radius:50%;background:#fff;padding:16%;aspect-ratio:1;object-fi
 .agotado-n{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-weight:700;font-size:14px}
 .btn.t-pagar{background:color-mix(in srgb,var(--tono2) 85%,#000 0%);color:var(--tono2-ink,#0b0c0e)}
 footer .t-pol-links{color:var(--mute);font-size:13px}
+/* Pagar con tarjeta */
+.btn.t-cobro-btn{background:var(--ink);color:var(--bg)}
+.btn.t-cobro-btn svg{width:20px;height:20px}
+.t-cobro .tc-cab h2{font-family:var(--serif);font-weight:400;font-style:italic;font-size:34px;letter-spacing:-.01em}
+:root[data-letra] .t-cobro .tc-cab h2{font-family:var(--titulo)}
+.t-cobro .tc-tot b,.t-cobro .tc-pagar .monto{font-family:var(--sans)}
+.t-cobro .tc-pagar{border-color:var(--line)}
+.t-cobro .tc-pagar:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 18px 40px -18px var(--tono)}
+.t-cobro .tc-f input:focus,.t-cobro .tc-f textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--tono2) 30%,transparent)}
+.t-cobro::backdrop{background:rgb(3 3 6/.7)}
 header .btn{white-space:nowrap}
 @media (max-width:420px){header .logo{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis}header .btn.lleno{padding:0 16px;min-height:44px}}
 </style>
@@ -455,6 +465,14 @@ $("#hero-precio").innerHTML = (hayPrecio ? `<b>${dinero(C.precio)}</b>${C.precio
 // "Pagar ahora" (liga de Mercado Pago o Stripe del producto) junto a WhatsApp
 if (PE && PE.pagoLiga) { $("#hero-wa").insertAdjacentHTML("afterend", T.pagar(PE, "btn")); $("#col-wa").insertAdjacentHTML("afterend", T.pagar(PE, "btn")); $("#final-wa").insertAdjacentHTML("afterend", T.pagar(PE, "btn")); }
 if (!T.tel) $$("#hero-wa,#col-wa,#final-wa,#barra-wa").forEach(a => a.hidden = true);
+// "Pagar con tarjeta" (Mercado Pago o Stripe): el color y la cantidad que eligió; el servidor pone el precio
+if (T.cobro.activo && PE && !agotado && hayPrecio) {
+  for (const sel of ["#col-wa", "#final-wa"]) $(sel).insertAdjacentHTML("afterend", T.cobro.boton("btn", "Pagar con tarjeta"));
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-cobro]")) return;
+    T.cobro.abrir({ items: [{ id: PE.id, cantidad: cant, ...(color.nombre ? { variante: color.nombre } : {}) }], lineas: [{ t: `${cant} × ${C.producto}`, d: color.nombre || "", s: C.precio * cant }], total: C.precio * cant });
+  });
+}
 $("#pie-politicas").innerHTML = T.politicasHTML();
 if (C.mercadoLibre) for (const a of [$("#hero-ml"), $("#final-ml")]) { a.href = C.mercadoLibre; a.hidden = false; }
 $("#final-kick").textContent = C.final.etiqueta || ""; $("#final-titulo").innerHTML = brillo(C.final.titulo || C.producto); $("#final-sub").textContent = C.final.texto || "";

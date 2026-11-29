@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Página de regreso del pago con tarjeta (las 3 plantillas nuevas). El servidor pone el título y #tienda-cfg
+     (nombre, colores y plantilla de la tienda: nunca datos del pedido). Los datos llegan de la API con la liga secreta. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="letras" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Doto:wght@800&display=swap">
+<style>
+:root{
+  --p:#2f6bff;--a:#d4ff3a;--p-ink:#fff;--a-ink:#0b0c0e;--ok:#16a34a;
+  --bg:#f3f2ee;--card:#fbfaf7;--ink:#0c0d10;--mute:#5d6068;--line:#dad7cf;--suave:#e9e7e1;
+  --r:28px;--r2:16px;--borde:1px solid var(--line);--sombra:0 1px 0 rgb(0 0 0/.03),0 30px 60px -34px rgb(10 12 20/.45);
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--titulo:var(--sans);--num:"Doto",ui-monospace,monospace;
+  color-scheme:light
+}
+:root[data-oscuro]{--bg:#0a0b0d;--card:#14161b;--ink:#f2f1ec;--mute:#a0a2aa;--line:#262a31;--suave:#1b1e24;--sombra:0 30px 60px -30px rgb(0 0 0/.9);color-scheme:dark}
+/* Mayorista: papel, bordes de tinta y sello */
+:root[data-tema=mayorista]{--p:#ff5a1f;--bg:#efebe1;--card:#f8f5ee;--ink:#151412;--mute:#5f5a51;--line:#d4cdbf;--suave:#e6dfd0;--r:0;--r2:0;--borde:2px solid var(--ink);--sombra:8px 8px 0 var(--ink);
+  --sans:"Archivo",system-ui,sans-serif;--num:"JetBrains Mono",ui-monospace,monospace}
+:root[data-tema=mayorista][data-oscuro]{--bg:#121110;--card:#1b1a18;--ink:#f1ece2;--mute:#a69f92;--line:#34312c;--suave:#24221f}
+/* Producto estrella: noche, vidrio y brillo del color */
+:root[data-tema=producto-estrella]{--bg:#f4f1ea;--card:rgb(255 255 255/.72);--ink:#121116;--mute:#5e5a66;--line:#d9d3c6;--suave:rgb(0 0 0/.04);--r:32px;--r2:20px;
+  --sans:"Hanken Grotesk",system-ui,sans-serif;--titulo:"Instrument Serif",Georgia,serif;--num:"Hanken Grotesk",system-ui,sans-serif}
+:root[data-tema=producto-estrella][data-oscuro]{--bg:#07070a;--card:rgb(255 255 255/.045);--ink:#f4f2ee;--mute:#9b98a3;--line:#24232c;--suave:rgb(255 255 255/.05)}
+:root[data-letra]{--sans:var(--cuerpo)}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;display:flex;flex-direction:column}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--p);outline-offset:3px;border-radius:10px}
+.fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(color-mix(in srgb,var(--ink) 12%,transparent) 1px,transparent 1.4px) 0 0/22px 22px;mask:radial-gradient(70% 50% at 50% 0%,#000,transparent)}
+:root[data-tema=mayorista] .fondo{background:repeating-linear-gradient(-45deg,transparent 0 22px,color-mix(in srgb,var(--ink) 5%,transparent) 22px 24px);mask:none}
+:root[data-tema=producto-estrella] .fondo{background:radial-gradient(60% 45% at 50% -5%,color-mix(in srgb,var(--p) 45%,transparent),transparent 70%),radial-gradient(40% 30% at 90% 100%,color-mix(in srgb,var(--a) 22%,transparent),transparent 70%);mask:none}
+
+header.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(620px,100%);margin:0 auto;padding:18px 16px 6px}
+.marca{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:800 19px/1 var(--titulo);letter-spacing:-.03em;min-width:0}
+.marca b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marca i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:800 13px/1 var(--num);font-style:normal}
+.marca img{height:36px;width:auto;max-width:150px;object-fit:contain;border-radius:8px}
+:root[data-tema=mayorista] .marca{text-transform:uppercase;font-stretch:75%;font-weight:900}
+:root[data-tema=mayorista] .marca i{border-radius:0;transform:rotate(-4deg);background:var(--a);color:#151412;border:2px solid var(--ink)}
+:root[data-tema=producto-estrella] .marca{font:400 24px/1 var(--titulo);font-style:italic;letter-spacing:0}
+:root[data-tema=producto-estrella] .marca i{border-radius:50%;background:linear-gradient(135deg,var(--p),var(--a))}
+.volver{font-size:14px;font-weight:600;color:var(--mute);text-decoration:none;white-space:nowrap}
+.volver:hover{color:var(--ink)}
+
+main.caja{width:min(620px,calc(100% - 24px));margin:10px auto 0;background:var(--card);border:var(--borde);border-radius:var(--r);box-shadow:var(--sombra);padding:30px 20px 22px;position:relative;overflow:hidden}
+:root[data-tema=producto-estrella] main.caja{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+@media (min-width:640px){main.caja{padding:40px 36px 30px;margin-top:22px}}
+
+.sello{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;margin:0 0 18px;background:color-mix(in srgb,var(--tono,var(--p)) 14%,transparent);color:var(--tono,var(--p));position:relative}
+.sello svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sello::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--tono,var(--p)) 35%,transparent)}
+.sello.gira::after{border-top-color:var(--tono,var(--p));animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.sello .trazo{stroke-dasharray:40;stroke-dashoffset:40;animation:traza .7s .15s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes traza{to{stroke-dashoffset:0}}
+.sello.pop{animation:pop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+:root[data-tema=mayorista] .sello{border-radius:0;background:transparent;border:3px solid var(--tono,var(--p));transform:rotate(-6deg);width:auto;height:auto;padding:8px 14px;font:900 30px/1 var(--sans);font-stretch:62%;text-transform:uppercase;letter-spacing:.02em}
+:root[data-tema=mayorista] .sello::after{display:none}
+:root[data-tema=mayorista] .sello svg{display:none}
+:root[data-tema=mayorista] .sello:empty::before{content:"···"}
+
+.kick{display:inline-flex;align-items:center;gap:8px;margin:0;font:700 12px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.kick .prueba{letter-spacing:.04em;text-transform:none;font-weight:700;background:#fff1c2;color:#6b4b00;border-radius:99px;padding:4px 9px}
+:root[data-tema=mayorista] .kick{font-family:var(--num);letter-spacing:.06em}
+:root[data-tema=mayorista] .kick .prueba{border-radius:0;border:1.5px dashed currentColor;background:transparent;color:var(--ink)}
+h1{margin:12px 0 8px;font:800 clamp(34px,7vw,52px)/.98 var(--titulo);letter-spacing:-.045em;text-wrap:balance}
+:root[data-tema=mayorista] h1{font-weight:900;font-stretch:62%;text-transform:uppercase;letter-spacing:-.01em;font-size:clamp(46px,10vw,72px);line-height:.86}
+:root[data-tema=producto-estrella] h1{font-weight:400;font-style:italic;letter-spacing:-.02em;font-size:clamp(44px,9vw,68px);line-height:.95}
+:root[data-letra] h1{font-family:var(--titulo)}
+.sub{margin:0 0 20px;color:var(--mute);font-size:16.5px;max-width:480px}
+
+.num{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:var(--r2);background:var(--suave);margin-bottom:18px}
+.num span{font-size:13px;color:var(--mute);font-weight:600}
+.num b{font:800 26px/1 var(--num);letter-spacing:.08em}
+:root[data-tema=mayorista] .num{border:2px dashed var(--ink);background:transparent}
+:root[data-tema=mayorista] .num b{font-weight:700;font-size:22px}
+:root[data-tema=producto-estrella] .num b{font-weight:700;letter-spacing:.12em;font-size:22px}
+.copiar{border:var(--borde);background:var(--card);border-radius:99px;height:36px;padding:0 12px;font-size:13px;font-weight:600}
+:root[data-tema=mayorista] .copiar{border-radius:0}
+
+.ticket{border-top:var(--borde);margin:0 0 18px}
+:root:not([data-tema=mayorista]) .ticket{border-top:1px solid var(--line)}
+.ln{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+:root[data-tema=mayorista] .ln{border-bottom:1px dashed var(--line)}
+.ln b{font-weight:600;font-size:15px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.ln small{grid-column:1;color:var(--mute);font-size:13px}
+.ln span{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 0 2px}
+.tot span{color:var(--mute);font-size:14px;font-weight:600}
+.tot b{font:800 30px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+:root[data-tema=mayorista] .tot b{font-stretch:62%;font-weight:900;font-size:36px}
+.metodo{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:13.5px;margin-top:8px}
+.metodo i{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.metodo i::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tono,var(--p))}
+
+.acciones{display:grid;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 22px;border-radius:999px;border:1px solid transparent;font-weight:700;font-size:16px;text-decoration:none;text-align:center;line-height:1.15;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.wa{background:#1fa855;color:#fff;box-shadow:0 14px 30px -16px #1fa855}
+.btn.p{background:var(--p);color:var(--p-ink)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+:root[data-tema=mayorista] .btn{border-radius:0;border:2px solid var(--ink);text-transform:uppercase;font-stretch:88%;font-weight:800;box-shadow:4px 4px 0 var(--ink)}
+:root[data-tema=mayorista] .btn.wa{box-shadow:4px 4px 0 var(--ink)}
+:root[data-tema=mayorista] .btn.ghost{border-color:var(--ink)}
+:root[data-tema=producto-estrella] .btn.p{background:linear-gradient(100deg,var(--p),color-mix(in srgb,var(--p) 60%,var(--a)));box-shadow:0 14px 40px -14px var(--p)}
+.nota{margin:16px 0 0;color:var(--mute);font-size:13px;text-align:center}
+.nota button{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-size:inherit}
+footer{margin:auto 0 0;padding:26px 16px calc(22px + env(safe-area-inset-bottom));text-align:center;color:var(--mute);font-size:12.5px}
+footer b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;transition:.3s;pointer-events:none}
+.toast.ver{opacity:1;transform:translate(-50%,0)}
+@media (max-width:420px){.btn{font-size:15px;padding:0 16px;gap:8px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sello .trazo{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true"></div>
+<header class="cab"><a class="marca" id="marca" href="./"></a><a class="volver" id="volver" href="./">Volver a la tienda</a></header>
+<main class="caja" aria-live="polite">
+  <div class="sello gira" id="sello"></div>
+  <p class="kick" id="kick">Tu pedido</p>
+  <h1 id="titulo">Revisando tu pago…</h1>
+  <p class="sub" id="sub">Un momento: le estamos preguntando al banco.</p>
+  <div class="num" id="num-caja" hidden><div><span>Número de pedido</span><br><b id="num"></b></div><button class="copiar" id="copiar" type="button">Copiar</button></div>
+  <section class="ticket" id="ticket" aria-label="Lo que pediste" hidden></section>
+  <div class="acciones" id="acciones"></div>
+  <p class="nota" id="nota"></p>
+</main>
+<footer><span id="pie"></span></footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+"use strict";
+const cfg = (() => { try { return JSON.parse(document.getElementById("tienda-cfg").textContent) || {}; } catch { return {}; } })();
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const N = cfg.negocio || {}, D = cfg.diseno || {}, raiz = typeof cfg.raiz === "string" ? cfg.raiz : "/tienda/" + cfg.slug;
+const raizUrl = (raiz || "") + "/";
+const dinero = n => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+const tel = String(N.whatsapp || "").replace(/\D/g, "");
+const wa = m => `https://wa.me/${tel}?text=${encodeURIComponent(m)}`;
+const ICO_WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>';
+
+/* ---- la cara de la tienda: plantilla, colores, letras y modo ---- */
+const html = document.documentElement, tema = ["vitrina-tech", "mayorista", "producto-estrella"].includes(cfg.tema) ? cfg.tema : "vitrina-tech";
+html.dataset.tema = tema;
+const LETRAS = { "vitrina-tech": "family=Geist:wght@400;500;600;700;800&family=Doto:wght@800", mayorista: "family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500;700", "producto-estrella": "family=Hanken+Grotesk:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1" };
+const EXTRA = { elegante: ["family=Fraunces:opsz,wght@9..144,500..900&family=Manrope:wght@400..800", '"Fraunces",Georgia,serif', '"Manrope",system-ui,sans-serif'], redonda: ["family=Nunito:wght@400..900", '"Nunito",system-ui,sans-serif', '"Nunito",system-ui,sans-serif'] };
+const ex = EXTRA[D.tipografia];
+$("#letras").href = `https://fonts.googleapis.com/css2?${LETRAS[tema]}${ex ? "&" + ex[0] : ""}&display=swap`;
+if (ex) { html.style.setProperty("--titulo", ex[1]); html.style.setProperty("--cuerpo", ex[2]); html.dataset.letra = D.tipografia; }
+const hex = v => (/^#[0-9a-f]{6}$/i.test(v || "") ? v : null);
+const lum = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); };
+if (hex(D.principal)) { html.style.setProperty("--p", D.principal); html.style.setProperty("--p-ink", lum(D.principal) > .45 ? "#0b0c0e" : "#fff"); }
+if (hex(D.acento)) html.style.setProperty("--a", D.acento);
+const LLAVE_MODO = { "vitrina-tech": "vitrina:", mayorista: "mayoreo:", "producto-estrella": "estrella:" }[tema] + cfg.slug + ":tema";
+let modo = D.modo || (tema === "producto-estrella" ? "oscuro" : "auto");
+try { const g = JSON.parse(localStorage.getItem(LLAVE_MODO) || "null"); if (g === "claro" || g === "oscuro") modo = g; } catch {}
+const oscuro = modo === "oscuro" || (modo === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+if (oscuro) html.dataset.oscuro = "";
+$("#marca").href = raizUrl; $("#volver").href = raizUrl;
+$("#marca").innerHTML = N.logo && /^\/tienda-foto\/t[fi]-[a-z0-9-]+$/.test(N.logo) ? `<img src="${esc(N.logo)}" alt="${esc(N.nombre)}">` : `<i>${esc(N.logoTexto || String(N.nombre || "").slice(0, 2).toUpperCase())}</i><b>${esc(N.nombre)}</b>`;
+$("#pie").innerHTML = `Compra en <b>${esc(N.nombre)}</b> · Pago procesado de forma segura`;
+
+/* ---- datos del pedido: con la liga secreta (?k=) ---- */
+const q = new URLSearchParams(location.search);
+const k = q.get("k") || "";
+const pago = q.get("payment_id") || q.get("collection_id") || "";
+const volvioPagado = q.get("status") === "approved" || q.get("collection_status") === "approved" || q.has("s");
+const cancelado = q.has("cancelado") || q.get("status") === "null";
+// la liga queda limpia (solo el número y la llave): así se puede guardar o compartir sin datos del banco
+try { if ([...q.keys()].length > 1) history.replaceState(null, "", location.pathname + "?k=" + encodeURIComponent(k)); } catch {}
+
+const ICONOS = {
+  ok: '<svg viewBox="0 0 24 24"><path class="trazo" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  espera: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  mal: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>'
+};
+const SELLO_MAY = { ok: "Pagado", espera: "En revisión", mal: "Sin pago" };
+function sello(tipo, tono) {
+  const s = $("#sello");
+  s.className = "sello " + (tipo === "cargando" ? "gira" : "pop");
+  s.style.setProperty("--tono", tono || "var(--p)");
+  s.innerHTML = tipo === "cargando" ? "" : (tema === "mayorista" ? esc(SELLO_MAY[tipo]) : ICONOS[tipo]);
+}
+const NOMBRE_METODO = { mercadopago: "Mercado Pago", stripe: "tarjeta (Stripe)" }, ETIQUETA_METODO = { mercadopago: "Mercado Pago", stripe: "Tarjeta (Stripe)" };
+const cajas = n => n + (n === 1 ? " caja" : " cajas");
+const linea = i => `• ${i.cantidad} ${i.unidad === "caja" ? (i.cantidad === 1 ? "caja" : "cajas") + " ×" : "×"} ${i.nombre}${i.variante ? " · " + i.variante : ""} — ${dinero(i.subtotal)}`;
+function mensaje(o, pagado) {
+  const out = [pagado ? `Hola ${N.nombre}, acabo de pagar mi pedido ${o.id} con ${NOMBRE_METODO[o.metodo] || "tarjeta"}:` : `Hola ${N.nombre}, hice el pedido ${o.id} y mi pago está en revisión:`, "", ...o.items.map(linea), "",
+    `${pagado ? "Total pagado" : "Total"}: ${dinero(o.total)} MXN`, `Entrega: ${o.entrega === "envio" ? "Envío a domicilio" : "Recoger en tienda"}`, `Nombre: ${o.nombre}`];
+  return out.join("\n");
+}
+function pintar(o) {
+  $("#num-caja").hidden = false; $("#num").textContent = o.id;
+  const prueba = o.prueba ? ' <span class="prueba">Modo prueba</span>' : "";
+  const pagado = ["pagado", "enviado", "entregado"].includes(o.estado);
+  const fecha = new Date(o.fechaPago || o.fecha).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("#ticket").hidden = false;
+  $("#ticket").innerHTML = o.items.map(i => `<div class="ln"><b>${i.unidad === "caja" ? cajas(i.cantidad) : i.cantidad} × ${esc(i.nombre)}</b><small>${i.variante ? esc(i.variante) + " · " : ""}${i.unidad === "caja" ? `${i.piezas || 1} pzas por caja · ${dinero(i.precio)} la caja` : `${dinero(i.precio)} c/u`}</small><span>${dinero(i.subtotal)}</span></div>`).join("")
+    + `<div class="tot"><span>${pagado ? "Total pagado" : "Total"}</span><b>${dinero(o.total)}</b></div>`
+    + `<div class="metodo"><i>${esc(ETIQUETA_METODO[o.metodo] || "Tarjeta")}</i><i>${o.entrega === "envio" ? "Envío a domicilio" : "Recoger en tienda"}</i><i>${esc(fecha)}</i></div>`;
+  const acc = [], nota = [];
+  if (pagado) {
+    sello("ok", "var(--ok)");
+    $("#kick").innerHTML = (o.estado === "pagado" ? "Pago confirmado" : o.estado === "enviado" ? "Tu pedido va en camino" : "Pedido entregado") + prueba;
+    $("#titulo").textContent = "¡Pago recibido!";
+    $("#sub").textContent = `Gracias, ${o.nombre.split(" ")[0]}. ${N.nombre} ya tiene tu pedido. Avísales por WhatsApp para coordinar la entrega.`;
+    if (tel) acc.push(`<a class="btn wa" target="_blank" rel="noopener noreferrer" href="${esc(wa(mensaje(o, true)))}">${ICO_WA}Avisar a la tienda por WhatsApp</a>`);
+    acc.push(`<a class="btn ghost" href="${esc(raizUrl)}">Seguir comprando</a>`);
+    nota.push("Guarda esta página: con esta liga puedes volver a ver tu pedido.");
+    limpiarCarrito(o.id);
+  } else if (o.estado === "cancelado") {
+    sello("mal", "var(--mute)");
+    $("#kick").innerHTML = "Pedido cancelado" + prueba; $("#titulo").textContent = "Pedido cancelado";
+    $("#sub").textContent = "La tienda canceló este pedido. Si tienes dudas, escríbeles.";
+    if (tel) acc.push(`<a class="btn wa" target="_blank" rel="noopener noreferrer" href="${esc(wa(`Hola ${N.nombre}, tengo una duda sobre mi pedido ${o.id}.`))}">${ICO_WA}Escribir a la tienda</a>`);
+    acc.push(`<a class="btn ghost" href="${esc(raizUrl)}">Volver a la tienda</a>`);
+  } else if (o.pagoEstado === "en_proceso") {
+    sello("espera", "#d99a00");
+    $("#kick").innerHTML = "Pago en revisión" + prueba; $("#titulo").textContent = "Tu pago está en revisión";
+    $("#sub").textContent = "El banco todavía no lo confirma (pasa con pagos en efectivo o revisiones de seguridad). Esta página se actualiza sola.";
+    if (tel) acc.push(`<a class="btn wa" target="_blank" rel="noopener noreferrer" href="${esc(wa(mensaje(o, false)))}">${ICO_WA}Avisar a la tienda por WhatsApp</a>`);
+    nota.push('<button type="button" id="revisar">Revisar otra vez</button>');
+  } else {
+    const fallo = o.pagoEstado === "rechazado" || o.pagoEstado === "expirado" || cancelado;
+    sello(fallo ? "mal" : "espera", fallo ? "#d33a2c" : "var(--p)");
+    $("#kick").innerHTML = (fallo ? "Sin pago" : "Esperando tu pago") + prueba;
+    $("#titulo").textContent = fallo ? (o.pagoEstado === "expirado" ? "La liga de pago venció" : "El pago no se completó") : "Aún no recibimos tu pago";
+    $("#sub").textContent = fallo ? "No se cobró nada. Puedes intentar otra vez o mandar tu pedido por WhatsApp." : "Si ya pagaste, espera unos segundos: esta página revisa sola con el banco.";
+    if (o.pagarUrl && /^https:\/\//.test(o.pagarUrl)) acc.push(`<a class="btn p" href="${esc(o.pagarUrl)}" rel="noreferrer">${fallo ? "Intentar el pago otra vez" : "Ir a pagar"}</a>`);
+    if (tel) acc.push(`<a class="btn wa" target="_blank" rel="noopener noreferrer" href="${esc(wa(`Hola ${N.nombre}, quiero terminar mi pedido ${o.id}.\n\n${o.items.map(linea).join("\n")}\n\nTotal: ${dinero(o.total)} MXN`))}">${ICO_WA}Pedir por WhatsApp</a>`);
+    acc.push(`<a class="btn ghost" href="${esc(raizUrl)}">Volver a la tienda</a>`);
+    nota.push('<button type="button" id="revisar">Ya pagué: revisar otra vez</button>');
+  }
+  $("#acciones").innerHTML = acc.join("");
+  $("#nota").innerHTML = nota.join(" ");
+  const r = $("#revisar"); if (r) r.onclick = () => cargar(true);
+}
+function limpiarCarrito(id) {
+  try {
+    if (localStorage.getItem("pedido-pagado:" + cfg.slug) === id) return;
+    localStorage.setItem("pedido-pagado:" + cfg.slug, id);
+    localStorage.removeItem("vitrina:" + cfg.slug + ":carrito"); localStorage.removeItem("mayoreo:" + cfg.slug + ":pedido");
+  } catch {}
+}
+function error(t, s) { sello("mal", "#d33a2c"); $("#kick").textContent = "Tu pedido"; $("#titulo").textContent = t; $("#sub").textContent = s; $("#acciones").innerHTML = `<a class="btn ghost" href="${esc(raizUrl)}">Volver a la tienda</a>`; }
+let intentos = 0, timer;
+async function cargar(aMano) {
+  clearTimeout(timer);
+  if (aMano) { sello("cargando"); $("#nota").textContent = "Revisando…"; }
+  let o;
+  try {
+    const r = await fetch(`/api/tienda/${encodeURIComponent(cfg.slug)}/pedido/${encodeURIComponent(cfg.id)}?k=${encodeURIComponent(k)}${pago && intentos < 1 ? "&pago=" + encodeURIComponent(pago) : ""}`, { cache: "no-store" });
+    if (r.status === 404) return error("No encontramos tu pedido", "Revisa que la liga esté completa o escríbele a la tienda.");
+    if (r.status === 429) { timer = setTimeout(cargar, 8000); return; }
+    o = await r.json();
+  } catch { return error("Sin conexión", "Revisa tu internet y vuelve a abrir esta página."); }
+  intentos++;
+  pintar(o);
+  // si viene de pagar y el banco aún no confirma, se vuelve a preguntar unas veces
+  const pendiente = o.estado === "pendiente";
+  if (pendiente && (volvioPagado || o.pagoEstado === "en_proceso" || pago) && intentos < 12) timer = setTimeout(cargar, intentos < 4 ? 2500 : 6000);
+}
+$("#copiar").onclick = async () => { try { await navigator.clipboard.writeText($("#num").textContent); const t = $("#toast"); t.textContent = "Número copiado"; t.classList.add("ver"); setTimeout(() => t.classList.remove("ver"), 1600); } catch {} };
+if (cancelado) { $("#titulo").textContent = "Pago cancelado"; $("#sub").textContent = "No se cobró nada."; }
+cargar();
+})();
+</script>
+</body>
+</html>

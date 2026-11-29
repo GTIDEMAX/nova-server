@@ -2,7 +2,7 @@
    El servidor lo mete en la página junto con los datos de la tienda (#tienda-cfg): aquí no hay datos fijos.
    - Lee la tienda publicada; en la vista previa del panel lee el borrador que dejó "Editar todo".
    - Da a cada plantilla: productos ya listos, WhatsApp, precios, colores, letras, secciones, apps,
-     "Pagar ahora", políticas, estadísticas y la app instalable.
+     "Pagar ahora", "Pagar con tarjeta" (carrito completo), políticas, estadísticas y la app instalable.
    Todo lo que viene del dueño se escapa antes de pintarse (T.esc). */
 (() => {
 "use strict";
@@ -146,7 +146,58 @@ function estilos() {
 .t-pol-links{display:flex;flex-wrap:wrap;gap:6px 16px}
 .t-pol-links button{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.85}
 .t-agotado{opacity:.55;filter:grayscale(.6)}
-@media (prefers-reduced-motion:reduce){.t-wa{transition:none}}`;
+.t-cobro-btn svg{width:20px;height:20px;flex:none}
+.t-cobro-btn[disabled]{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.t-cobro-ayuda{margin:0;font-size:12.5px;line-height:1.35;color:var(--pol-mute,#555);text-align:center}
+dialog.t-cobro{--c-p:var(--cobro-p,#2f6bff);--c-pi:var(--cobro-p-ink,#fff);--c-r:var(--cobro-r,24px);--c-r2:var(--cobro-r2,14px);--c-b:var(--cobro-borde,1px solid var(--pol-line,#e5e5e5));
+  border:var(--c-b);padding:0;margin:auto 0 0;width:100%;max-width:none;max-height:94dvh;border-radius:var(--c-r) var(--c-r) 0 0;background:var(--pol-bg,#fff);color:var(--pol-ink,#111);
+  box-shadow:var(--cobro-sombra,0 -20px 60px -20px rgb(0 0 0/.45));overflow:hidden;opacity:1;transform:none;font:16px/1.45 var(--cuerpo,inherit)}
+dialog.t-cobro[open]{display:flex;flex-direction:column;animation:tc-sube .32s cubic-bezier(.2,.8,.2,1)}
+dialog.t-cobro::backdrop{background:rgb(5 6 8/.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@keyframes tc-sube{from{transform:translateY(40px);opacity:0}}
+@media (min-width:700px){dialog.t-cobro{margin:auto;width:min(520px,calc(100% - 32px));max-height:90dvh;border-radius:var(--c-r);box-shadow:var(--cobro-sombra,0 40px 90px -30px rgb(0 0 0/.55))}}
+.tc-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 14px;border-bottom:1px solid var(--pol-line,#e5e5e5)}
+.tc-kick{display:inline-flex;align-items:center;gap:6px;font:700 11.5px/1 var(--cuerpo,inherit);letter-spacing:.14em;text-transform:uppercase;color:var(--pol-mute,#555)}
+.tc-kick svg{width:14px;height:14px}
+.tc-cab h2{margin:8px 0 0;font:800 26px/1.05 var(--titulo,inherit);letter-spacing:-.03em}
+.tc-x{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--pol-line,#e5e5e5);background:transparent;color:inherit;font-size:16px;cursor:pointer}
+.tc-cuerpo{overflow:auto;padding:14px 18px 6px;display:grid;gap:14px;overscroll-behavior:contain;flex:1}
+.tc-prueba{margin:0;padding:10px 12px;border-radius:var(--c-r2);background:#fff4cc;color:#5c4300;font-size:13.5px;font-weight:600;border:1px dashed #d9b84a}
+.tc-res{border-radius:var(--c-r2);background:color-mix(in srgb,var(--pol-ink,#111) 5%,transparent);padding:4px 14px}
+.tc-ln{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--pol-line,#ddd) 80%,transparent);font-size:14.5px}
+.tc-ln b{font-weight:600;min-width:0;overflow-wrap:anywhere}.tc-ln small{grid-column:1;color:var(--pol-mute,#555);font-size:12.5px}
+.tc-ln span{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tc-tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 10px}
+.tc-tot span{font-size:13px;color:var(--pol-mute,#555);font-weight:600}.tc-tot b{font:800 26px/1 var(--titulo,inherit);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tc-f{display:grid;gap:12px}
+.tc-f label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.tc-f label small{font-weight:400;color:var(--pol-mute,#555)}
+.tc-f input,.tc-f textarea{width:100%;min-height:48px;border-radius:var(--c-r2);border:1px solid var(--pol-line,#ddd);background:var(--pol-bg,#fff);color:inherit;padding:11px 14px;font:400 16px/1.35 var(--cuerpo,inherit)}
+.tc-f textarea{min-height:76px;resize:vertical}
+.tc-f input:focus,.tc-f textarea:focus{outline:none;border-color:var(--c-p);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-p) 22%,transparent)}
+.tc-f [aria-invalid=true]{border-color:#d33a2c}
+.tc-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:calc(var(--c-r2) + 2px);background:color-mix(in srgb,var(--pol-ink,#111) 7%,transparent)}
+.tc-seg label{position:relative;display:block}
+.tc-seg input{position:absolute;opacity:0;width:1px;height:1px}
+.tc-seg span{display:grid;place-items:center;min-height:42px;border-radius:var(--c-r2);font-size:14px;font-weight:600;text-align:center;padding:4px 6px;cursor:pointer}
+.tc-seg input:checked+span{background:var(--pol-bg,#fff);box-shadow:0 1px 0 rgb(0 0 0/.04),0 6px 16px -8px rgb(0 0 0/.35)}
+.tc-seg input:focus-visible+span{outline:3px solid var(--c-p)}
+.tc-err{margin:0;min-height:0;color:#d33a2c;font-weight:600;font-size:14px}
+.tc-err:empty{display:none}
+.tc-pie{display:grid;gap:10px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--pol-line,#e5e5e5)}
+.tc-pagar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:58px;padding:7px 16px 7px 8px;border-radius:var(--c-r2);border:1.5px solid var(--c-p);background:transparent;color:inherit;text-align:left;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.tc-pagar:first-child{background:var(--c-p);color:var(--c-pi);box-shadow:0 14px 30px -16px var(--c-p)}
+.tc-pagar:active{transform:translateY(1px)}
+.tc-pagar[disabled]{opacity:.5;cursor:progress}
+.tc-pagar .m{display:grid;place-items:center;width:42px;height:42px;border-radius:calc(var(--c-r2) - 2px);font:800 14px/1 var(--cuerpo,inherit);flex:none}
+.tc-pagar.mercadopago .m{background:#009ee3;color:#fff}.tc-pagar.stripe .m{background:#635bff;color:#fff}
+.tc-pagar .m svg{width:24px;height:24px}
+.tc-pagar b{display:block;font-size:15.5px;line-height:1.2}.tc-pagar small{display:block;font-size:12.5px;opacity:.78;line-height:1.25;margin-top:2px}
+.tc-pagar .monto{font:800 17px/1 var(--titulo,inherit);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tc-seguro{display:flex;gap:8px;align-items:flex-start;margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--pol-mute,#555)}
+.tc-seguro svg{width:16px;height:16px;flex:none;margin-top:1px}
+@media (max-width:460px){.tc-pie{gap:8px;padding-top:10px}.tc-pagar small{font-size:12px}.tc-seguro{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.t-wa,dialog.t-cobro[open]{transition:none;animation:none}}`;
   document.head.appendChild(st);
 }
 function franja(antesDe) {
@@ -177,6 +228,80 @@ function abrirPolitica(k) {
   if (!d) { d = document.createElement("dialog"); d.id = "t-pol"; d.className = "t-pol"; document.body.appendChild(d); d.addEventListener("click", e => { if (e.target === d || e.target.closest(".x")) d.close(); }); }
   d.innerHTML = `<div class="c"><h2>${esc(t[1])}</h2><button class="x" type="button" aria-label="Cerrar">✕</button></div><div class="b">${esc(pag[k])}</div>`;
   d.showModal();
+}
+
+/* ---- "Pagar con tarjeta": todo el carrito con Mercado Pago o Stripe ----
+   Aquí solo se manda qué productos y cuántos: el servidor recalcula precios, existencia y mínimos.
+   El total que se ve es solo para el cliente; el que se cobra lo pone el servidor. */
+const METODOS = (cfg.cobro && Array.isArray(cfg.cobro.metodos) ? cfg.cobro.metodos : []).filter(m => m && (m.id === "mercadopago" || m.id === "stripe"));
+const cobroActivo = METODOS.length > 0 && !!(sitio.precios && sitio.precios.mostrar);
+const ICO_TARJETA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>';
+const ICO_CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+const INFO_METODO = {
+  mercadopago: { m: "MP", t: "Mercado Pago", d: "Tarjeta, débito o tu saldo" },
+  stripe: { m: ICO_TARJETA, t: "Tarjeta de crédito o débito", d: "Visa · Mastercard · Amex" }
+};
+const LLAVE_DATOS = "cobro-datos:" + cfg.slug;
+const hostPago = u => { try { const x = new URL(u); return x.protocol === "https:" && (/(^|\.)mercadopago\.com(\.mx)?$/.test(x.hostname) || x.hostname === "checkout.stripe.com"); } catch { return false; } };
+function botonCobro(clase = "btn", texto = "Pagar con tarjeta") {
+  return cobroActivo ? `<button type="button" class="${esc(clase)} t-cobro-btn" data-cobro>${ICO_TARJETA}<span>${esc(texto)}</span></button>` : "";
+}
+let dlgCobro = null, opCobro = null;
+// op = { items: [{ id, variante?, cantidad }], lineas: [{ t, d, s }], total, cliente: { nombre, entrega, direccion, nota }, desde: <dialog>, avisar }
+function abrirCobro(op) {
+  if (!cobroActivo || !op || !Array.isArray(op.items) || !op.items.length) return;
+  opCobro = op;
+  if (op.desde && op.desde.open) op.desde.close();
+  if (!dlgCobro) {
+    dlgCobro = document.createElement("dialog"); dlgCobro.className = "t-cobro"; dlgCobro.setAttribute("aria-labelledby", "tc-titulo");
+    document.body.appendChild(dlgCobro);
+    dlgCobro.addEventListener("click", e => { if (e.target === dlgCobro || e.target.closest(".tc-x")) dlgCobro.close(); const b = e.target.closest("[data-metodo]"); if (b) pagarCon(b.dataset.metodo); });
+    dlgCobro.addEventListener("change", e => { if (e.target.name === "entrega") dlgCobro.querySelector(".tc-dir").hidden = e.target.value !== "envio"; });
+  }
+  let guardado = {};
+  try { guardado = JSON.parse(localStorage.getItem(LLAVE_DATOS) || "{}") || {}; } catch {}
+  const c = { ...guardado, ...Object.fromEntries(Object.entries(op.cliente || {}).filter(([, v]) => v)) };
+  const entrega = c.entrega === "recoger" ? "recoger" : "envio";
+  const total = typeof op.total === "number" ? op.total : 0, prueba = METODOS.some(m => m.prueba);
+  const nombres = METODOS.map(m => (m.id === "mercadopago" ? "Mercado Pago" : "Stripe")).join(" o ");
+  dlgCobro.innerHTML = `<div class="tc-cab"><div><span class="tc-kick">${ICO_CANDADO}Pago seguro</span><h2 id="tc-titulo">Pagar con tarjeta</h2></div><button type="button" class="tc-x" aria-label="Cerrar">✕</button></div>
+  <div class="tc-cuerpo">
+    ${prueba ? `<p class="tc-prueba">Modo prueba: esta tienda está probando sus pagos. No se cobra dinero real.</p>` : ""}
+    <div class="tc-res">${(op.lineas || []).map(l => `<div class="tc-ln"><b>${esc(l.t)}</b>${l.d ? `<small>${esc(l.d)}</small>` : ""}<span>${typeof l.s === "number" ? dinero(l.s) : ""}</span></div>`).join("")}<div class="tc-tot"><span>Total a pagar</span><b>${dinero(total)}</b></div></div>
+    <form class="tc-f" novalidate autocomplete="on">
+      <label>Tu nombre<input name="nombre" autocomplete="name" maxlength="60" required value="${esc(c.nombre || "")}" placeholder="Nombre y apellido"></label>
+      <label>WhatsApp o teléfono<input name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required value="${esc(c.telefono || "")}" placeholder="10 números"></label>
+      <div class="tc-seg" role="radiogroup" aria-label="Entrega"><label><input type="radio" name="entrega" value="envio" ${entrega === "envio" ? "checked" : ""}><span>Envío a domicilio</span></label><label><input type="radio" name="entrega" value="recoger" ${entrega === "recoger" ? "checked" : ""}><span>Recoger en tienda</span></label></div>
+      <label class="tc-dir" ${entrega === "envio" ? "" : "hidden"}>Dirección de entrega<textarea name="direccion" rows="2" maxlength="200" autocomplete="street-address" placeholder="Calle y número, colonia, ciudad y código postal">${esc(c.direccion || "")}</textarea></label>
+      <label>Nota <small>(opcional)</small><input name="nota" maxlength="300" value="${esc(c.nota || "")}" placeholder="Horario, referencias, factura…"></label>
+    </form>
+    <p class="tc-err" role="alert"></p>
+  </div>
+  <div class="tc-pie">${METODOS.map(m => { const i = INFO_METODO[m.id], bajo = m.id === "stripe" && total < 10; return `<button type="button" class="tc-pagar ${m.id}" data-metodo="${m.id}" ${bajo ? "disabled" : ""}><span class="m">${i.m}</span><span><b>${i.t}</b><small>${bajo ? "Con tarjeta (Stripe) es desde $10" : i.d}</small></span><span class="monto">${dinero(total)}</span></button>`; }).join("")}
+    <p class="tc-seguro">${ICO_CANDADO}<span>Pagas en la página segura de ${nombres}: la tienda nunca ve tu tarjeta.</span></p></div>`;
+  dlgCobro.showModal();
+  avisarApps("Pagar");
+}
+async function pagarCon(metodo) {
+  const f = dlgCobro.querySelector(".tc-f"), err = dlgCobro.querySelector(".tc-err"), d = Object.fromEntries(new FormData(f));
+  const marca = (n, malo) => { const el = f.elements[n]; if (el) el.setAttribute("aria-invalid", malo ? "true" : "false"); return malo; };
+  const tel = String(d.telefono || "").replace(/[\s()+.-]/g, "");
+  const fallas = [marca("nombre", String(d.nombre || "").trim().length < 2) && "tu nombre", marca("telefono", !/^\d{10,13}$/.test(tel)) && "tu WhatsApp (10 números)",
+    d.entrega === "envio" && marca("direccion", String(d.direccion || "").trim().length < 5) && "la dirección de entrega"].filter(Boolean);
+  if (fallas.length) { err.textContent = "Falta " + fallas.join(", ") + "."; f.querySelector("[aria-invalid=true]")?.focus(); return; }
+  if (previa) { err.textContent = "En la vista previa no se cobra. Así lo verán tus clientes."; return; }
+  const cliente = { nombre: d.nombre.trim(), telefono: d.telefono.trim(), entrega: d.entrega === "recoger" ? "recoger" : "envio", direccion: d.entrega === "envio" ? String(d.direccion || "").trim() : "", nota: String(d.nota || "").trim() };
+  try { localStorage.setItem(LLAVE_DATOS, JSON.stringify({ nombre: cliente.nombre, telefono: cliente.telefono, direccion: cliente.direccion })); } catch {}
+  const botones = [...dlgCobro.querySelectorAll("[data-metodo]")], b = botones.find(x => x.dataset.metodo === metodo), antes = b.innerHTML;
+  botones.forEach(x => x.disabled = true); err.textContent = "";
+  b.querySelector("b").textContent = "Abriendo el pago seguro…";
+  try {
+    const r = await fetch(`/api/tienda/${encodeURIComponent(cfg.slug)}/pedido`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: opCobro.items, cliente, metodo }) });
+    let j = {}; try { j = await r.json(); } catch {}
+    if (r.ok && j.url && hostPago(j.url)) { location.assign(j.url); return; }
+    err.textContent = r.status === 429 ? "Muchos intentos seguidos. Espera unos minutos o manda tu pedido por WhatsApp." : (j.error || "No pudimos abrir el pago. Intenta otra vez o pide por WhatsApp.");
+  } catch { err.textContent = "Sin conexión. Revisa tu internet e intenta otra vez."; }
+  b.innerHTML = antes; botones.forEach(x => { x.disabled = x.dataset.metodo === "stripe" && (opCobro.total || 0) < 10; });
 }
 
 /* ---- app instalable ---- */
@@ -224,6 +349,7 @@ function montar(op = {}) {
 window.Tienda = {
   cfg, previa, raiz, sitio, negocio: N, diseno: D, apps, categorias, productos, prod, esc, wa, tel, telBonito, dinero, ink, contraste, lum, resalta,
   secciones, visible, evento, pagar, mercadoLibre, politicasHTML, abrirPolitica, hayPoliticas, compartir, ligaProducto, montar, ICO_WA,
+  cobro: { activo: cobroActivo, metodos: METODOS, boton: botonCobro, abrir: abrirCobro },
   modo: D.modo || "auto", colores: { principal: D.principal || "#2f6bff", acento: D.acento || "#d4ff3a" }
 };
 })();

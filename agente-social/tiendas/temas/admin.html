@@ -56,6 +56,7 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.45}
 .in.malo{border-color:var(--mal);background:color-mix(in srgb,var(--mal) 5%,var(--card))}
 .msg-campo{font-size:12.5px;font-weight:600;min-height:0}
 .msg-campo.mal{color:var(--mal)}.msg-campo.ok{color:var(--ok)}
+p.msg-campo{margin:0}p.msg-campo:empty{display:none}
 .cuenta{font:500 11px/1 var(--sans);color:var(--mute);justify-self:end}
 .dos{display:grid;gap:12px}
 @media (min-width:560px){.dos{grid-template-columns:1fr 1fr}}
@@ -234,6 +235,46 @@ dialog.hoja{margin:auto 0 0;width:100%;max-height:94dvh;border-radius:26px 26px 
 .app .cab small{color:var(--mute);font-size:12.5px;line-height:1.35;display:block}
 .app.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 12%,transparent)}
 .app.pronto{opacity:.75;border-style:dashed}
+/* cobro con tarjeta */
+.clave-est{display:flex;flex-wrap:wrap;gap:6px}
+.tag.ok{background:#e8f6ee;color:#0d7a47}.tag.prueba{background:#fff1c2;color:#6b4b00}.tag.vivo{background:#e6ecff;color:#2140b8}
+.fila-btn{display:flex;flex-wrap:wrap;gap:8px}
+.in.clave{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.02em}
+.url-copia{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.url-copia code{display:block;min-width:0;overflow-wrap:anywhere;font-size:12.5px;padding:10px 12px;border-radius:12px;background:var(--suave);border:1px solid var(--line)}
+details.mas{border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+details.mas summary{cursor:pointer;font-weight:600;font-size:13.5px}
+details.mas[open] summary{margin-bottom:10px}
+.pasos-render{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13.5px}
+/* pedidos */
+.tabs .bad{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--lima);color:#0b0c0e;font:800 11px/20px var(--sans);text-align:center}
+.peds{display:grid;gap:8px}
+.ped{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ped.nuevo{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 12%,transparent)}
+.ped .l1{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.ped .id{font:800 15px/1 var(--dot);letter-spacing:.06em}
+.ped .quien{grid-column:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ped .tot{grid-row:1/3;grid-column:2;text-align:right;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.ped .tot small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.chip-e{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip-e::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip-e.pendiente{background:#f1efe9;color:#77736a}.chip-e.pagado{background:#e3f6ea;color:#0d7a47}.chip-e.enviado{background:#e6ecff;color:#2140b8}
+.chip-e.entregado{background:#1d1f24;color:#e9eaec}.chip-e.cancelado{background:#fde8e6;color:#b4261b}
+.punto-nuevo{font-size:11px;font-weight:800;color:#0d7a47;text-transform:uppercase;letter-spacing:.06em}
+.det{display:grid;gap:12px}
+.det .bloque{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:6px;background:var(--bg)}
+.det .bloque h3{margin:0 0 2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.det .ln{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.det .ln:last-of-type{border-bottom:0}
+.det .ln small{color:var(--mute)}
+.det .ln span{grid-row:1/3;grid-column:2;font-weight:700;align-self:center}
+.det .totd{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.det .totd b{font:800 24px/1 var(--sans);letter-spacing:-.02em}
+.det dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.det dt{color:var(--mute)}.det dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.hist li{display:flex;gap:8px;align-items:center}
+.hist time{color:var(--mute);margin-left:auto}
 
 /* números */
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -345,9 +386,10 @@ const ICO = {
   productos: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
   paginas: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
-  numeros: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+  numeros: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  pedidos: '<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h4"/>'
 };
-const TABS = [["negocio", "Negocio"], ["diseno", "Diseño"], ["textos", "Textos"], ["productos", "Productos"], ["paginas", "Páginas"], ["apps", "Apps"], ["numeros", "Números"]];
+const TABS = [["pedidos", "Pedidos"], ["negocio", "Negocio"], ["diseno", "Diseño"], ["textos", "Textos"], ["productos", "Productos"], ["paginas", "Páginas"], ["apps", "Apps"], ["numeros", "Números"]];
 const NOMBRE_TEMA = { "vitrina-tech": "Vitrina Tech", mayorista: "Mayorista", "producto-estrella": "Producto estrella" };
 const DESC_TEMA = { "vitrina-tech": "Catálogo moderno: buscador, filtros, comparar y carrito a WhatsApp.", mayorista: "Pedido por cajas con mínimos y precios ocultos si quieres.", "producto-estrella": "Una página de cine para lanzar un solo producto." };
 const DIB_TEMA = { "vitrina-tech": "vt", mayorista: "my", "producto-estrella": "pe" };
@@ -465,14 +507,17 @@ function revisarTodo() {
 
 /* ---------- pestañas ---------- */
 function pintarTabs() {
-  $("#tabs").innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}"><svg class="ico" viewBox="0 0 24 24">${ICO[k]}</svg>${t}</button>`).join("");
+  const nuevos = (D && D.pedidosNuevos) || 0;
+  $("#tabs").innerHTML = TABS.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}"><svg class="ico" viewBox="0 0 24 24">${ICO[k]}</svg>${t}${k === "pedidos" && nuevos ? `<span class="bad" aria-label="${nuevos} pagados nuevos">${nuevos}</span>` : ""}</button>`).join("");
 }
 $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; loc.set("editar-todo-tab:" + SLUG, tab); pintarTabs(); pintar(); scrollTo({ top: 0 }); };
 function pintar() {
   $("#t-sub").textContent = `Editar todo · ${NOMBRE_TEMA[B.tema] || ""}`;
-  const f = { negocio: vNegocio, diseno: vDiseno, textos: vTextos, productos: vProductos, paginas: vPaginas, apps: vApps, numeros: vNumeros }[tab] || vNegocio;
+  const f = { negocio: vNegocio, diseno: vDiseno, textos: vTextos, productos: vProductos, paginas: vPaginas, apps: vApps, numeros: vNumeros, pedidos: vPedidos }[tab] || vNegocio;
   $("#panel").innerHTML = f();
   if (tab === "numeros") cargarNumeros();
+  if (tab === "apps") cargarCobro();
+  if (tab === "pedidos") cargarPedidos();
 }
 
 /* ---------- piezas de formulario ---------- */
@@ -787,8 +832,11 @@ function vPaginas() {
     ${campo("paginas.envio", "Envíos", { t: "area", max: 3000, ph: "Cómo y a dónde envías, costos y tiempos." })}
     ${campo("paginas.devoluciones", "Cambios y devoluciones", { t: "area", max: 3000 })}
     ${campo("paginas.privacidad", "Aviso de privacidad", { t: "area", max: 3000, ayuda: "Si recibes datos de clientes (nombre, teléfono), conviene tener uno." })}
+    ${!P.privacidad.trim() && D.opciones.privacidadSugerida ? `<button type="button" class="btn ghost chico" data-privacidad style="justify-self:start">Usar el aviso sugerido (explica los datos de los pedidos)</button>` : ""}
   </section>`;
 }
+
+document.addEventListener("click", e => { if (!e.target.closest("[data-privacidad]")) return; B.paginas.privacidad = D.opciones.privacidadSugerida; cambio(); refrescar(); pintar(); aviso("Listo: revísalo y publica"); });
 
 /* ---------- APPS ---------- */
 const NOMBRE_APP = { mercadoLibre: "Mercado Libre", whatsappFlotante: "Botón de WhatsApp", metaPixel: "Meta Pixel", ga4: "Google Analytics 4", tiktokPixel: "TikTok Pixel", mercadoPago: "Mercado Pago", stripe: "Stripe" };
@@ -805,17 +853,20 @@ function vApps() {
   const A = B.apps;
   const caja = (k, cuerpo) => { const [l, bg, fg, d] = APP_INFO[k]; return `<div class="app ${A[k].activo ? "on" : ""}"><div class="cab"><span class="logo" style="background:${bg};color:${fg}">${l}</span><div><b>${NOMBRE_APP[k]}</b><small>${d}</small></div><label class="sw" style="gap:0"><input type="checkbox" data-r="apps.${k}.activo" data-m="B" data-t="bool" data-re="1" ${A[k].activo ? "checked" : ""} aria-label="Activar ${NOMBRE_APP[k]}"><span class="riel"></span></label></div>${cuerpo || ""}</div>`; };
   return `<div class="cabeza"><div><h1>Apps</h1><p>Conecta tu tienda con otras herramientas. Todo está apagado hasta que tú lo prendes.</p></div></div>
-  <div class="aviso-caja"><span>🔒</span><span><b>Nunca pegues aquí claves secretas ni datos de tarjeta.</b> Solo se usan IDs públicos y ligas. Nosotros nunca te pediremos contraseñas por chat.</span></div>
+  <div class="aviso-caja"><span>🔒</span><span><b>Tus claves de cobro solo van en «Cobro con tarjeta»:</b> se guardan cifradas y nunca se vuelven a mostrar completas. Las demás apps solo usan IDs públicos y ligas. Nunca mandes claves ni datos de tarjeta por chat.</span></div>
   <section class="tarjeta"><h2><span class="n">01</span>Ventas</h2><div class="apps">
     ${caja("mercadoLibre", campo("apps.mercadoLibre.url", "Liga de tu tienda en Mercado Libre", { t: "url", ph: "https://www.mercadolibre.com.mx/tienda/…" }))}
     ${caja("whatsappFlotante", A.whatsappFlotante.activo ? campo("apps.whatsappFlotante.mensaje", "Mensaje con el que te escriben (opcional)", { max: 120, ph: "Hola, vi su tienda y quiero información" }) : "")}
   </div></section>
-  <section class="tarjeta"><h2><span class="n">02</span>Pagos con liga</h2>
-    <p class="ayuda">Prende tu forma de pago y pega la liga de cobro en cada producto (Productos → «Pagar con liga»). Sale el botón «Pagar ahora» junto a WhatsApp.</p>
-    <div class="apps">${caja("mercadoPago", "")}${caja("stripe", "")}
-    <div class="app pronto"><div class="cab"><span class="logo" style="background:var(--suave);color:var(--mute)">🛒</span><div><b>Cobro con carrito completo</b><small>Próximamente: tus clientes pagan todo el carrito con Mercado Pago o tarjeta y el pedido llega aquí marcado como pagado.</small></div><span class="tag">Pronto</span></div></div></div>
+  <section class="tarjeta" id="cobro"><h2><span class="n">02</span>Cobro con tarjeta</h2>
+    <p class="ayuda">Tus clientes pagan <b>todo su carrito</b> con Mercado Pago o tarjeta (Stripe) desde tu tienda. El pedido llega a «Pedidos» y se marca pagado solo cuando el banco lo confirma.</p>
+    <div id="cobro-caja" class="apps"><p class="ayuda">Cargando…</p></div>
   </section>
-  <section class="tarjeta"><h2><span class="n">03</span>Medición para anuncios</h2><div class="apps">
+  <section class="tarjeta"><h2><span class="n">03</span>Pagos con liga</h2>
+    <p class="ayuda">Otra opción, por producto: prende tu forma de pago y pega la liga de cobro en cada producto (Productos → «Pagar con liga»). Sale el botón «Pagar ahora» junto a WhatsApp.</p>
+    <div class="apps">${caja("mercadoPago", "")}${caja("stripe", "")}</div>
+  </section>
+  <section class="tarjeta"><h2><span class="n">04</span>Medición para anuncios</h2><div class="apps">
     ${caja("metaPixel", campo("apps.metaPixel.id", "ID del Pixel", { ph: "15 o 16 números", ayuda: "Meta Business → Administrador de eventos → tu Pixel → «ID»." }))}
     ${caja("ga4", campo("apps.ga4.id", "ID de medición", { ph: "G-XXXXXXXXXX", ayuda: "Google Analytics → Administrar → Flujos de datos → Web → «ID de medición»." }))}
     ${caja("tiktokPixel", campo("apps.tiktokPixel.id", "ID del Pixel", { ph: "20 letras y números", ayuda: "TikTok Ads → Herramientas → Eventos → tu Pixel → «ID del pixel»." }))}
@@ -990,6 +1041,155 @@ function pintarCategorias() {
     } catch (e) { $("#cat-err").textContent = e.message; }
   };
 }
+
+/* ---------- COBRO CON TARJETA (Apps) ----------
+   Las claves se pegan aquí y se guardan cifradas al momento (no hace falta publicar). Nunca regresan completas. */
+const PROV = {
+  mercadopago: { nombre: "Mercado Pago", logo: ["MP", "#00b1ea", "#fff"], que: "Checkout Pro: tarjeta de crédito o débito, saldo y efectivo.", campo: "Access Token", ph: "APP_USR-…",
+    donde: "Entra a <b>mercadopago.com.mx/developers</b> → «Tus integraciones» → crea una aplicación (Checkout Pro) → «Credenciales de producción» → copia el <b>Access Token</b> (empieza con APP_USR-). Para probar sin cobrar, usa las credenciales de prueba." },
+  stripe: { nombre: "Stripe", logo: ["S", "#635bff", "#fff"], que: "Stripe Checkout: Visa, Mastercard y American Express.", campo: "clave secreta", ph: "sk_live_… o rk_live_…",
+    donde: "Entra a <b>dashboard.stripe.com</b> → «Desarrolladores» → «Claves de API» → copia la <b>Clave secreta</b> (sk_live_…). Más seguro: crea una clave restringida (rk_live_…) con permiso de escritura en «Checkout Sessions» y de lectura en «Balance». Para probar, usa el modo de prueba (sk_test_…)." }
+};
+let COBRO = null;
+async function cargarCobro() {
+  try { COBRO = await api("/cobro"); pintarCobro(); }
+  catch (e) { if (e.message !== "PIN" && $("#cobro-caja")) $("#cobro-caja").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function pintarCobro() {
+  const c = COBRO, el = $("#cobro-caja"); if (!c || !el) return;
+  const prov = k => {
+    const x = c[k], P = PROV[k], on = x.guardada && x.mostrar && x.legible;
+    return `<div class="app ${on && c.preciosVisibles ? "on" : ""}" data-prov="${k}">
+      <div class="cab"><span class="logo" style="background:${P.logo[1]};color:${P.logo[2]}">${P.logo[0]}</span><div><b>${P.nombre}</b><small>${P.que}</small></div>
+        ${x.guardada ? `<label class="sw" style="gap:0" title="Mostrar a mis clientes"><input type="checkbox" data-mostrar="${k}" ${x.mostrar ? "checked" : ""} ${c.listo ? "" : "disabled"} aria-label="Mostrar ${P.nombre} a mis clientes"><span class="riel"></span></label>` : ""}</div>
+      <div class="clave-est">${x.guardada ? `<span class="tag ok">🔒 Guardada · termina en ${esc(x.termina)}</span>${x.prueba ? `<span class="tag prueba">Modo prueba</span>` : `<span class="tag vivo">En vivo</span>`}${x.legible || !c.listo ? "" : `<span class="tag agot">No se puede leer: vuelve a pegarla</span>`}${x.mostrar ? "" : `<span class="tag">Oculto a tus clientes</span>`}` : `<span class="tag">Sin conectar</span>`}</div>
+      <label class="c"><span>${x.guardada ? "Cambia tu " : "Pega tu "}${P.campo}</span><input class="in clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-clave="${k}" placeholder="${P.ph}" ${c.listo ? "" : "disabled"}><small>${P.donde}</small></label>
+      <div class="fila-btn"><button class="btn p chico" data-guardar-clave="${k}" ${c.listo ? "" : "disabled"}>Guardar clave</button>${x.guardada ? `<button class="btn ghost chico" data-probar="${k}" ${c.listo ? "" : "disabled"}>Probar conexión</button><button class="btn mal chico" data-quitar="${k}">Quitar</button>` : ""}</div>
+      <p class="msg-campo" data-msg-cobro="${k}" role="status"></p>
+      ${k === "mercadopago" && x.guardada ? `<details class="mas"><summary>Firma de las notificaciones (opcional) ${x.firma ? "· guardada" : ""}</summary><label class="c"><span>Clave secreta de notificaciones</span><input class="in clave" type="password" autocomplete="off" spellcheck="false" data-firma placeholder="${x.firma ? "Guardada · pega otra para cambiarla" : "Mercado Pago → tu aplicación → Webhooks → Clave secreta"}" ${c.listo ? "" : "disabled"}><small>Con ella revisamos que cada aviso venga de Mercado Pago. Aunque no la pongas, cada pago se confirma preguntándole a Mercado Pago.</small></label><div class="fila-btn"><button class="btn ghost chico" data-guardar-firma ${c.listo ? "" : "disabled"}>Guardar firma</button>${x.firma ? `<button class="btn mal chico" data-quitar-firma>Quitar firma</button>` : ""}</div></details>` : ""}
+    </div>`;
+  };
+  el.innerHTML = (c.listo ? "" : `<div class="aviso-caja amar"><span>⚠️</span><span><b>${esc(c.aviso)}.</b> Mientras no esté, no se pueden guardar claves. En Render: tu servicio → Environment → «Add Environment Variable» → nombre <b>TIENDAS_SECRETO</b> → «Generate» → Save.</span></div>`)
+    + (c.listo && !c.preciosVisibles ? `<div class="aviso-caja"><span>💡</span><span>Tus precios están <b>ocultos</b>: el botón «Pagar con tarjeta» no sale hasta que los muestres (Negocio → Precios) y publiques.</span></div>` : "")
+    + (c.publicos.length ? `<div class="aviso-caja" style="background:#e8f6ee;border-color:#b7e3c8"><span>✅</span><span>Tus clientes ya ven <b>«Pagar con tarjeta»</b> en su carrito con ${c.publicos.map(k => PROV[k].nombre).join(" y ")}.</span></div>` : "")
+    + prov("mercadopago") + prov("stripe")
+    + `<details class="mas"><summary>Avisos automáticos de pago (recomendado para Stripe)</summary>
+      <p class="ayuda" style="margin:0 0 10px">Cuando tu cliente regresa a tu tienda, su pago se revisa solo. Con los avisos automáticos, el pedido se marca pagado aunque cierre la página antes.</p>
+      <ol class="pasos-render"><li><b>Mercado Pago:</b> no tienes que hacer nada (cada pago trae su aviso).</li><li><b>Stripe:</b> en «Desarrolladores» → «Webhooks» → «Agregar destino», pega esta dirección y elige los eventos <b>checkout.session.completed</b> y <b>checkout.session.async_payment_succeeded</b>.</li></ol>
+      <div class="url-copia" style="margin-top:10px"><code>${esc(c.avisos.stripe)}</code><button class="btn ghost chico" data-copiar="${esc(c.avisos.stripe)}">Copiar</button></div></details>`;
+}
+function msgCobro(k, t, ok) { const m = $(`[data-msg-cobro="${k}"]`); if (m) { m.textContent = t; m.className = "msg-campo " + (ok ? "ok" : "mal"); } }
+async function probarCobro(k) {
+  msgCobro(k, "Probando…", true);
+  try { const r = await api(`/cobro/${k}/probar`, { method: "POST" }); msgCobro(k, (r.ok ? "✓ " : "✕ ") + r.mensaje, r.ok); }
+  catch (e) { if (e.message !== "PIN") msgCobro(k, e.message, false); }
+}
+document.addEventListener("click", async e => {
+  const g = e.target.closest("[data-guardar-clave]");
+  if (g) {
+    const k = g.dataset.guardarClave, inp = $(`[data-clave="${k}"]`), v = inp.value.trim();
+    if (!v) { msgCobro(k, "Pega tu clave primero", false); inp.focus(); return; }
+    g.disabled = true;
+    try { COBRO = await api(`/cobro/${k}`, { method: "PUT", json: { clave: v } }); inp.value = ""; pintarCobro(); aviso("Clave guardada y cifrada"); probarCobro(k); }
+    catch (er) { if (er.message !== "PIN") msgCobro(k, er.message, false); g.disabled = false; }
+    return;
+  }
+  const pb = e.target.closest("[data-probar]"); if (pb) { probarCobro(pb.dataset.probar); return; }
+  const q = e.target.closest("[data-quitar]");
+  if (q) {
+    const k = q.dataset.quitar;
+    if (!(await confirmar(`¿Quitar tu clave de ${PROV[k].nombre}?`, "Tus clientes dejarán de ver ese pago con tarjeta. Los pedidos que ya tienes no se borran.", "Quitar"))) return;
+    try { COBRO = await api(`/cobro/${k}`, { method: "DELETE" }); pintarCobro(); aviso("Clave quitada"); } catch (er) { if (er.message !== "PIN") aviso(er.message, true); }
+    return;
+  }
+  if (e.target.closest("[data-guardar-firma]") || e.target.closest("[data-quitar-firma]")) {
+    const quitar = !!e.target.closest("[data-quitar-firma]"), v = quitar ? "" : ($("[data-firma]").value || "").trim();
+    if (!quitar && !v) { msgCobro("mercadopago", "Pega la clave secreta de notificaciones", false); return; }
+    try { COBRO = await api("/cobro/mercadopago", { method: "PUT", json: { firma: v } }); pintarCobro(); aviso(quitar ? "Firma quitada" : "Firma guardada"); } catch (er) { if (er.message !== "PIN") msgCobro("mercadopago", er.message, false); }
+    return;
+  }
+  const cp = e.target.closest("[data-copiar]");
+  if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copiar); aviso("Copiado"); } catch { aviso("Mantén presionado para copiar", true); } }
+});
+document.addEventListener("change", async e => {
+  const s = e.target.closest("[data-mostrar]"); if (!s) return;
+  try { COBRO = await api(`/cobro/${s.dataset.mostrar}`, { method: "PUT", json: { mostrar: s.checked } }); pintarCobro(); aviso(s.checked ? "Tus clientes ya lo ven" : "Oculto a tus clientes"); }
+  catch (er) { if (er.message !== "PIN") { aviso(er.message, true); s.checked = !s.checked; } }
+});
+
+/* ---------- PEDIDOS ---------- */
+const N_EST = { pendiente: "Sin pagar", pagado: "Pagado", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
+const SIGUE = { pagado: [["enviado", "Marcar enviado"], ["entregado", "Marcar entregado"]], enviado: [["entregado", "Marcar entregado"]], pendiente: [["cancelado", "Cancelar pedido"]] };
+const N_MET = { mercadopago: "Mercado Pago", stripe: "Tarjeta (Stripe)" };
+let PED = null, filtroPed = "";
+const chipE = (e, o) => (o && e === "pendiente" && o.pagoEstado === "en_proceso" ? `<span class="chip-e pendiente">En revisión</span>` : `<span class="chip-e ${e}">${N_EST[e] || e}</span>`);
+const pesoTxt = n => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
+const fechaCorta = f => new Date(f).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function vPedidos() {
+  return `<div class="cabeza"><div><h1>Pedidos</h1><p>Lo que tus clientes pagan con tarjeta. Se marca «Pagado» solo cuando el banco lo confirma. Los datos de tus clientes solo se ven aquí, con tu PIN.</p></div><button class="btn ghost" data-recargar-ped>Actualizar</button></div><div id="pedidos"><p class="ayuda">Cargando…</p></div>`;
+}
+async function cargarPedidos() {
+  try { PED = await api("/pedidos" + (filtroPed ? "?estado=" + filtroPed : "")); D.pedidosNuevos = PED.nuevos; pintarTabs(); pintarPedidos(); }
+  catch (e) { if (e.message !== "PIN" && $("#pedidos")) $("#pedidos").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function pintarPedidos() {
+  const el = $("#pedidos"); if (!el || !PED) return;
+  const total = PED.total, c = PED.cuenta;
+  if (!total) { el.innerHTML = `<section class="tarjeta" style="text-align:center;padding:34px 18px"><div style="font-size:34px">🧾</div><h2 style="justify-content:center">Aún no hay pedidos</h2><p class="ayuda" style="margin:0">Cuando actives <b>Cobro con tarjeta</b> (Apps) y muestres tus precios, aquí llegan los pedidos que tus clientes paguen.</p><button class="btn p" data-ir-apps style="justify-self:center">Ir a Cobro con tarjeta</button></section>`; return; }
+  el.innerHTML = `<div class="chips" style="margin-bottom:10px">${[["", "Todos", total], ...["pagado", "enviado", "entregado", "pendiente", "cancelado"].map(k => [k, N_EST[k], c[k]])].filter(([k, , n]) => !k || n).map(([k, t, n]) => `<button aria-pressed="${filtroPed === k}" data-fped="${k}">${t} · ${n}</button>`).join("")}</div>
+  <div class="peds">${PED.pedidos.length ? PED.pedidos.map(o => `<button class="ped ${o.visto ? "" : "nuevo"}" data-pedido="${esc(o.id)}">
+    <span class="l1"><span class="id">${esc(o.id)}</span>${chipE(o.estado, o)}${o.visto ? "" : `<span class="punto-nuevo">Nuevo</span>`}${o.prueba ? `<span class="tag prueba">Prueba</span>` : ""}</span>
+    <span class="tot">${pesoTxt(o.total)}<small>${esc(fechaCorta(o.fecha))}</small></span>
+    <span class="quien">${esc(o.cliente.nombre)} · ${(n => n + (o.items.some(i => i.unidad === "caja") ? (n === 1 ? " caja" : " cajas") : (n === 1 ? " pza" : " pzas")))(o.items.reduce((a, i) => a + i.cantidad, 0))} · ${o.cliente.entrega === "envio" ? "Envío" : "Recoge"} · ${N_MET[o.metodo] || ""}</span></button>`).join("") : `<p class="ayuda" style="text-align:center;padding:20px 0">No hay pedidos con ese filtro.</p>`}</div>
+  ${total > PED.pedidos.length && !filtroPed ? `<p class="ayuda" style="text-align:center">Se muestran los ${PED.pedidos.length} más nuevos.</p>` : ""}`;
+}
+function htmlPedido(o) {
+  const tel = String(o.cliente.telefono || ""), waTel = tel.length === 10 ? "52" + tel : tel, nom = B.negocio.nombre;
+  const msg = `Hola ${o.cliente.nombre}, te escribimos de ${nom} por tu pedido ${o.id}${o.estado === "pagado" ? " (pago recibido ✅)" : ""}.`;
+  return `<div class="hoja-cab"><h2>Pedido ${esc(o.id)}</h2>${chipE(o.estado, o)}</div>
+  <div class="hoja-cuerpo det">
+    ${o.prueba ? `<div class="aviso-caja amar"><span>🧪</span><span>Pedido de <b>prueba</b>: se pagó con una clave de prueba, no hubo dinero real.</span></div>` : ""}
+    ${o.pagoTardio ? `<div class="aviso-caja amar"><span>⚠️</span><span>Este pedido lo habías cancelado, pero el cliente <b>sí pagó</b> después. Revísalo con él.</span></div>` : ""}
+    <div class="bloque"><h3>Lo que pidió</h3>${o.items.map(i => `<div class="ln"><b>${i.cantidad} ${i.unidad === "caja" ? (i.cantidad === 1 ? "caja" : "cajas") : "×"} ${esc(i.nombre)}</b><small>${[i.variante, i.unidad === "caja" ? `${i.piezas || 1} pzas por caja` : "", pesoTxt(i.precio) + (i.unidad === "caja" ? " la caja" : " c/u")].filter(Boolean).map(esc).join(" · ")}</small><span>${pesoTxt(i.subtotal)}</span></div>`).join("")}
+      <div class="totd"><span>Total ${o.estado === "pendiente" || o.estado === "cancelado" ? "" : "pagado"}</span><b>${pesoTxt(o.total)}</b></div></div>
+    <div class="bloque"><h3>Cliente y entrega</h3><dl><dt>Nombre</dt><dd>${esc(o.cliente.nombre)}</dd><dt>Teléfono</dt><dd><a href="tel:${esc(tel)}">${esc(tel)}</a></dd><dt>Entrega</dt><dd>${o.cliente.entrega === "envio" ? "Envío a domicilio" : "Recoge en tienda"}</dd>${o.cliente.direccion ? `<dt>Dirección</dt><dd>${esc(o.cliente.direccion)}</dd>` : ""}${o.cliente.nota ? `<dt>Nota</dt><dd>${esc(o.cliente.nota)}</dd>` : ""}</dl></div>
+    <div class="bloque"><h3>Pago</h3><dl><dt>Forma</dt><dd>${N_MET[o.metodo] || esc(o.metodo)}</dd><dt>Pedido</dt><dd>${esc(fechaCorta(o.fecha))}</dd>${o.pago ? `<dt>Pagado</dt><dd>${esc(fechaCorta(o.pago.fecha))}</dd><dt>Folio del pago</dt><dd style="font-family:ui-monospace,monospace;font-size:13px">${esc(o.pago.id)}</dd>` : `<dt>Estado</dt><dd>${o.pagoEstado === "en_proceso" ? "En revisión del banco" : o.pagoEstado === "rechazado" ? "Rechazado" : o.pagoEstado === "expirado" ? "La liga venció" : "Aún sin pago"}</dd>`}</dl></div>
+    <div class="bloque"><h3>Historial</h3><ul class="hist">${(o.historial || []).map(h => `<li>${chipE(h.estado)}<time>${esc(fechaCorta(h.fecha))}</time></li>`).join("")}</ul></div>
+    ${(SIGUE[o.estado] || []).length || o.estado === "pendiente" ? `<div class="fila-btn">${(SIGUE[o.estado] || []).map(([e, t]) => `<button class="btn ${e === "cancelado" ? "mal" : "p"} chico" data-estado-ped="${e}" data-id="${esc(o.id)}">${t}</button>`).join("")}${o.estado === "pendiente" ? `<button class="btn ghost chico" data-revisar-ped="${esc(o.id)}">Revisar pago con el banco</button>` : ""}</div>` : ""}
+    <p class="err" id="ped-err"></p>
+  </div>
+  <div class="hoja-pie"><button class="btn ghost" data-cerrar>Cerrar</button>${tel ? `<a class="btn" style="background:#1fa855;border-color:#1fa855;color:#fff" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(waTel)}?text=${encodeURIComponent(msg)}">WhatsApp al cliente</a>` : ""}</div>`;
+}
+async function abrirPedido(id) {
+  const o = PED && PED.pedidos.find(x => x.id === id); if (!o) return;
+  abrirDlg(htmlPedido(o));
+  if (!o.visto) { try { const r = await api("/pedidos/" + id, { method: "PATCH", json: { visto: true } }); actualizarPed(r); } catch {} }
+}
+function actualizarPed(r) {
+  const i = PED.pedidos.findIndex(x => x.id === r.pedido.id);
+  if (i >= 0) { const antes = PED.pedidos[i].estado; PED.pedidos[i] = r.pedido; if (antes !== r.pedido.estado) { PED.cuenta[antes]--; PED.cuenta[r.pedido.estado] = (PED.cuenta[r.pedido.estado] || 0) + 1; } }
+  PED.nuevos = r.nuevos; D.pedidosNuevos = r.nuevos; pintarTabs(); if (tab === "pedidos") pintarPedidos();
+}
+document.addEventListener("click", async e => {
+  const f = e.target.closest("[data-fped]"); if (f) { filtroPed = f.dataset.fped; cargarPedidos(); return; }
+  const p = e.target.closest("[data-pedido]"); if (p) { abrirPedido(p.dataset.pedido); return; }
+  if (e.target.closest("[data-recargar-ped]")) { cargarPedidos().then(() => aviso("Pedidos al día")); return; }
+  if (e.target.closest("[data-ir-apps]")) { tab = "apps"; pintarTabs(); pintar(); setTimeout(() => $("#cobro")?.scrollIntoView({ behavior: "smooth" }), 80); return; }
+  const es = e.target.closest("[data-estado-ped]");
+  if (es) {
+    const id = es.dataset.id, nuevo = es.dataset.estadoPed;
+    if (nuevo === "cancelado" && !(await confirmar("¿Cancelar este pedido?", "Úsalo si el cliente ya no lo quiere. Si después llega su pago, el pedido aparece otra vez como pagado.", "Cancelar pedido"))) { abrirPedido(id); return; }
+    try { const r = await api("/pedidos/" + id, { method: "PATCH", json: { estado: nuevo } }); actualizarPed(r); abrirDlg(htmlPedido(r.pedido)); aviso("Pedido " + N_EST[nuevo].toLowerCase()); }
+    catch (er) { if (er.message !== "PIN") { const x = $("#ped-err"); if (x) x.textContent = er.message; else aviso(er.message, true); } }
+    return;
+  }
+  const rv = e.target.closest("[data-revisar-ped]");
+  if (rv) {
+    rv.disabled = true; rv.textContent = "Revisando…";
+    try { const r = await api("/pedidos/" + rv.dataset.revisarPed + "/revisar", { method: "POST" }); actualizarPed(r); abrirDlg(htmlPedido(r.pedido)); aviso(r.pedido.estado === "pagado" ? "¡Pago confirmado!" : "El banco aún no confirma el pago"); }
+    catch (er) { if (er.message !== "PIN") aviso(er.message, true); rv.disabled = false; rv.textContent = "Revisar pago con el banco"; }
+  }
+});
 
 /* ---------- NÚMEROS ---------- */
 function vNumeros() { return `<div class="cabeza"><div><h1>Números</h1><p>Cuánta gente ve tu tienda y te escribe. Solo contamos visitas: nunca datos personales.</p></div></div><div id="numeros"><p class="ayuda">Cargando…</p></div>`; }
