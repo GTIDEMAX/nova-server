@@ -65,12 +65,117 @@ function vistaProducto(p, conActivo) {
 }
 function catalogo(t, todo) {
   const prods = (t.productos || []).filter((p) => todo || p.activo !== false).sort((a, b) => a.orden - b.orden);
-  return { tienda: vistaTienda(t), productos: prods.map((p) => vistaProducto(p, todo)) };
+  const r = { tienda: vistaTienda(t), productos: prods.map((p) => vistaProducto(p, todo)), diseno: t.diseno || {} };
+  if (todo) r.disenoAnterior = t.disenoAnterior || null;
+  return r;
+}
+
+// ---------- diseño: lo que el dueño elige en "Personalizar" (solo opciones de la lista) ----------
+const DISENO = {
+  menu: ['pantalla', 'barra', 'lateral', 'desplegable', 'flotante'],
+  paleta: ['fuego', 'neon', 'oro', 'lima'],
+  entrada: ['caja', 'sonido', 'ninguna'],
+  secciones: ['aviso', 'carrusel', 'lineas', 'catalogo', 'pasos', 'visitanos', 'banner'],
+  textos: { titulo: 60, subtitulo: 120, aviso: 3000, promo: 140 },
+};
+const MAX_DISENO = 32 * 1024;
+const esObjeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+// Texto plano: sin caracteres de control ni marcas de dirección; el aviso conserva sus renglones
+function textoPlano(v, multilinea) {
+  let s = String(v).normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u2028\u2029]/g, '');
+  if (multilinea) {
+    s = s.replace(/\t/g, ' ').replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '');
+    s = s.split('\n').map((l) => l.replace(/ +$/, '')).join('\n').replace(/\n{3,}/g, '\n\n');
+  } else s = s.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/ {2,}/g, ' ');
+  return s.trim();
+}
+// Devuelve { diseno } limpio o { error }. Cualquier llave o valor fuera de la lista se rechaza.
+function validarDiseno(b, t) {
+  if (!esObjeto(b)) return { error: 'El diseño debe ser un objeto' };
+  const d = {};
+  for (const k of Object.keys(b)) {
+    const v = b[k];
+    if (k === 'menu' || k === 'paleta' || k === 'entrada') {
+      if (!DISENO[k].includes(v)) return { error: `Opción no válida en ${k}` };
+      d[k] = v;
+    } else if (k === 'promo') {
+      if (typeof v !== 'boolean') return { error: 'promo debe ser true o false' };
+      d.promo = v;
+    } else if (k === 'textos') {
+      if (!esObjeto(v)) return { error: 'textos debe ser un objeto' };
+      const tx = {};
+      for (const [c, val] of Object.entries(v)) {
+        if (!(c in DISENO.textos)) return { error: `Texto no permitido: ${c}` };
+        if (typeof val !== 'string') return { error: `El texto ${c} debe ser texto` };
+        const limpio = textoPlano(val, c === 'aviso');
+        if ([...limpio].length > DISENO.textos[c]) return { error: `El texto ${c} pasa de ${DISENO.textos[c]} caracteres` };
+        if (limpio) tx[c] = limpio;
+      }
+      if (Object.keys(tx).length) d.textos = tx;
+    } else if (k === 'portada') {
+      if (!Array.isArray(v) || v.length > 3) return { error: 'La portada lleva hasta 3 productos' };
+      const ids = new Set((t.productos || []).map((p) => p.id));
+      if (!v.every((x) => typeof x === 'string' && ids.has(x)) || new Set(v).size !== v.length) return { error: 'La portada solo puede usar productos de tu tienda' };
+      d.portada = [...v];
+    } else if (k === 'secciones') {
+      if (!Array.isArray(v) || v.length > DISENO.secciones.length) return { error: 'Secciones no válidas' };
+      const vistas = new Set(), out = [];
+      for (const x of v) {
+        if (!esObjeto(x) || Object.keys(x).some((c) => c !== 'k' && c !== 'visible')) return { error: 'Secciones no válidas' };
+        if (!DISENO.secciones.includes(x.k) || vistas.has(x.k) || typeof x.visible !== 'boolean') return { error: 'Sección no válida' };
+        vistas.add(x.k); out.push({ k: x.k, visible: x.visible });
+      }
+      d.secciones = out;
+    } else return { error: `Opción no permitida: ${k}` };
+  }
+  return { diseno: d };
+}
+// La página llega con su tienda y su diseño ya puestos (sin parpadeo). El JSON va inerte y con < > & escapados.
+// En la liga de Render se pide a los buscadores no indexarla; en el dominio propio no.
+function conConfig(html, t, enDominio) {
+  const cfg = { slug: t.slug, dominio: !!enDominio, diseno: t.diseno || {} };
+  const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const extra = (enDominio ? '' : '<meta name="robots" content="noindex">\n') + `<script id="tienda-cfg" type="application/json">${json}</script>\n`;
+  return html.replace('</head>', extra + '</head>');
+}
+
+// ---------- dominio propio (ej. ventasdetodoleal.com): la tienda se ve sola, sin nada más del servidor ----------
+const RE_DOMINIO = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+function porDominio(host) {
+  if (!host) return null;
+  return lista().find((t) => t.dominio && (t.dominio === host || (t.www !== false && 'www.' + t.dominio === host))) || null;
+}
+// Valida el dominio que se escribe en el panel; devuelve { dominio } o { error }
+function validarDominio(v, t) {
+  if (v === null || v === '') return { dominio: null };
+  if (typeof v !== 'string') return { error: 'Dominio no válido' };
+  let d = v.trim().toLowerCase().replace(/\.$/, '');
+  if (d.startsWith('www.')) d = d.slice(4);
+  if (!RE_DOMINIO.test(d)) return { error: 'Escribe solo el dominio, por ejemplo ventasdetodoleal.com' };
+  const propio = String(process.env.RENDER_EXTERNAL_HOSTNAME || '').toLowerCase();
+  if (d === 'localhost' || d.endsWith('.onrender.com') || (propio && (d === propio || 'www.' + d === propio))) return { error: 'Ese dominio no se puede usar para la tienda' };
+  if (lista().some((x) => x !== t && x.dominio && (x.dominio === d))) return { error: 'Ese dominio ya lo usa otra tienda' };
+  return { dominio: d };
+}
+function noEncontrado(res) {
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('No encontrado');
+}
+// En el dominio propio solo existen: la tienda (/), el modo dueño (/admin), su API y sus fotos. Todo lo demás: 404.
+async function atenderDominio(req, res, ruta, t) {
+  if (ruta === '/' || ruta === '/admin' || ruta === '/admin/') return servirPagina(req, res, '/tienda/' + t.slug + (ruta === '/' ? '' : '/admin'), true);
+  const pre = '/api/tienda/' + t.slug;
+  if (ruta === pre || ruta.startsWith(pre + '/')) return manejarAPI(req, res, ruta);
+  if (ruta.startsWith('/tienda-foto/')) {
+    const archivoId = ruta.slice('/tienda-foto/'.length);
+    if ((t.productos || []).some((p) => p.archivoId === archivoId)) return servirFoto(req, res, ruta);
+  }
+  return noEncontrado(res);
 }
 // Para el panel (detras de PANEL_PASSWORD)
 function vistaPanel(t) {
   return { slug: t.slug, nombre: t.nombre, completo: t.completo, pin: t.pin, empresaId: t.empresaId || null, whatsapp: t.whatsapp, direccion: t.direccion,
-    productos: (t.productos || []).length, url: '/tienda/' + t.slug, admin: '/tienda/' + t.slug + '/admin' };
+    productos: (t.productos || []).length, url: '/tienda/' + t.slug, admin: '/tienda/' + t.slug + '/admin', dominio: t.dominio || null, www: t.www !== false };
 }
 
 const pinNuevo = () => String(crypto.randomInt(0, 1e6)).padStart(6, '0');
@@ -171,19 +276,19 @@ function borradoresProducto(t, p) {
 }
 
 // ---------- rutas publicas: pagina y fotos ----------
-function servirPagina(req, res, ruta) {
+function servirPagina(req, res, ruta, enDominio) {
   const m = /^\/tienda\/([a-z0-9-]+)(\/admin)?\/?$/.exec(ruta);
   if (!m || !porSlug(m[1]) || !['GET', 'HEAD'].includes(req.method)) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('Tienda no encontrada');
   }
-  fs.readFile(PAGINA, (err, html) => {
+  fs.readFile(PAGINA, 'utf8', (err, html) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('No encontrado');
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(req.method === 'HEAD' ? undefined : html);
+    res.end(req.method === 'HEAD' ? undefined : conConfig(html, porSlug(m[1]), enDominio));
   });
 }
 
@@ -209,11 +314,31 @@ async function manejarAPI(req, res, ruta) {
   if (!accion && req.method === 'GET') return enviar(res, 200, catalogo(t, false));
 
   // De aqui en adelante, solo el dueno con su PIN
-  if (!['entrar', 'productos', 'todo'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
+  if (!['entrar', 'productos', 'todo', 'diseno'].includes(accion)) return enviar(res, 404, { error: 'Ruta no encontrada' });
   if (!verificarPin(req, res, t)) return;
 
   if (accion === 'entrar' && !pid && req.method === 'POST') return enviar(res, 200, { ok: true });
   if (accion === 'todo' && !pid && req.method === 'GET') return enviar(res, 200, catalogo(t, true));
+
+  // Publicar el diseño (o deshacer: vuelve al que estaba publicado antes)
+  if (accion === 'diseno' && !pid && req.method === 'PATCH') {
+    if (+req.headers['content-length'] > MAX_DISENO) return enviar(res, 413, { error: 'Demasiado contenido' });
+    const crudo = await leerHasta(req, MAX_DISENO);
+    if (!crudo) return enviar(res, 413, { error: 'Demasiado contenido' });
+    let body;
+    try { body = JSON.parse(crudo.toString('utf8') || '{}'); } catch (e) { return enviar(res, 400, { error: 'JSON no válido' }); }
+    if (esObjeto(body) && Object.keys(body).length === 1 && body.deshacer === true) {
+      if (!t.disenoAnterior) return enviar(res, 400, { error: 'No hay cambios para deshacer' });
+      [t.diseno, t.disenoAnterior] = [t.disenoAnterior, t.diseno || {}];
+    } else {
+      const v = validarDiseno(body, t);
+      if (v.error) return enviar(res, 400, { error: v.error });
+      t.disenoAnterior = t.diseno || {};
+      t.diseno = v.diseno;
+    }
+    guardar();
+    return enviar(res, 200, { diseno: t.diseno, anterior: t.disenoAnterior });
+  }
 
   if (accion === 'productos' && !pid && req.method === 'POST') {
     const q = new URLSearchParams(req.url.split('?')[1] || '');
@@ -304,6 +429,20 @@ function manejarPanel(req, res, partes, body) {
       if (w.length < 10 || w.length > 13) return enviar(res, 400, { error: 'WhatsApp no válido' });
       cambios.whatsapp = w.length === 10 ? '52' + w : w;
     }
+    if (body.dominio !== undefined) {
+      const v = validarDominio(body.dominio, t);
+      if (v.error) return enviar(res, 400, { error: v.error });
+      cambios.dominio = v.dominio;
+    }
+    if (body.www !== undefined) {
+      if (typeof body.www !== 'boolean') return enviar(res, 400, { error: 'www debe ser true o false' });
+      cambios.www = body.www;
+    }
+    if (body.diseno !== undefined) {
+      if (body.diseno !== null && !(esObjeto(body.diseno) && !Object.keys(body.diseno).length)) return enviar(res, 400, { error: 'Desde el panel solo se puede reiniciar el diseño' });
+      cambios.disenoAnterior = t.diseno || {};
+      cambios.diseno = {};
+    }
     if (body.direccion !== undefined) {
       const d = String(body.direccion).trim().slice(0, 200);
       if (!d) return enviar(res, 400, { error: 'Escribe la dirección' });
@@ -348,4 +487,4 @@ async function sembrarTodas() {
   }
 }
 
-module.exports = { servirPagina, servirFoto, manejarAPI, manejarPanel, sembrar, textoProducto, CATEGORIAS };
+module.exports = { servirPagina, servirFoto, manejarAPI, manejarPanel, sembrar, textoProducto, validarDiseno, validarDominio, porDominio, atenderDominio, CATEGORIAS };

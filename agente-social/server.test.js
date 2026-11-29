@@ -353,7 +353,7 @@ test('tienda: /api/tiendas es solo para el panel', async () => {
   assert.equal((await fetch(sinClave + '/api/tiendas')).status, 503);
   const [t] = await api('/api/tiendas');
   assert.deepEqual(t, { slug: 'vtl', nombre: 'VTL', completo: 'Ventas de Todo Leal', pin: t.pin, empresaId: null, whatsapp: '525539986380',
-    direccion: 'Plaza Uruguay 17, piso 2, local 215, Centro, CDMX', productos: 30, url: '/tienda/vtl', admin: '/tienda/vtl/admin' });
+    direccion: 'Plaza Uruguay 17, piso 2, local 215, Centro, CDMX', productos: 30, url: '/tienda/vtl', admin: '/tienda/vtl/admin', dominio: null, www: true });
   assert.match(t.pin, /^\d{6}$/);
   const patch = (body, ct = 'application/json') => fetch(base + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': ct }, body: JSON.stringify(body) });
   assert.equal((await patch({ pin: '12a4' })).status, 400);
@@ -456,6 +456,7 @@ test('tienda: demasiados PIN equivocados desde una IP responden 429', async () =
   assert.equal((await dueno('/entrar', { method: 'POST', pin: 'x', ip })).status, 429);
   assert.equal((await dueno('/entrar', { method: 'POST', pin, ip })).status, 429, 'ni con el PIN correcto mientras dure el bloqueo');
   assert.equal((await dueno('/productos?nombre=a&cat=arcade', { method: 'POST', pin, ip, body: JPG, ct: 'image/jpeg' })).status, 429);
+  assert.equal((await dueno('/diseno', { method: 'PATCH', pin, ip, body: '{"menu":"barra"}', ct: 'application/json' })).status, 429, 'el diseño también respeta el bloqueo');
   assert.equal((await dueno('/entrar', { method: 'POST', pin, ip: '198.51.100.7' })).status, 200, 'otra IP sigue entrando');
   assert.equal((await fetch(base + '/api/tienda/vtl', { headers: { 'x-forwarded-for': ip } })).status, 200, 'el catálogo público no se bloquea');
 });
@@ -541,4 +542,143 @@ test('nueva con fotos: borrador de carrusel, fotos en orden, tipo editable; TikT
   assert.deepEqual(h.imagenes, [p.imagenes[1]]);
   assert.equal((await api('/api/publicaciones/' + id, 'PATCH', { formato: 'otro' })).formato, 'historia');
   assert.ok((await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['tiktok'], formato: 'historia' })).error);
+});
+
+// ---------- Tienda: diseño que elige el dueño ("Personalizar") ----------
+test('tienda: el diseño solo acepta opciones de la lista y queda listo para deshacer', async () => {
+  const pin = await pinVTL();
+  const publico = async () => (await fetch(base + '/api/tienda/vtl')).json();
+  const inicio = await publico();
+  assert.deepEqual(inicio.diseno, {}, 'sin diseño la tienda se ve como siempre');
+  assert.deepEqual(Object.keys(inicio).sort(), ['diseno', 'productos', 'tienda']);
+  const ids = inicio.productos.map((p) => p.id);
+  const ip = '192.0.2.' + (10 + Math.floor(Math.random() * 200)); // su propia IP: no choca con los PIN malos de otras pruebas
+  const guardarD = (body, p = pin) => dueno('/diseno', { method: 'PATCH', pin: p, ip, body: typeof body === 'string' ? body : JSON.stringify(body), ct: 'application/json' });
+
+  assert.equal((await guardarD({ menu: 'barra' }, 'mal')).status, 401);
+  assert.equal((await dueno('/diseno', { method: 'PATCH', ip, body: '{}' })).status, 401);
+  for (const malo of [
+    { menu: 'hamburguesa' }, { paleta: 'rosa' }, { entrada: 'video' }, { fuentes: 'comic' }, { color: '#f00' },
+    { promo: 'si' }, { textos: 'hola' }, { textos: { titulo: 'x'.repeat(61) } }, { textos: { subtitulo: 'x'.repeat(121) } },
+    { textos: { promo: 'x'.repeat(141) } }, { textos: { aviso: 'x'.repeat(3001) } }, { textos: { pie: 'hola' } }, { textos: { titulo: 5 } },
+    { portada: ['no-existe'] }, { portada: ids.slice(0, 4) }, { portada: [ids[0], ids[0]] }, { portada: ids[0] },
+    { secciones: [{ k: 'tienda', visible: true }] }, { secciones: [{ k: 'aviso', visible: 'si' }] }, { secciones: [{ k: 'aviso', visible: true }, { k: 'aviso', visible: false }] },
+    { secciones: [{ k: 'aviso', visible: true, color: 'rojo' }] }, { secciones: 'aviso' }, [], 'texto', null,
+  ]) assert.equal((await guardarD(malo)).status, 400, JSON.stringify(malo).slice(0, 80));
+  assert.equal((await guardarD('{no es json')).status, 400);
+  const enorme = await guardarD({ textos: { aviso: 'x'.repeat(40 * 1024) } }).catch((e) => e);
+  if (!(enorme instanceof Error)) assert.equal(enorme.status, 413);
+
+  const d1 = { menu: 'desplegable', paleta: 'neon', entrada: 'sonido', promo: true, portada: ids.slice(0, 3),
+    secciones: [{ k: 'catalogo', visible: true }, { k: 'aviso', visible: true }, { k: 'pasos', visible: false }],
+    textos: { titulo: '  Hola\u0000\u0007 Centro‮  ', subtitulo: 'Mayoreo\nfino', aviso: '📢 AVISO\r\n\r\n\r\n\r\nLínea 2\u0001\t', promo: '' } };
+  const r1 = await guardarD(d1);
+  assert.equal(r1.status, 200);
+  const j1 = await r1.json();
+  assert.deepEqual(j1.diseno.textos, { titulo: 'Hola Centro', subtitulo: 'Mayoreo fino', aviso: '📢 AVISO\n\nLínea 2' }, 'texto plano sin caracteres de control; el aviso conserva renglones');
+  assert.deepEqual(j1.anterior, {});
+  assert.equal((await publico()).diseno.menu, 'desplegable', 'los clientes ven el diseño publicado');
+  assert.deepEqual((await (await dueno('/todo', { pin, ip })).json()).disenoAnterior, {});
+
+  // un texto con <script> se guarda tal cual como texto y la página lo trae inerte
+  const xss = '<script>alert(1)</script>&" ';
+  assert.equal((await guardarD({ ...d1, textos: { titulo: xss.slice(0, 60) } })).status, 200);
+  assert.equal((await publico()).diseno.textos.titulo, xss.replace(' ', '').slice(0, 60));
+  const html = await (await fetch(base + '/tienda/vtl')).text();
+  assert.ok(!html.includes('<script>alert'), 'la página no inyecta la etiqueta');
+  assert.ok(html.includes('\\u003cscript\\u003ealert(1)\\u003c/script\\u003e\\u0026'), 'va escapado dentro del JSON');
+  assert.match(html, /<script id="tienda-cfg" type="application\/json">\{"slug":"vtl","dominio":false,/);
+
+  // deshacer: vuelve al publicado antes (y deshacer otra vez lo regresa)
+  const r3 = await (await guardarD({ deshacer: true })).json();
+  assert.equal(r3.diseno.textos.titulo, 'Hola Centro');
+  assert.equal(r3.anterior.textos.titulo, xss.replace(' ', '').slice(0, 60));
+  assert.equal((await guardarD({ deshacer: true, menu: 'barra' })).status, 400, 'deshacer no se mezcla con cambios');
+  // volver a como estaba: publicar {} y el anterior queda para deshacer
+  const r4 = await (await guardarD({})).json();
+  assert.deepEqual(r4.diseno, {});
+  assert.equal(r4.anterior.menu, 'desplegable');
+
+  // desde el panel solo se puede reiniciar
+  const panel = (body) => fetch(base + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  await guardarD({ paleta: 'oro' });
+  assert.equal((await panel({ diseno: { paleta: 'lima' } })).status, 400);
+  assert.equal((await panel({ diseno: {} })).status, 200);
+  assert.deepEqual((await publico()).diseno, {});
+  assert.equal((await (await dueno('/todo', { pin, ip })).json()).disenoAnterior.paleta, 'oro');
+});
+
+// ---------- Tienda: dominio propio (la tienda sola, sin nada del panel) ----------
+const http = require('node:http');
+function conHost(ruta, host, { method = 'GET', headers = {}, body } = {}) {
+  return new Promise((ok, mal) => {
+    const u = new URL(base + ruta);
+    const r = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search, method, headers: { host, ...headers } }, (res) => {
+      const trozos = []; res.on('data', (c) => trozos.push(c)); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: Buffer.concat(trozos) }));
+    });
+    r.on('error', mal); if (body) r.write(body); r.end();
+  });
+}
+
+test('tienda: el dominio se valida y no se repite entre tiendas', async () => {
+  const panel = (body) => fetch(base + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  for (const malo of ['https://ventasdetodoleal.com', 'ventas de todo leal.com', 'ab', '-vtl.com', 'vtl-.com', 'vtl..com', 'vtl.com/admin', 'mi-app.onrender.com', 'localhost', '127.0.0.1', 'vtl.c0m.1', 123, true])
+    assert.equal((await panel({ dominio: malo })).status, 400, String(malo));
+  assert.equal((await panel({ www: 'si' })).status, 400);
+  const r = await (await panel({ dominio: '  WWW.VentasDeTodoLeal.com. ', www: true })).json();
+  assert.equal(r.dominio, 'ventasdetodoleal.com', 'se guarda en minúsculas y sin www');
+  assert.equal(r.www, true);
+  assert.equal((await panel({ dominio: null })).status, 200);
+  assert.equal((await api('/api/tiendas'))[0].dominio, null);
+
+  // único entre tiendas (se revisa directo, con dos tiendas en memoria)
+  const tienda = require('./tienda');
+  const store = require('./store');
+  const a = { slug: 'a', dominio: 'tiendaa.mx', productos: [] }, b = { slug: 'b', productos: [] };
+  store.estado.tiendas.push(a, b);
+  assert.match(tienda.validarDominio('tiendaa.mx', b).error, /otra tienda/);
+  assert.match(tienda.validarDominio('www.TiendaA.mx', b).error, /otra tienda/);
+  assert.equal(tienda.validarDominio('tiendaa.mx', a).dominio, 'tiendaa.mx', 'la misma tienda puede volver a guardarlo');
+  assert.equal(tienda.porDominio('www.tiendaa.mx'), a);
+  a.www = false;
+  assert.equal(tienda.porDominio('www.tiendaa.mx'), null, 'sin la variante www');
+  store.estado.tiendas.length = 0;
+});
+
+test('tienda: en su dominio solo existe la tienda; todo lo demás es 404', async () => {
+  const pin = await pinVTL();
+  const panel = (body) => fetch(base + '/api/tiendas/vtl', { method: 'PATCH', headers: { ...auth(CLAVE), 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await panel({ dominio: 'ventasdetodoleal.com' })).status, 200);
+  const H = 'ventasdetodoleal.com', xff = { 'x-forwarded-for': '192.0.2.250' };
+  try {
+    for (const [ruta, host] of [['/', H], ['/admin', H], ['/', 'www.' + H + ':443'], ['/admin/', 'VentasDeTodoLeal.com']]) {
+      const r = await conHost(ruta, host);
+      assert.equal(r.status, 200, ruta + ' ' + host);
+      const html = r.body.toString();
+      assert.match(html, /<script id="tienda-cfg" type="application\/json">\{"slug":"vtl","dominio":true,/);
+      assert.ok(!/noindex/.test(html), 'el dominio propio sí se puede indexar');
+      assert.ok(!/onrender\.com/.test(html), 'la página no menciona el host de Render');
+    }
+    const cat = await conHost('/api/tienda/vtl', H);
+    assert.equal(cat.status, 200);
+    const { productos } = JSON.parse(cat.body);
+    assert.equal((await conHost(productos[0].foto, H)).status, 200, 'sus fotos sí');
+    assert.equal((await conHost('/api/tienda/vtl/entrar', H, { method: 'POST', headers: { 'x-tienda-pin': pin, ...xff } })).status, 200, 'el modo dueño funciona');
+    assert.equal((await conHost('/api/tienda/vtl/diseno', H, { method: 'PATCH', headers: { 'x-tienda-pin': pin, 'content-type': 'application/json', ...xff }, body: '{}' })).status, 200);
+    const v = await (await fetch(base + '/api/videos', { method: 'POST', headers: { ...auth(CLAVE), 'content-type': 'video/mp4' }, body: crypto.randomBytes(2000) })).json();
+    for (const ruta of ['/api/tienda/otra', '/api/tienda/vtlx', '/api/tienda/vtl%2F..', '/api/estado', '/api/tiendas', '/index.html', '/app.js', '/tienda/vtl', '/tienda/vtl/admin',
+      '/webhook/whatsapp', '/feed/x', '/widget/x', '/uploads/x.png', '/tienda-foto/tf-nada', '/tienda-foto/' + v.video.archivo, '/api/bot/estado', '/x']) {
+      const r = await conHost(ruta, H, { headers: auth(CLAVE) });
+      assert.equal(r.status, 404, ruta);
+      assert.equal(r.body.toString(), 'No encontrado', 'el error no revela nada: ' + ruta);
+    }
+    // el host de Render sigue igual
+    const enRender = await (await fetch(base + '/tienda/vtl')).text();
+    assert.match(enRender, /<meta name="robots" content="noindex">/);
+    assert.equal((await fetch(base + '/api/estado')).status, 401);
+    assert.equal((await fetch(base + '/api/estado', { headers: auth(CLAVE) })).status, 200);
+  } finally {
+    assert.equal((await panel({ dominio: null })).status, 200);
+  }
+  assert.equal((await conHost('/', H)).status, 401, 'sin dominio ese host vuelve a ser el servidor normal');
 });

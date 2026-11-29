@@ -813,9 +813,16 @@ function pintarTiendas(tiendas) {
       <label>PIN del dueño</label><div class="flex-b"><b style="font-size:17px;letter-spacing:2px">${esc(t.pin)}</b><button class="btn sec mini b-pin">Cambiar PIN</button></div>
       <label>Anunciar productos nuevos en</label>
       <select class="t-emp"><option value="">— No anunciar —</option>${S.empresas.map((e) => `<option value="${e.id}" ${e.id === t.empresaId ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
+      <label>Dominio propio (opcional) — tus clientes nunca ven la liga de Render</label>
+      <div class="flex-b"><input class="t-dom" placeholder="ventasdetodoleal.com" value="${esc(t.dominio || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn sec mini b-dom">Guardar</button></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" class="t-www" ${t.www ? 'checked' : ''} style="width:auto"> También abre con www.</label>
+      ${t.dominio ? `<div class="flex-b"><a class="muted" href="https://${esc(t.dominio)}/" target="_blank" rel="noopener" style="word-break:break-all">https://${esc(t.dominio)}/</a><button class="btn sec mini" data-copiar-abs="https://${esc(t.dominio)}/">Copiar</button></div>
+      <div class="muted" style="font-size:13px">Modo dueño en tu dominio: https://${esc(t.dominio)}/admin</div>` : ''}
+      <label>Diseño de la tienda</label>
+      <div class="flex-b"><span class="muted" style="font-size:13px">El dueño lo cambia en su tienda con 🎨 Personalizar.</span><button class="btn sec mini b-dis">Volver al diseño original</button></div>
     </div>`);
-    card.querySelectorAll('[data-copiar]').forEach((b) => (b.onclick = () => {
-      const txt = location.origin + b.dataset.copiar;
+    card.querySelectorAll('[data-copiar],[data-copiar-abs]').forEach((b) => (b.onclick = () => {
+      const txt = b.dataset.copiarAbs || location.origin + b.dataset.copiar;
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Liga copiada'), () => prompt('Copia la liga:', txt));
       else prompt('Copia la liga:', txt);
     }));
@@ -829,6 +836,18 @@ function pintarTiendas(tiendas) {
       const empresaId = ev.target.value || null;
       try { await api('/api/tiendas/' + t.slug, { method: 'PATCH', body: JSON.stringify({ empresaId }) }); toast(empresaId ? 'Los productos nuevos llegarán a Hoy para aprobar' : 'Ya no se anuncian los productos nuevos'); }
       catch (err) { toast('⚠️ No se guardó: ' + err.message); renderMas(); }
+    };
+    const guardarDom = async () => {
+      const dominio = $('.t-dom', card).value.trim() || null;
+      try { await api('/api/tiendas/' + t.slug, { method: 'PATCH', body: JSON.stringify({ dominio, www: $('.t-www', card).checked }) }); toast(dominio ? 'Dominio guardado. Agrégalo también en Render (Custom Domains).' : 'Dominio quitado'); renderMas(); }
+      catch (err) { toast('⚠️ No se guardó: ' + err.message); }
+    };
+    $('.b-dom', card).onclick = guardarDom;
+    $('.t-www', card).onchange = () => { if (t.dominio) guardarDom(); };
+    $('.b-dis', card).onclick = async () => {
+      if (!confirm('¿Regresar la tienda de ' + t.nombre + ' a su diseño original? El dueño puede deshacerlo desde Personalizar.')) return;
+      try { await api('/api/tiendas/' + t.slug, { method: 'PATCH', body: JSON.stringify({ diseno: {} }) }); toast('La tienda volvió a su diseño original'); }
+      catch (err) { toast('⚠️ No se pudo: ' + err.message); }
     };
     c.appendChild(card);
   });

@@ -1038,6 +1038,18 @@ function manejarWidget(req, res, ruta) {
 // ---------- servidor ----------
 async function atender(req, res) {
   const ruta = req.url.split('?')[0];
+  // Dominio propio de una tienda (ej. ventasdetodoleal.com): ahí solo existe esa tienda, nada del panel
+  const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
+  const deTienda = tienda.porDominio(host);
+  if (deTienda) {
+    try {
+      await tienda.atenderDominio(req, res, ruta, deTienda);
+    } catch (e) {
+      console.error('[tienda]', e.message);
+      if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Error'); }
+    }
+    return;
+  }
   if (!esPublica(ruta) && !autorizar(req, res)) return;
   // La tienda lee el cuerpo a su manera (la foto llega tal cual, no en JSON)
   if (ruta.startsWith('/api/tienda/')) {
