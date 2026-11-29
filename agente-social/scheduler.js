@@ -7,6 +7,7 @@
 const { estado, guardar } = require('./store');
 const adapters = require('./adapters');
 const recordatorios = require('./recordatorios');
+const revisor = require('./revisor');
 
 const INTERVALO = parseInt(process.env.SCHEDULER_INTERVAL_MS, 10) || 60000; // 1 min por defecto
 const MAX_INTENTOS = 3;
@@ -40,6 +41,15 @@ async function vuelta() {
     cambios = true;
     try {
       const empresa = buscarEmpresa(p.empresaId);
+      // Revisor obligatorio justo antes de publicar: si reprueba, se detiene y queda en "revision"
+      const rev = await revisor.revisar(p, empresa, { publicaciones: estado.publicaciones, base: process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '' });
+      p.revision = rev;
+      if (!rev.aprobado) {
+        p.estado = 'revision';
+        p.ultimoError = revisor.resumen(rev);
+        console.log(`[programador] 🔎 Detenido por el revisor ${p.id}: ${p.ultimoError}`);
+        continue;
+      }
       // Absolutiza la imagen si es una ruta local (Meta exige URL publica completa)
       const base = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || '';
       const pEnvio = p.imagenUrl && p.imagenUrl.startsWith('/') && base ? { ...p, imagenUrl: base + p.imagenUrl } : p;
@@ -53,7 +63,7 @@ async function vuelta() {
       } else {
         p.intentos = (p.intentos || 0) + 1;
         p.ultimoError = resultado.nota || resultado.error || 'Error desconocido';
-        if (resultado.error === 'marca_bloqueada') p.intentos = MAX_INTENTOS; // no tiene caso reintentar
+        if (['marca_bloqueada', 'sin_conexion', 'sin_video', 'carrusel_corto'].includes(resultado.error)) p.intentos = MAX_INTENTOS; // no tiene caso reintentar
         if (p.intentos >= MAX_INTENTOS) {
           p.estado = 'fallido';
           console.log(`[programador] ❌ Fallido ${p.id} tras ${p.intentos} intentos: ${p.ultimoError}`);

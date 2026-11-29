@@ -117,7 +117,17 @@ const FILTRO_IG = [
 ].join(';');
 
 // Deja la foto como la pide Instagram y devuelve la ruta publica de la copia.
-async function prepararInstagram(url) {
+// Historia 9:16 (1080x1920): la foto completa al centro y el resto relleno con ella misma desenfocada
+const FILTRO_HISTORIA = [
+  'format=rgba,split[x][y]',
+  '[x]lutrgb=r=255:g=255:b=255:a=255[blanco]',
+  '[blanco][y]overlay=format=rgb,split[a][b]',
+  '[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,gblur=sigma=40[fondo]',
+  '[b]scale=1080:1920:force_original_aspect_ratio=decrease,setsar=1[frente]',
+  '[fondo][frente]overlay=(W-w)/2:(H-h)/2:format=rgb,format=yuvj420p',
+].join(';');
+
+async function prepararInstagram(url, modo) {
   const original = await leerFoto(url);
   const tipo = formato(original);
   if (!tipo) throw new Error('La foto debe ser JPG, PNG, WEBP o GIF');
@@ -126,7 +136,7 @@ async function prepararInstagram(url) {
     const entrada = path.join(tmp, 'entrada');
     const salida = path.join(tmp, 'salida.jpg');
     fs.writeFileSync(entrada, original);
-    await ffmpeg(['-f', tipo, '-i', entrada, '-filter_complex', FILTRO_IG, '-frames:v', '1', '-q:v', '3', '-map_metadata', '-1', salida]);
+    await ffmpeg(['-f', tipo, '-i', entrada, '-filter_complex', modo === 'historia' ? FILTRO_HISTORIA : FILTRO_IG, '-frames:v', '1', '-q:v', '3', '-map_metadata', '-1', salida]);
     const ruta = '/generated/ig-' + store.id() + '.jpg';
     await store.guardarArchivo(ruta, fs.readFileSync(salida), 'image/jpeg');
     return ruta;

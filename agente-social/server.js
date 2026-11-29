@@ -19,6 +19,7 @@ const recordatorios = require('./recordatorios');
 const spots = require('./spots');
 const tienda = require('./tienda');
 const resultados = require('./resultados');
+const revisor = require('./revisor');
 
 const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -185,16 +186,28 @@ async function manejarAPI(req, res, ruta) {
   if (recurso === 'publicaciones' && !partes[2] && req.method === 'POST') {
     const empresa = buscar('empresas', body.empresaId);
     if (!empresa) return enviarJSON(res, 400, { error: 'Elige la empresa' });
-    const v = body.video || {};
-    if (!/^video-[a-z0-9]+$/.test(v.archivo || '')) return enviarJSON(res, 400, { error: 'Primero sube el video' });
     const redes = (Array.isArray(body.plataformas) ? body.plataformas : []).filter((p) => ['facebook', 'instagram', 'tiktok'].includes(p));
     if (!redes.length) return enviarJSON(res, 400, { error: 'Elige al menos una red' });
     const hashtags = Array.isArray(body.hashtags) ? body.hashtags : [];
-    const creadas = redes.map((plataforma) => ({
-      id: id(), empresaId: empresa.id, plataforma, texto: String(body.texto || ''), hashtags,
-      video: { archivo: v.archivo, tipo: v.tipo || 'video/mp4', bytes: +v.bytes || 0, nombre: v.nombre || 'video.mp4' },
-      estado: 'borrador', creado: new Date().toISOString(),
-    }));
+    const v = body.video;
+    let creadas;
+    if (v) {
+      if (!/^video-[a-z0-9]+$/.test(v.archivo || '')) return enviarJSON(res, 400, { error: 'Primero sube el video' });
+      const formato = body.formato === 'historia' ? 'historia' : 'reel';
+      creadas = redes.map((plataforma) => ({
+        id: id(), empresaId: empresa.id, plataforma, formato, texto: String(body.texto || ''), hashtags,
+        video: { archivo: v.archivo, tipo: v.tipo || 'video/mp4', bytes: +v.bytes || 0, nombre: v.nombre || 'video.mp4' },
+        estado: 'borrador', creado: new Date().toISOString(),
+      }));
+    } else {
+      // Borrador de foto (publicación, historia o carrusel): las fotos se suben después con /foto
+      const formato = ['publicacion', 'historia', 'carrusel'].includes(body.formato) ? body.formato : 'publicacion';
+      creadas = redes.filter((r) => r !== 'tiktok').map((plataforma) => ({
+        id: id(), empresaId: empresa.id, plataforma, formato, texto: String(body.texto || ''), hashtags,
+        imagenUrl: '', imagenes: [], imagenIA: false, estado: 'borrador', fechaProgramada: null, creado: new Date().toISOString(),
+      }));
+      if (!creadas.length) return enviarJSON(res, 400, { error: 'TikTok solo acepta video' });
+    }
     estado.publicaciones.push(...creadas);
     guardar();
     return enviarJSON(res, 201, { publicaciones: creadas });
@@ -257,6 +270,7 @@ async function manejarAPI(req, res, ruta) {
         const foto = idea.foto != null ? fotos[idea.foto] : null;
         return {
           id: id(), empresaId: empresa.id, plataforma: idea.plataforma, texto: idea.texto, hashtags: idea.hashtags,
+          formato: /historia|story/i.test(idea.formato) ? 'historia' : /reel|video/i.test(idea.formato) ? 'reel' : /carrusel|carousel/i.test(idea.formato) ? 'carrusel' : 'publicacion',
           imagenUrl: foto ? foto.url : '', imagenIA: false, estado: 'borrador', fechaProgramada: null,
           idea: { formato: idea.formato, porque: idea.porque, fotoId: foto ? foto.id : null }, creado: new Date().toISOString(),
         };
@@ -530,6 +544,15 @@ async function manejarAPI(req, res, ruta) {
       for (const k of campos) if (typeof body[k] === 'string') e[k] = body[k].trim();
       if (Array.isArray(body.plataformas)) e.plataformas = body.plataformas;
       if (typeof body.autoResponder === 'boolean') e.autoResponder = body.autoResponder;
+      // Reglas del revisor: WhatsApp correcto, catálogo (datos.js de su página) y sucursales reales
+      if (body.revisor && typeof body.revisor === 'object') {
+        const r = body.revisor;
+        e.revisor = {
+          whatsapp: String(r.whatsapp || '').trim().slice(0, 30),
+          catalogoUrl: /^https:\/\//.test(String(r.catalogoUrl || '').trim()) ? String(r.catalogoUrl).trim().slice(0, 300) : '',
+          sucursales: String(r.sucursales || '').trim().slice(0, 300),
+        };
+      }
       guardar();
       return enviarJSON(res, 200, e);
     }
@@ -590,6 +613,27 @@ async function manejarAPI(req, res, ruta) {
     }
   }
 
+  // ----- Revisor: una publicación (guarda el resultado, no cambia su estado) o todas las programadas (solo lectura) -----
+  if (recurso === 'revisar' && req.method === 'POST') {
+    const ctx = { publicaciones: estado.publicaciones, base: baseDeReq(req) };
+    if (partes[2]) {
+      const pub = buscar('publicaciones', partes[2]);
+      if (!pub) return enviarJSON(res, 404, { error: 'Publicacion no encontrada' });
+      pub.revision = await revisor.revisar(pub, buscar('empresas', pub.empresaId), ctx);
+      if (pub.estado === 'revision' && pub.revision.aprobado) pub.estado = 'aprobado';
+      guardar();
+      return enviarJSON(res, 200, { publicacion: pub, revision: pub.revision });
+    }
+    const lista = estado.publicaciones.filter((p) => p.estado === 'programado' && (!body.empresaId || p.empresaId === body.empresaId));
+    const out = [];
+    for (const p of lista) {
+      const empresa = buscar('empresas', p.empresaId);
+      const r = await revisor.revisar(p, empresa, { ...ctx, sinIA: !!body.sinIA });
+      out.push({ id: p.id, empresa: empresa && empresa.nombre, plataforma: p.plataforma, fecha: p.fechaProgramada, texto: String(p.texto || '').slice(0, 60), ...r });
+    }
+    return enviarJSON(res, 200, { revisadas: out.length, reprobadas: out.filter((x) => !x.aprobado).length, resultados: out });
+  }
+
   // ----- Publicaciones -----
   if (recurso === 'publicaciones' && partes[2]) {
     const pub = buscar('publicaciones', partes[2]);
@@ -617,10 +661,21 @@ async function manejarAPI(req, res, ruta) {
       if (typeof body.texto === 'string') pub.texto = body.texto;
       if (typeof body.imagenUrl === 'string' && body.imagenUrl !== pub.imagenUrl) { pub.imagenUrl = body.imagenUrl; pub.imagenIA = false; pub.diseno = null; }
       if (Array.isArray(body.hashtags)) pub.hashtags = body.hashtags.filter((h) => typeof h === 'string' && h.trim()).map((h) => h.trim()).slice(0, 30);
+      if (adapters.FORMATOS.includes(body.formato)) pub.formato = body.formato;
+      if (Array.isArray(body.imagenes)) pub.imagenes = body.imagenes.filter((u) => typeof u === 'string' && /^(\/uploads\/|\/generated\/|https?:\/\/)/.test(u)).slice(0, 10);
       if (body.accion === 'aprobar') pub.estado = 'aprobado';
       if (body.accion === 'descartar') { if (pub.estado === 'publicado') return enviarJSON(res, 409, { error: 'Ya se publicó' }); pub.estado = 'descartado'; }
       if (body.accion === 'recuperar' && pub.estado === 'descartado') pub.estado = 'borrador';
       if (body.accion === 'programar') {
+        // Revisor obligatorio: si reprueba, queda en "revision" y no se programa
+        const empresa = buscar('empresas', pub.empresaId);
+        const r = await revisor.revisar(pub, empresa, { publicaciones: estado.publicaciones, base: baseDeReq(req) });
+        pub.revision = r;
+        if (!r.aprobado) {
+          pub.estado = 'revision';
+          guardar();
+          return enviarJSON(res, 422, { error: revisor.resumen(r), revision: r, publicacion: pub });
+        }
         pub.estado = 'programado';
         pub.fechaProgramada = body.fecha || null;
         pub.intentos = 0;
@@ -638,8 +693,13 @@ async function manejarAPI(req, res, ruta) {
       const buffer = Buffer.from(m[2], 'base64');
       if (buffer.length > 10 * 1024 * 1024) return enviarJSON(res, 400, { error: 'La foto es muy grande (max 10 MB)' });
       const url = '/uploads/' + pub.id + '-' + Date.now().toString(36) + '.' + ext;
+      if (body.carrusel && (pub.imagenes || []).length >= 10) return enviarJSON(res, 400, { error: 'El carrusel ya tiene 10 fotos (el máximo)' });
       await store.guardarArchivo(url, buffer, MIME['.' + ext]);
-      pub.imagenUrl = url;
+      if (body.carrusel) {
+        // Carrusel: la foto se agrega al final; la primera también queda como portada
+        pub.imagenes = [...(pub.imagenes || []), url];
+        if (!pub.imagenUrl) pub.imagenUrl = pub.imagenes[0];
+      } else pub.imagenUrl = url;
       pub.imagenIA = false; pub.diseno = null;
       guardar();
       return enviarJSON(res, 200, { publicacion: pub });
@@ -713,6 +773,13 @@ async function manejarAPI(req, res, ruta) {
       if (pub.estado === 'publicado') return enviarJSON(res, 409, { error: 'Esta publicación ya salió' });
       const empresa = buscar('empresas', pub.empresaId);
       const base = baseDeReq(req);
+      const rev = await revisor.revisar(pub, empresa, { publicaciones: estado.publicaciones, base });
+      pub.revision = rev;
+      if (!rev.aprobado) {
+        pub.estado = 'revision';
+        guardar();
+        return enviarJSON(res, 422, { error: revisor.resumen(rev), revision: rev, publicacion: pub });
+      }
       const pubEnvio = { ...pub, imagenUrl: absolutizar(pub.imagenUrl, base) };
       const resultado = await adapters.publicar(pub.plataforma, pubEnvio, empresa);
       if (resultado.ok && !resultado.simulado) {

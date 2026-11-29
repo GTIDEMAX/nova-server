@@ -87,17 +87,14 @@ test('lo simulado no se marca como publicado ni respondido, y las fotos se guard
   assert.equal(foto.headers.get('content-type'), 'image/png');
   assert.equal(await foto.text(), 'hola');
 
+  // una "foto" que no es imagen: el revisor la frena antes de intentar publicar o programar
   const r = await api(`/api/publicaciones/${p.id}/publicar`, 'POST', {});
-  assert.equal(r.resultado.simulado, true);
-  assert.equal(r.publicacion.estado, 'borrador');
-
-  await api(`/api/publicaciones/${p.id}`, 'PATCH', { accion: 'programar', fecha: new Date(0).toISOString() });
-  let final;
-  for (let i = 0; i < 30 && final !== 'fallido'; i++) {
-    await new Promise((ok) => setTimeout(ok, 100));
-    final = (await api('/api/estado')).publicaciones.find((x) => x.id === p.id).estado;
-  }
-  assert.equal(final, 'fallido');
+  assert.equal(r.resultado, undefined);
+  assert.equal(r.publicacion.estado, 'revision');
+  assert.ok(r.revision.problemas.some((x) => x.grave && /no se pudo leer/.test(x.que)));
+  const prog = await api(`/api/publicaciones/${p.id}`, 'PATCH', { accion: 'programar', fecha: new Date(0).toISOString() });
+  assert.match(prog.error, /Revisor/);
+  assert.equal((await api('/api/estado')).publicaciones.find((x) => x.id === p.id).estado, 'revision');
 
   const m = await api('/api/mensajes', 'POST', { empresaId: e.id, canal: 'whatsapp', cliente: 'Ana', texto: 'hola' });
   const resp = await api(`/api/mensajes/${m.id}/responder`, 'POST', { respuesta: 'hola' });
@@ -109,7 +106,10 @@ test('el programador no publica dos veces si una vuelta tarda', async () => {
   const adapters = require('./adapters');
   const scheduler = require('./scheduler');
   let veces = 0;
+  const revisor = require('./revisor');
   const original = adapters.publicar;
+  const revisarReal = revisor.revisar;
+  revisor.revisar = async () => ({ aprobado: true, nota: 9, problemas: [] });
   adapters.publicar = async () => { veces++; await new Promise((ok) => setTimeout(ok, 50)); return { ok: true, simulado: false }; };
   const guardarArchivoReal = fs.writeFileSync;
   fs.writeFileSync = () => {};
@@ -120,6 +120,7 @@ test('el programador no publica dos veces si una vuelta tarda', async () => {
     assert.equal(estado.publicaciones[0].estado, 'publicado');
   } finally {
     adapters.publicar = original;
+    revisor.revisar = revisarReal;
     fs.writeFileSync = guardarArchivoReal;
   }
 });
@@ -222,9 +223,9 @@ test('videos: se suben con contraseña, se comparten entre redes y se borran al 
   const parcial = await bajar({ range: 'bytes=10-19' });
   assert.equal(parcial.status, 206);
   assert.ok(Buffer.from(await parcial.arrayBuffer()).equals(video.subarray(10, 20)));
-  // sin cuenta de Meta conectada no se da por publicado
+  // un "video" que no es video: el revisor lo frena y nunca se da por publicado
   const pub = await api('/api/publicaciones/' + publicaciones[0].id + '/publicar', 'POST');
-  assert.equal(pub.publicacion.estado, 'borrador');
+  assert.equal(pub.publicacion.estado, 'revision');
   await api('/api/publicaciones/' + publicaciones[0].id, 'DELETE');
   assert.equal((await bajar()).status, 200, 'la otra red todavía lo usa');
   await api('/api/publicaciones/' + publicaciones[1].id, 'DELETE');
@@ -522,4 +523,22 @@ test('fotos reales y Dame ideas: crea borradores con la foto real, nada se publi
   const est = await api('/api/estado');
   assert.equal(est.biblioteca.filter((f) => f.id === foto.id).length, 0);
   assert.equal(est.publicaciones.filter((p) => p.empresaId === emp.id && p.estado === 'borrador').length, 6);
+});
+
+test('nueva con fotos: borrador de carrusel, fotos en orden, tipo editable; TikTok sin video no se crea', async () => {
+  const emp = await api('/api/empresas', 'POST', { nombre: 'Marca Carrusel' });
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex').toString('base64');
+  const r = await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['instagram', 'facebook', 'tiktok'], texto: 'Galería', formato: 'carrusel' });
+  assert.equal(r.publicaciones.length, 2);
+  assert.ok(r.publicaciones.every((p) => p.formato === 'carrusel' && p.estado === 'borrador'));
+  const id = r.publicaciones[0].id;
+  await api('/api/publicaciones/' + id + '/foto', 'POST', { data: png, carrusel: true });
+  const p = (await api('/api/publicaciones/' + id + '/foto', 'POST', { data: png, carrusel: true })).publicacion;
+  assert.equal(p.imagenes.length, 2);
+  assert.equal(p.imagenUrl, p.imagenes[0]);
+  const h = await api('/api/publicaciones/' + id, 'PATCH', { formato: 'historia', imagenes: [p.imagenes[1], 'javascript:alert(1)'] });
+  assert.equal(h.formato, 'historia');
+  assert.deepEqual(h.imagenes, [p.imagenes[1]]);
+  assert.equal((await api('/api/publicaciones/' + id, 'PATCH', { formato: 'otro' })).formato, 'historia');
+  assert.ok((await api('/api/publicaciones', 'POST', { empresaId: emp.id, plataformas: ['tiktok'], formato: 'historia' })).error);
 });
